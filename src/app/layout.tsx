@@ -137,7 +137,7 @@ export default function RootLayout({
             keeps an explicit light choice light while the class is missing.
             `-webkit-overflow-scrolling:auto` cancels the legacy override at the
             bottom of globals.css that makes WKWebView flicker while scrolling. */}
-        <style dangerouslySetInnerHTML={{ __html: 'html,body{background:#f9fdfb!important;margin:0;min-height:100%;background-color:#f9fdfb;color-scheme:light;-webkit-overflow-scrolling:auto!important}html.dark,html.dark body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}@media (prefers-color-scheme:dark){html:not(.light),html:not(.light) body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}}#kynthai-boot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#f9fdfb;color:#064e3b;font-family:system-ui,sans-serif;font-weight:600;font-size:18px;letter-spacing:0.02em;transition:opacity .18s ease-out,visibility 0s linear .18s}html.dark #kynthai-boot{background:#070f0c;color:#ecfdf5}@media (prefers-color-scheme:dark){html:not(.light) #kynthai-boot{background:#070f0c;color:#ecfdf5}}#kynthai-boot.done{opacity:0;visibility:hidden;pointer-events:none}' }} />
+        <style dangerouslySetInnerHTML={{ __html: 'html,body{background:#f9fdfb!important;margin:0;min-height:100%;background-color:#f9fdfb;color-scheme:light}html.dark,html.dark body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}@media (prefers-color-scheme:dark){html:not(.light),html:not(.light) body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}}#kynthai-boot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#f9fdfb;color:#064e3b;font-family:system-ui,sans-serif;font-weight:600;font-size:18px;letter-spacing:0.02em;transition:opacity .18s ease-out,visibility 0s linear .18s}html.dark #kynthai-boot{background:#070f0c;color:#ecfdf5}@media (prefers-color-scheme:dark){html:not(.light) #kynthai-boot{background:#070f0c;color:#ecfdf5}}#kynthai-boot.done{opacity:0;visibility:hidden;pointer-events:none}' }} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {/* Preconnect to critical origins for faster DNS + TLS */}
         <link rel="preconnect" href="https://livekit.kynthai.app" />
@@ -147,7 +147,49 @@ export default function RootLayout({
             default. Matches next-themes' 'theme' localStorage key. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var d=document.documentElement;try{var t=localStorage.getItem('theme')||'system';var dark=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(dark)d.classList.add('dark');}catch(e){}var started=0,everThemed=false;function themed(){return d.classList.contains('dark')||d.classList.contains('light');}function fade(){var b=document.getElementById('kynthai-boot');if(!b||b.classList.contains('done'))return;if(!started)started=Date.now();if(themed())everThemed=true;if(!everThemed&&Date.now()-started<1500)return;b.classList.add('done');}function start(){if(!started)started=Date.now();requestAnimationFrame(function(){requestAnimationFrame(fade);});if(window.MutationObserver){var mo=new MutationObserver(function(){if(!document.getElementById('kynthai-boot-shell')){try{mo.disconnect()}catch(e){}return;}fade();});mo.observe(d,{childList:true,subtree:true});setTimeout(function(){try{mo.disconnect()}catch(e){}},8000);}var iv=setInterval(function(){if(!document.getElementById('kynthai-boot-shell')){clearInterval(iv);return;}fade();},50);setTimeout(function(){clearInterval(iv)},3000);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',start);}else{start();}})();`,
+            __html: `(function(){var d=document.documentElement;
+// BUG(iOS blink): three things here combined into visible flicker on iOS.
+//   1. The observer watched the whole document with subtree:true, so it fired
+//      on every mutation anywhere in the tree. On a page with scroll-driven
+//      animations that is hundreds of callbacks a second, and the main-thread
+//      jank reads as the page blinking. It only ever needs to know when React
+//      has replaced this splash, so it now watches that one element.
+//   2. The splash was only hidden with opacity:0/visibility:hidden, never
+//      removed. A fixed, full-screen layer left in the DOM keeps compositing on
+//      iOS and shows through as a flash whenever the page repaints.
+//   3. It ran a 50ms interval doing DOM reads for no functional reason.
+// The overlay is now retired and detached once React has painted.
+try{var t=localStorage.getItem('theme')||'system';var dark=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(dark)d.classList.add('dark');}catch(e){}
+var retired=false;
+function shell(){return document.getElementById('kynthai-boot-shell');}
+function boot(){return document.getElementById('kynthai-boot');}
+function retire(){
+  if(retired)return; retired=true;
+  var b=boot();
+  if(b){b.classList.add('done');}
+  // Detach after the fade so the layer stops compositing entirely.
+  setTimeout(function(){var s=shell();if(s&&s.parentNode)s.parentNode.removeChild(s);},220);
+}
+function start(){
+  var mo=null;
+  if(window.MutationObserver&&shell()){
+    // Observe only the shell, and only its own children — no subtree walk.
+    mo=new MutationObserver(function(){
+      var b=boot();
+      if(!b||b.classList.contains('done')){if(mo)mo.disconnect();retire();return;}
+      if(document.documentElement.classList.contains('dark')||document.documentElement.classList.contains('light'))retire();
+    });
+    mo.observe(shell(),{childList:true});
+  }
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    var b=boot();
+    if(b&&(document.documentElement.classList.contains('dark')||document.documentElement.classList.contains('light')))retire();
+    // Safety net: never leave the splash up for more than a beat.
+    setTimeout(retire,600);
+    if(mo)setTimeout(function(){try{mo.disconnect()}catch(e){}},4000);
+  });});
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',start);}else{start();}})();`,
           }}
         />
         {/* ponytail: switch sizing is now handled entirely by inline styles

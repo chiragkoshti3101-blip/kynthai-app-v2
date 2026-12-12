@@ -3,10 +3,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* deploy-1797055390877ts:1797055390 — forces new CSS hash on every deploy */
+/* deploy-1797078968269ts:1797078968 — forces new CSS hash on every deploy */
 
 @theme inline {
-    --deploy-hash: e312f2b-mxk0dpy4;
+    --deploy-hash: eab507d-mxkef2dp;
     /* DEPLOY: --deploy-hash forces new CSS hash on every deploy */
   --deploy-marker: var(--deploy-hash);
     --color-background: var(--background);
@@ -602,8 +602,20 @@ html { --deploy-hash-ref: var(--deploy-hash); }
     color: #34d399;
   }
 }
-/* iOS Safari Scroll Fixes */
-html, body { -webkit-overflow-scrolling: touch; overscroll-behavior-x: none; }
+/* iOS Safari Scroll Fixes
+ *
+ * BUG(iOS flicker): `-webkit-overflow-scrolling: touch` is the deprecated
+ * momentum-scrolling opt-in. Apple deprecated it in iOS 13 and on current
+ * iOS it produces scroll jank and visible repaint flicker, especially inside a
+ * WKWebView where the compositor already handles momentum. `auto` is the
+ * correct modern value and is what src/app/layout.tsx was already forcing with
+ * an !important override — that override existed only to cancel this line, so
+ * remove the cause rather than patching around it.
+ *
+ * `overscroll-behavior-x: none` is kept: it stops the horizontal rubber-band
+ * bounce, which is separate and still wanted.
+ */
+html, body { -webkit-overflow-scrolling: auto; overscroll-behavior-x: none; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

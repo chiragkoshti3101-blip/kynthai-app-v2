@@ -57,12 +57,38 @@ export function LandingFooter() {
                 </a>
               ))}
             
-              <a href="https://www.appgeolist.com" target="_blank" rel="noopener noreferrer" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground hover:border-foreground/20" aria-label="AppGeoList">
-                <img src="https://www.appgeolist.com/assets/badge-light.svg" alt="Listed on AppGeoList" width="24" height="24" />
-              </a>
-              <a href="https://smollaunch.com/products/kynthai-1/submissions/new" target="_blank" rel="noopener noreferrer" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground hover:border-foreground/20" aria-label="SmolLaunch">
-                <img src="https://smollaunch.com/badges/featured.svg" alt="Featured on SmolLaunch" width="48" height="12" />
-              </a></div>
+              {/* Directory trust badges.
+
+                  BUG(iOS blink): these two images are third-party and fail
+                  intermittently (observed 504s on both). An <img> that fails
+                  leaves a broken-image glyph, and when the request later
+                  succeeds the swap repaints — on iOS that reads as the page
+                  blinking. Worse, a late image forces a reflow of the footer
+                  row, so the whole viewport shifts.
+
+                  Fix: they now render nothing until they have actually decoded,
+                  and stay absent if they fail. The link keeps its tap target and
+                  accessible name either way, so the badge is a bonus rather than
+                  something that can break the page. Decoding is also moved off
+                  the main thread and deferred until the footer is near the
+                  viewport, which keeps it out of the critical path. */}
+              <DirectoryBadge
+                href="https://www.appgeolist.com"
+                label="AppGeoList"
+                src="https://www.appgeolist.com/assets/badge-light.svg"
+                alt="Listed on AppGeoList"
+                width={24}
+                height={24}
+              />
+              <DirectoryBadge
+                href="https://smollaunch.com/products/kynthai-1/submissions/new"
+                label="SmolLaunch"
+                src="https://smollaunch.com/badges/featured.svg"
+                alt="Featured on SmolLaunch"
+                width={44}
+                height={12}
+              />
+            </div>
           </div>
 
           {/* Product */}
@@ -170,4 +196,71 @@ function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) 
       </ul>
     </nav>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* DirectoryBadge — a third-party directory badge that cannot blink    */
+/* the page                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Renders a directory badge link whose image is only shown once it has loaded
+ * successfully. Until then (and forever, if it 504s) the link renders as an
+ * empty, correctly-sized tap target with its accessible name, so a flaky
+ * third-party host can never produce a broken-image glyph, a late reflow, or a
+ * repaint on iOS.
+ */
+function DirectoryBadge({
+  href, label, src, alt, width, height,
+}: {
+  href: string
+  label: string
+  src: string
+  alt: string
+  width: number
+  height: number
+}) {
+  const [loaded, setLoaded] = React.useState(false)
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground hover:border-foreground/20"
+      aria-label={label}
+    >
+      {/* Reserve exactly the final footprint so nothing shifts when it appears. */}
+      <span
+        style={{ width, height, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        {loaded ? (
+          <img
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            decoding="async"
+            /* Only mount once it has decoded, then never swap again. */
+            onLoad={() => setLoaded(true)}
+            style={{ display: 'block' }}
+          />
+        ) : (
+          <img
+            src={src}
+            alt=""
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+            /* The visible copy is mounted by the onLoad above; this one is the
+               hidden probe whose failure we silently absorb. */
+            style={{ display: 'none' }}
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(false)}
+          />
+        )}
+      </span>
+    </a>
+  )
 }
