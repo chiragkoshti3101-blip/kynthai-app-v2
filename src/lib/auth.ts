@@ -359,7 +359,15 @@ export function hashResetToken(token: string): string {
  * exists only in the emailed link; the database stores its SHA-256 hash and a
  * 30 minute expiry.
  */
-export async function issuePasswordReset(userId: string, email: string): Promise<void> {
+/**
+ * Issue and email a single-use password reset token.
+ *
+ * Returns whether the mail was actually handed to a provider. When no email
+ * provider is configured the send degrades to a mock success, so callers that
+ * need the truth (e.g. telling a customer their link is coming) must not treat
+ * a void return as delivery.
+ */
+export async function issuePasswordReset(userId: string, email: string): Promise<boolean> {
   const raw = randomBytes(32).toString('hex')
   const { db } = await import('./db')
   await db.user.update({
@@ -372,12 +380,15 @@ export async function issuePasswordReset(userId: string, email: string): Promise
   const { sendEmailReal } = await import('./integrations')
   const base = process.env.NEXT_PUBLIC_APP_URL || 'https://kynthai.app'
   const link = `${base}/reset-password?token=${raw}`
-  await sendEmailReal({
+  const sent = await sendEmailReal({
     to: email,
     subject: 'Reset your Kynthai password',
     text: `Use this link to choose a new password. It expires in 30 minutes and can only be used once:\n\n${link}\n\nIf you did not request this, ignore this email and your password stays unchanged.`,
     html: `<p>Use this link to choose a new password. It expires in 30 minutes and can only be used once.</p><p><a href="${link}">Reset my Kynthai password</a></p><p style="color:#666;font-size:12px">If you did not request this, ignore this email and your password stays unchanged.</p>`,
   })
+  // A mock send is a successful-looking no-op. Only a non-mock success means the
+  // customer will actually receive the link.
+  return sent.ok === true && sent.mock !== true
 }
 
 export async function hashPassword(password: string): Promise<string> {

@@ -3,10 +3,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* deploy-1797078968269ts:1797078968 — forces new CSS hash on every deploy */
+/* deploy-1797080847320ts:1797080847 — forces new CSS hash on every deploy */
 
 @theme inline {
-    --deploy-hash: eab507d-mxkef2dp;
+    --deploy-hash: 79a9e52-mxkfjc9j;
     /* DEPLOY: --deploy-hash forces new CSS hash on every deploy */
   --deploy-marker: var(--deploy-hash);
     --color-background: var(--background);

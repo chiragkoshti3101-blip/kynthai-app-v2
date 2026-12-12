@@ -14,10 +14,28 @@ it('checks operator auth before reads', async () => {
   expect(m.count).not.toHaveBeenCalled()
 })
 it('reports canonical reminder store and aggregates only', async () => {
+  // Email is not configured in the test environment, so the adapter correctly
+  // reports itself unhealthy with an actionable warning — a silent "ok" here
+  // would hide that password resets and invites cannot be delivered.
+  const response = await GET(new NextRequest('https://test/'))
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({
+    ok: false,
+    reminderTable: 'reminders',
+    pushSubsDistinctUsers: 0,
+    emailConfigured: false,
+    emailWarning: expect.stringContaining('SENDGRID_API_KEY'),
+  })
+  expect(m.findMany.mock.calls.every(([args]) => !args.select.token && !args.select.body && !args.select.email)).toBe(true)
+})
+
+it('reports healthy when email is configured', async () => {
+  vi.stubEnv('SENDGRID_API_KEY', 'test-key')
+  vi.stubEnv('SENDGRID_FROM_EMAIL', 'test@kynthai.app')
   const response = await GET(new NextRequest('https://test/'))
   expect(response.status).toBe(200)
-  expect(await response.json()).toMatchObject({ ok: true, reminderTable: 'reminders', pushSubsDistinctUsers: 0 })
-  expect(m.findMany.mock.calls.every(([args]) => !args.select.token && !args.select.body && !args.select.email)).toBe(true)
+  expect(await response.json()).toMatchObject({ ok: true, emailConfigured: true })
+  vi.unstubAllEnvs()
 })
 it('does not report healthy when adapter reads fail', async () => {
   m.count.mockRejectedValue(new Error('missing schema'))

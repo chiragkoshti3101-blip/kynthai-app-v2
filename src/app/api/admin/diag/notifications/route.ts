@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { requireOperatorToken } from '@/lib/operator-token'
+import { isEmailEnabled } from '@/lib/integrations'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,7 +63,23 @@ export async function GET(req: NextRequest) {
   await read('doseReminders24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, type: 'reminder' } }))
   await read('pushDeliveries24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, channel: 'push' } }))
   await read('lastNotificationAt', async () => (await db.notificationLog.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }))?.createdAt ?? null)
+  await read('emailConfigured', async () => isEmailEnabled())
   out.ok = unavailable.length === 0
+  // Email is the delivery path for password resets, prescription invites and
+  // family invites. A missing provider is not a per-query outage, so it is
+  // reported separately rather than folded into `unavailable`, but it must be
+  // visible: without it those flows tell customers a link was sent and then go
+  // quiet, which locks people out of their own records.
+  if (!isEmailEnabled()) {
+    out.emailWarning =
+      'No email provider configured (SENDGRID_API_KEY / SENDGRID_FROM_EMAIL). ' +
+      'Password reset, prescription invites and family invites cannot be delivered. ' +
+      'The APIs now return an honest 503 instead of a false success.'
+    out.ok = false
+  }
   if (unavailable.length) out.unavailable = unavailable
-  return Response.json(out, { status: unavailable.length ? 503 : 200 })
+  // The status must follow `ok`, not just `unavailable`: a healthy adapter with
+  // no email provider is still not a healthy notification system, and an
+  // operator polling this endpoint for health would otherwise get 200.
+  return Response.json(out, { status: out.ok ? 200 : 503 })
 }
