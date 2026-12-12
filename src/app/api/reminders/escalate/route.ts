@@ -38,6 +38,11 @@ function minutesSinceScheduled(rowDate: string, scheduledTime: string, clock: Re
   return (dayNumber(clock.dateStr) - dayNumber(rowDate)) * 1440 + nowMinutes - scheduledMinutes
 }
 
+/** One pending reminder row with the relationships the sweep needs. */
+type SweepReminderRow = Awaited<ReturnType<typeof db.reminder.findMany>>[number]
+/** One accepted family the patient belongs to, with its accepted members. */
+type SweepFamily = Awaited<ReturnType<typeof db.family.findMany>>[number]
+
 async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
   const now = new Date()
   const scope = scopeUserId
@@ -93,7 +98,7 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
       .map((r) => r.medication?.user?.id)
       .filter((id): id is string => !!id),
   )]
-  const directFamilies = directUserIds.length
+  const directFamilies: SweepFamily[] = directUserIds.length
     ? await db.family.findMany({
         where: { members: { some: { userId: { in: directUserIds }, inviteStatus: 'accepted' } } },
         select: {
@@ -105,16 +110,60 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
         },
       })
     : []
+  // A map from member userId -> the families that user belongs to, so
+  // escalateReminder can find caretakers without re-querying.
+  const familiesByMember = new Map<string, SweepFamily[]>()
+  for (const family of directFamilies) {
+    for (const member of family.members) {
+      if (!member.userId) continue
+      const list = familiesByMember.get(member.userId) ?? []
+      list.push(family)
+      familiesByMember.set(member.userId, list)
+    }
+  }
 
   let escalated = 0
   let skipped = 0
   let failed = 0
 
-  for (const reminder of reminders) {
+  // SCALE: the sweep used to await every sendNotification one at a time. A sweep
+  // is capped at 2000 rows and each send does a dedupe claim plus a provider
+  // fan-out, so a full sweep took minutes and blew through the cron timeout long
+  // before 10,000 users were on the platform. Process in bounded concurrent
+  // chunks: per-reminder semantics are unchanged (each row still marks itself
+  // escalated only after its own fan-out succeeds, and each send keeps its own
+  // error handling), but N reminders now cost N/CONCURRENCY round trips.
+  const SWEEP_CONCURRENCY = 12
+  const outcomes: Array<'escalated' | 'skipped' | 'failed'> = []
+  for (let i = 0; i < reminders.length; i += SWEEP_CONCURRENCY) {
+    const chunk = reminders.slice(i, i + SWEEP_CONCURRENCY)
+    outcomes.push(...(await Promise.all(chunk.map((reminder) => escalateReminder(reminder, familiesByMember)))))
+  }
+  for (const outcome of outcomes) {
+    if (outcome === 'escalated') escalated++
+    else if (outcome === 'skipped') skipped++
+    else failed++
+  }
+
+  return { checked: reminders.length, escalated, skipped, failed }
+}
+
+/**
+ * Escalate a single reminder and report its outcome.
+ *
+ * Extracted from the sweep loop so the sweep can fan out concurrently. Every
+ * side effect is scoped to this one reminder, so ordering does not matter and a
+ * failure here can never affect another row.
+ */
+async function escalateReminder(
+  reminder: SweepReminderRow,
+  familiesByMember: Map<string, SweepFamily[]>,
+): Promise<'escalated' | 'skipped' | 'failed'> {
+  const now = new Date()
+  {
     const medication = reminder.medication
     if (!medication) {
-      failed++
-      continue
+      return 'failed'
     }
 
     const ownerTimezone = medication.familyMember?.family.owner.timezone || medication.user?.timezone
@@ -125,8 +174,7 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
     // Only escalate the owner-local row after the grace period and never carry
     // an old pending row forward indefinitely.
     if (overdueMinutes < ESCALATION_GRACE_MINUTES || overdueMinutes > 26 * 60) {
-      skipped++
-      continue
+      return 'skipped'
     }
 
     const recipientIds = new Set<string>()
@@ -136,16 +184,19 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
       recipientIds.add(family.ownerId)
       for (const member of family.members) if (member.userId) recipientIds.add(member.userId)
     } else if (medication.user?.id) {
-      for (const candidate of directFamilies) {
-        const belongsToPatient = candidate.members.some((member) => member.userId === medication.user?.id)
-        if (!belongsToPatient) continue
-        recipientIds.add(candidate.ownerId)
-        for (const member of candidate.members) if (member.userId) recipientIds.add(member.userId)
+      for (const candidate of familiesByMember.values()) {
+        for (const family of candidate) {
+          const belongsToPatient = family.members.some((member) => member.userId === medication.user?.id)
+          if (!belongsToPatient) continue
+          recipientIds.add(family.ownerId)
+          for (const member of family.members) if (member.userId) recipientIds.add(member.userId)
+        }
       }
     }
 
     const medName = medication.name || 'your medication'
     let attempted = false
+    let sawFailure = false
     for (const recipientId of recipientIds) {
       attempted = true
       const isPatient = recipientId === medication.user?.id
@@ -172,12 +223,11 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
         results: [],
         notificationLogId: undefined,
       }))
-      if (!result.delivered && !result.notificationLogId) failed++
+      if (!result.delivered && !result.notificationLogId) sawFailure = true
     }
 
     if (!attempted) {
-      failed++
-      continue
+      return 'failed'
     }
 
     // Mark only after fan-out. If a provider is temporarily unavailable the
@@ -186,10 +236,8 @@ async function runEscalationSweep({ scopeUserId }: SweepOptions = {}) {
       where: { id: reminder.id, escalated: false },
       data: { escalated: true, escalatedAt: now, reminderCount: { increment: 1 } },
     }).catch(() => ({ count: 0 }))
-    if (updated.count === 1) escalated++
+    return updated.count === 1 ? 'escalated' : 'failed'
   }
-
-  return { checked: reminders.length, escalated, skipped, failed }
 }
 
 /**

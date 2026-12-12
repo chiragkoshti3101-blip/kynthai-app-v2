@@ -193,6 +193,35 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL || '' }}
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY || 'test-encryption-key-not-for-production' }}
 
+  # Capacity probe against the live deployment. Guards the scale regressions
+  # that unit tests cannot see: unbounded in-memory state, a query that loses
+  # its index, a cron sweep that degrades to sequential sends, or a rate limiter
+  # that stops engaging. Deliberately low virtual-user counts — it is a budget
+  # check on latency and error rate, not a load test that would need its own
+  # environment.
+  capacity-probe:
+    name: Capacity Probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Probe production capacity
+        run: node scale/capacity-probe.mjs --users 100 --concurrency 10
+        env:
+          BASE_URL: https://kynthai.app
+
   # API-first smoke checks against the live production deployment (kynthai.app).
   # Public pages 200, protected routes 307->/login, health, plus lightweight
   # browser assertions. Runs on push/PR; a transient prod issue fails PRs, so

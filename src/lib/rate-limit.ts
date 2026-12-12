@@ -14,11 +14,51 @@ import { NextRequest, NextResponse } from 'next/server'
 // Upstash SDK, which previously emitted a build warning on every build.
 
 // ── HMR-safe in-memory buckets ────────────────────────────────────────
-interface RateBucket { count: number; resetAt: number }
 const memBuckets = new Map<string, RateBucket>()
 const globalForRate = globalThis as unknown as { __rateBuckets?: Map<string, RateBucket> }
 const buckets = globalForRate.__rateBuckets ?? memBuckets
 globalForRate.__rateBuckets = buckets
+
+// ── Bounded, self-cleaning in-memory buckets ─────────────────────────────
+// SCALE: two bugs here would take the app down under real load, well before
+// 10,000 users:
+//   1. Every unique ip:pathname pair creates an entry and nothing ever removed
+//      it once its window passed. The map grew monotonically with traffic, so
+//      a busy app exhausted memory and the process was OOM-killed.
+//   2. A sweep on a timer never fires reliably on serverless, because a fresh
+//      instance has no prior timer and an idle one is frozen.
+// Fix: amortised lazy eviction — most calls do nothing, and roughly one in 64
+// pays for a sweep of everything already expired. Plus a hard ceiling that
+// drops the oldest entries, so even a pathological key fan-out cannot grow the
+// map without bound.
+const MAX_TRACKED_KEYS = 50_000
+const SWEEP_EVERY = 64
+let callsSinceSweep = 0
+
+interface RateBucket { count: number; resetAt: number }
+
+function sweepExpiredBuckets(now: number): void {
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt < now) buckets.delete(key)
+  }
+}
+
+function enforceCeiling(): void {
+  if (buckets.size <= MAX_TRACKED_KEYS) return
+  // Evict by resetAt ascending: the entries with the oldest windows are the
+  // least costly to drop and the most likely to be dead.
+  const entries = [...buckets.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt)
+  const drop = Math.max(entries.length - MAX_TRACKED_KEYS, Math.ceil(MAX_TRACKED_KEYS * 0.1))
+  for (let i = 0; i < drop; i++) buckets.delete(entries[i][0])
+}
+
+function maintainBuckets(now: number): void {
+  callsSinceSweep++
+  if (callsSinceSweep < SWEEP_EVERY) return
+  callsSinceSweep = 0
+  sweepExpiredBuckets(now)
+  enforceCeiling()
+}
 
 // Reject placeholder / sample config (mirrors nvidia.ts isRealProviderKey)
 // so a template value falls back to in-memory instead of failing Redis
@@ -84,6 +124,7 @@ export function rateLimit(req: NextRequest, max = 60, windowMs = 60000, opts?: {
   const ip = getIp(req)
   const key = opts?.globalKey ? `global:${ip}` : `${ip}:${req.nextUrl.pathname}`
   const now = Date.now()
+  maintainBuckets(now)
   let bucket = buckets.get(key)
   if (!bucket || bucket.resetAt < now) { bucket = { count: 0, resetAt: now + windowMs }; buckets.set(key, bucket) }
   bucket.count++

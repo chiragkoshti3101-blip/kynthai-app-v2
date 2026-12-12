@@ -301,6 +301,11 @@ model Appointment {
   messages ConsultMessage[]
 
   @@index([patientId])
+  // SCALE: the appointment-reminder cron filters on a scheduledAt window
+  // plus status on every tick. scheduledAt had no index, so that was a
+  // full table scan of every appointment ever booked.
+  @@index([scheduledAt])
+  @@index([status, scheduledAt])
   @@index([doctorId])
   @@map("appointments")
 }
@@ -499,6 +504,11 @@ model Reminder {
   updatedAt     DateTime       @updatedAt
 
   @@unique([medicationId, date, time])
+  // SCALE: the escalation cron sweeps pending, non-escalated rows across a
+  // date window on every tick. Without these, that is a full table scan whose
+  // cost grows linearly with every dose ever scheduled.
+  @@index([status, escalated])
+  @@index([date])
   @@map("reminders")
 }
 

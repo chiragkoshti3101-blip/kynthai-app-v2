@@ -29,6 +29,36 @@ const lockouts = globalForLockout.__kynthaiLockouts ?? memLockouts
 globalForLockout.__kynthaiLockoutBuckets = buckets
 globalForLockout.__kynthaiLockouts = lockouts
 
+// ── Bounded, self-cleaning in-memory state ─────────────────────────────────
+// SCALE: both maps grew monotonically. `buckets` only lost entries on a
+// successful login (resetLockout), so every email that ever failed a login
+// stayed resident forever, and `lockouts` was never pruned at all. With real
+// traffic that is an unbounded leak that ends in the process being OOM-killed.
+// Same amortised strategy as rate-limit.ts: lazy sweep plus a hard ceiling.
+const MAX_LOCKOUT_KEYS = 50_000
+const SWEEP_EVERY = 64
+let lockoutSweepCounter = 0
+
+function maintainLockoutMaps(now: number): void {
+  lockoutSweepCounter++
+  if (lockoutSweepCounter < SWEEP_EVERY) return
+  lockoutSweepCounter = 0
+  for (const [key, bucket] of buckets) {
+    if (bucket.firstAt + LOCKOUT_WINDOW_MS < now) buckets.delete(key)
+  }
+  for (const [key, until] of lockouts) {
+    if (until < now) lockouts.delete(key)
+  }
+  if (buckets.size > MAX_LOCKOUT_KEYS) {
+    const victims = [...buckets.entries()].sort((a, b) => a[1].firstAt - b[1].firstAt).slice(0, Math.ceil(MAX_LOCKOUT_KEYS * 0.1))
+    for (const [k] of victims) buckets.delete(k)
+  }
+  if (lockouts.size > MAX_LOCKOUT_KEYS) {
+    const victims = [...lockouts.entries()].sort((a, b) => a[1] - b[1]).slice(0, Math.ceil(MAX_LOCKOUT_KEYS * 0.1))
+    for (const [k] of victims) lockouts.delete(k)
+  }
+}
+
 function isRealConfig(url?: string, token?: string): boolean {
   if (!url || !token) return false
   if (url.length < 16 || token.length < 16) return false
@@ -130,6 +160,7 @@ export async function recordFailedAttempt(email: string, ip: string): Promise<vo
     /* fall through to memory */
   }
 
+  maintainLockoutMaps(now)
   const bucket = buckets.get(key)
   if (!bucket || bucket.firstAt + LOCKOUT_WINDOW_MS < now) {
     buckets.set(key, { count: 1, firstAt: now })
