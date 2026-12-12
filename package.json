@@ -35,7 +35,8 @@
     "android:sync": "npx cap sync android",
     "android:apk:release": "bash scripts/build-android-apk.sh release",
     "verify:push": "node scripts/verify-push.mjs",
-    "reencrypt:legacy": "node scripts/reencrypt-legacy.mjs"
+    "reencrypt:legacy": "node scripts/reencrypt-legacy.mjs",
+    "check:exposure": "node scripts/check-exposure.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
