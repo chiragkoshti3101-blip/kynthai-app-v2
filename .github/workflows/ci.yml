@@ -222,6 +222,35 @@ jobs:
         env:
           BASE_URL: https://kynthai.app
 
+  # Reverse-engineering exposure guard. A client-side app cannot be made
+  # un-reverse-engineerable — the code runs on the user's device, so it is
+  # readable by that device. What this guards is the set of *avoidable*
+  # disclosures: source maps, server secrets in client chunks, internal paths,
+  # and stack traces in API responses. Those add nothing for the user and make
+  # the app materially easier to take apart.
+  exposure-guard:
+    name: Exposure Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check for avoidable reverse-engineering exposure
+        run: node scripts/check-exposure.mjs
+        env:
+          BASE_URL: https://kynthai.app
+
   # API-first smoke checks against the live production deployment (kynthai.app).
   # Public pages 200, protected routes 307->/login, health, plus lightweight
   # browser assertions. Runs on push/PR; a transient prod issue fails PRs, so
