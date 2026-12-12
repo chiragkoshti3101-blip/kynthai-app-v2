@@ -75,7 +75,7 @@ export function SosToast({ alert, onDismiss, onNavigate }: SosToastProps) {
               {alert.medicalInfo && (
                 <div className="flex items-start gap-2 text-rose-700/80 dark:text-rose-300/80">
                   <div className="h-3.5 w-3.5 shrink-0 mt-0.5 rounded-full bg-rose-500/20 flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-rose-600">M</span>
+                    <span className="text-[0.625rem] font-bold text-rose-600">M</span>
                   </div>
                   <span>{alert.medicalInfo}</span>
                 </div>

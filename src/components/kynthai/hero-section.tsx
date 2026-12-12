@@ -106,7 +106,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           <HeroReveal delay={0.05}>
             <Badge
               variant="secondary"
-              className="mb-3 sm:mb-4 gap-1.5 border-emerald-500/35 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-medium text-[11px] sm:text-sm"
+              className="mb-3 sm:mb-4 gap-1.5 border-emerald-500/35 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-medium text-[0.6875rem] sm:text-sm"
             >
               <ShieldCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               Privacy-first · Secure billing
@@ -143,7 +143,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
               Kynthai is a health management tool — not a doctor, hospital, or emergency service.
               It does not provide medical advice or diagnosis.{' '}
-              <a href="/medical-disclaimer" className="underline underline-offset-2 hover:text-foreground">
+              <a href="/medical-disclaimer" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground">
                 Medical disclaimer
               </a>
               .

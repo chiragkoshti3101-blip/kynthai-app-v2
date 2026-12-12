@@ -29,7 +29,7 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
           }}
         />
         <div className="relative">
-          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur sm:mb-5 sm:px-3 sm:text-xs">
+          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-2.5 py-1 text-[0.6875rem] font-semibold text-white backdrop-blur sm:mb-5 sm:px-3 sm:text-xs">
             <DollarSign className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             Built for US households
           </div>
@@ -57,7 +57,7 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
               View Pricing
             </Button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-white/80 sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:text-xs">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[0.6875rem] text-white/80 sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:text-xs">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3 w-3" />
               Privacy-first

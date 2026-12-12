@@ -203,7 +203,7 @@ export function CookieConsent() {
                 <h3 className="text-sm font-semibold leading-5">We use cookies</h3>
                 <button
                   onClick={reject}
-                  className="shrink-0 -mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="shrink-0 -mr-1 -mt-1 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
                   aria-label="Close"
                 >
                   <X className="h-4 w-4" />
@@ -226,21 +226,21 @@ export function CookieConsent() {
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-center">
                 <Button
                   onClick={accept}
-                  className="col-span-2 h-10 min-h-10 w-full text-xs sm:col-span-1 sm:text-sm bg-gradient-to-r from-emerald-500 to-teal-600 text-white"
+                  className="col-span-2 h-11 min-h-11 w-full text-xs sm:col-span-1 sm:text-sm bg-gradient-to-r from-emerald-500 to-teal-600 text-white"
                 >
                   Accept all
                 </Button>
                 <Button
                   variant="outline"
                   onClick={reject}
-                  className="h-10 min-h-10 w-full text-xs sm:text-sm"
+                  className="h-11 min-h-11 w-full text-xs sm:text-sm"
                 >
                   Essential only
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={manage}
-                  className="h-10 min-h-10 w-full text-xs sm:text-sm"
+                  className="h-11 min-h-11 w-full text-xs sm:text-sm"
                 >
                   Manage
                 </Button>

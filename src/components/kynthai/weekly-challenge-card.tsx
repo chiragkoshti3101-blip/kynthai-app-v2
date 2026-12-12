@@ -197,7 +197,7 @@ export function WeeklyChallengeCard({ userId, isDemo }: WeeklyChallengeCardProps
             </div>
             <Badge
               variant={completed ? 'default' : 'secondary'}
-              className={cn('text-[10px]', completed && 'bg-emerald-500')}
+              className={cn('text-[0.625rem]', completed && 'bg-emerald-500')}
             >
               {completed ? 'Completed' : 'In Progress'}
             </Badge>

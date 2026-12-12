@@ -21,7 +21,7 @@ export function HeroCarePreview() {
             <p className="text-xs text-muted-foreground">Care overview</p>
           </div>
         </div>
-        <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+        <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-[0.6875rem] font-semibold text-emerald-700 dark:text-emerald-300">
           All on track
         </span>
       </div>

@@ -163,7 +163,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
             </div>
           )}
           {android && HAS_APK && (
-            <p className="text-[11px] text-muted-foreground pt-1 leading-relaxed">
+            <p className="text-[0.6875rem] text-muted-foreground pt-1 leading-relaxed">
               After download: open the file → Install → Allow notifications. If blocked, enable
               “Install unknown apps” for your browser.
             </p>

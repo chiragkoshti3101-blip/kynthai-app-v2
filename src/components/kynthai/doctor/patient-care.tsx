@@ -326,16 +326,16 @@ function PatientCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-semibold">{patient.name}</p>
-              <Badge variant="outline" className={cn('text-[10px]', adherenceColor)}>
+              <Badge variant="outline" className={cn('text-[0.625rem]', adherenceColor)}>
                 {patient.adherence}%
               </Badge>
             </div>
-            <p className="truncate text-[11px] text-muted-foreground">{patient.email}</p>
+            <p className="truncate text-[0.6875rem] text-muted-foreground">{patient.email}</p>
           </div>
         </div>
 
         {/* Today + week progress */}
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[0.6875rem]">
           <div className="rounded-lg border border-border/60 p-2">
             <p className="text-muted-foreground">Today</p>
             <p className="font-semibold">
@@ -354,11 +354,11 @@ function PatientCard({
 
         {/* Meds count + low-adherence flag */}
         <div className="mt-2 flex items-center gap-2">
-          <Badge variant="secondary" className="text-[10px]">
+          <Badge variant="secondary" className="text-[0.625rem]">
             {patient.medications} {patient.medications === 1 ? t('med') : t('meds')}
           </Badge>
           {patient.adherence < 60 && (
-            <Badge variant="secondary" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px]">
+            <Badge variant="secondary" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[0.625rem]">
               {t('low_adherence')}
             </Badge>
           )}
@@ -708,7 +708,7 @@ function PrescribeDialog({
                             onClick={() => loadTemplate(tpl)}
                           >
                             <p className="text-xs font-semibold">{tpl.name}</p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-[0.625rem] text-muted-foreground">
                               {tpl.medications.map((m) => `${m.name} ${m.dosage}`).join(', ')}
                             </p>
                           </button>
@@ -780,7 +780,7 @@ function PrescribeDialog({
                       <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">⚠️ Known Allergies</p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {patientAllergies.map((a, i) => (
-                          <Badge key={i} variant="outline" className="text-[10px] border-amber-500/40 text-amber-600">{a}</Badge>
+                          <Badge key={i} variant="outline" className="text-[0.625rem] border-amber-500/40 text-amber-600">{a}</Badge>
                         ))}
                       </div>
                     </div>
@@ -812,7 +812,7 @@ function PrescribeDialog({
                   <Card key={idx} className="bg-muted/30">
                     <CardContent className="p-3 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">
                           {t('medication_number')} {idx + 1}
                         </span>
                         {meds.length > 1 && (

@@ -144,10 +144,10 @@ export function DailyPulseCard({ data, loading, onAction, actionLabel }: DailyPu
               {/* 7-day sparkline */}
               {!historyLoading && history.length >= 2 && (
                 <div className="mt-3">
-                  <p className="text-[10px] text-muted-foreground mb-1">7-day trend</p>
+                  <p className="text-[0.625rem] text-muted-foreground mb-1">7-day trend</p>
                   <div className="flex items-center gap-2">
                     <Sparkline scores={history} width={160} height={32} />
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[0.625rem] text-muted-foreground">
                       {history[history.length - 1]! >= history[0]! ? (
                         <span className="text-emerald-600 flex items-center gap-0.5"><ChevronUp className="h-3 w-3" />+{history[history.length - 1]! - history[0]!}</span>
                       ) : history[history.length - 1]! < history[0]! ? (
@@ -170,7 +170,7 @@ export function DailyPulseCard({ data, loading, onAction, actionLabel }: DailyPu
                       <div className={cn('mx-auto mb-1 flex h-8 w-8 items-center justify-center rounded-lg', COLOR_MAP[color])}>
                         <Icon className="h-4 w-4" />
                       </div>
-                      <div className="text-[10px] text-muted-foreground">{label}</div>
+                      <div className="text-[0.625rem] text-muted-foreground">{label}</div>
                       <div className="text-xs font-semibold">{pct}%</div>
                     </div>
                   )

@@ -281,7 +281,7 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
     <div className={accent + ' overflow-hidden border-0 shadow-sm rounded-xl p-4 flex items-center gap-3'}>
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 dark:bg-white/10 shadow-sm">{icon}</div>
       <div>
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">{label}</p>
+        <p className="text-[0.6875rem] uppercase tracking-wider text-muted-foreground font-medium">{label}</p>
         <p className="text-xl font-bold leading-tight">{value}</p>
       </div>
     </div>
@@ -433,7 +433,7 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
                       {savingTravelQuote ? 'Saving…' : 'Save quote'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">Leave blank to stop online long-distance bookings. The platform keeps no hard-coded $15/$30 tiers.</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Leave blank to stop online long-distance bookings. The platform keeps no hard-coded $15/$30 tiers.</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-card">
                   <div className="px-5 py-4 border-b border-border/40">
@@ -481,7 +481,7 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">Bookings</h2>
-              <Badge variant="secondary" className="text-[10px]">{bookings.length} total</Badge>
+              <Badge variant="secondary" className="text-[0.625rem]">{bookings.length} total</Badge>
             </div>
             {loading ? (
               <LoadingState label="Loading bookings…" fullPage={false} />

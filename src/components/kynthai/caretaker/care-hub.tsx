@@ -161,12 +161,12 @@ export function CareHub({ familyMemberId, memberName, familyPulse, pulseLoading 
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-sm">{t.title}</h3>
                     {t.badge && (
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                      <Badge variant="secondary" className="text-[0.625rem] h-4 px-1.5">
                         {t.badge}
                       </Badge>
                     )}
                     {t.scoped && memberName && (
-                      <Badge variant="outline" className="text-[10px] h-4 px-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+                      <Badge variant="outline" className="text-[0.625rem] h-4 px-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
                         {(memberName || 'Family member').split(' ')[0]}
                       </Badge>
                     )}
@@ -262,7 +262,7 @@ function ChronicConditions() {
               <Badge
                 variant="secondary"
                 className={cn(
-                  'text-[10px] mt-1',
+                  'text-[0.625rem] mt-1',
                   c.level === 'high'
                     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     : c.level === 'borderline'

@@ -303,7 +303,7 @@ function MiniStat({
   return (
     <div className="rounded-lg border p-2.5 text-center">
       <p className={`text-xl font-bold ${colors[tone]}`}>{value}</p>
-      <p className="text-[10px] text-muted-foreground mt-0.5">{label}</p>
+      <p className="text-[0.625rem] text-muted-foreground mt-0.5">{label}</p>
     </div>
   )
 }

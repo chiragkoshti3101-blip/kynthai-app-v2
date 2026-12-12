@@ -292,7 +292,7 @@ export function LabResultsViewer({ isDemo }: { isDemo: boolean }) {
                   </div>
                   <Badge
                     variant="secondary"
-                    className={cn('text-[10px] shrink-0', sc.color)}
+                    className={cn('text-[0.625rem] shrink-0', sc.color)}
                   >
                     <StatusIcon
                       className={cn('h-3 w-3', isProcessing && 'animate-spin')}
@@ -376,7 +376,7 @@ export function LabResultsViewer({ isDemo }: { isDemo: boolean }) {
                 </p>
               )}
               {expandedResults.resultUploadedAt && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[0.625rem] text-muted-foreground">
                   Uploaded {new Date(expandedResults.resultUploadedAt).toLocaleDateString('en-US', {
                     day: 'numeric',
                     month: 'short',

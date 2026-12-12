@@ -81,7 +81,7 @@ function USTrust() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold">{b.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{b.sub}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">{b.sub}</p>
                 </div>
               </div>
             </StaggerItem>
@@ -89,7 +89,7 @@ function USTrust() {
         </StaggerGroup>
 
         {/* Legal footnote */}
-        <p className="mx-auto mt-6 max-w-2xl text-center text-[10px] leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-6 max-w-2xl text-center text-[0.625rem] leading-relaxed text-muted-foreground">
           Kynthai LLC operates secure data handling practices. Data is encrypted in
           transit (TLS 1.3), and uploaded documents and prescription images are additionally encrypted
           at rest with AES-256-GCM. For questions: <ContactEmailText address="privacy@kynthai.app" />.

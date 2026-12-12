@@ -81,10 +81,13 @@ export default function FeaturesPage() {
         {FEATURES.map((f) => (
           <section key={f.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-slate-900">
-              <Link href={f.href} className="hover:text-emerald-700">{f.title}</Link>
+              {/* ACCESSIBILITY (WCAG 2.5.8): these measure 21px tall as plain
+                  inline links. -my-1.5 keeps the visual rhythm unchanged while
+                  the hit area reaches the 44px the rest of the app uses. */}
+              <Link href={f.href} className="inline-flex min-h-11 items-center py-1.5 -my-1.5 hover:text-emerald-700">{f.title}</Link>
             </h2>
             <p className="mt-2 text-slate-600">{f.body}</p>
-            <Link href={f.href} className="mt-1 inline-block py-0.5 text-sm text-emerald-700 underline">
+            <Link href={f.href} className="mt-1 inline-flex min-h-11 items-center py-1.5 -my-1.5 text-sm text-emerald-700 underline">
               Learn more →
             </Link>
           </section>
@@ -93,11 +96,11 @@ export default function FeaturesPage() {
       <div className="mt-10 flex flex-wrap gap-3">
         <Link
           href="/login"
-          className="rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="inline-flex min-h-11 items-center rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
         >
           Get started
         </Link>
-        <Link href="/pricing" className="rounded-full px-5 py-2.5 text-sm font-medium text-slate-600">
+        <Link href="/pricing" className="inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-sm font-medium text-slate-600">
           Pricing
         </Link>
       </div>

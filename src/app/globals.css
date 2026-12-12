@@ -3,10 +3,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* deploy-1797080847320ts:1797080847 — forces new CSS hash on every deploy */
+/* deploy-1797087351317ts:1797087351 — forces new CSS hash on every deploy */
 
 @theme inline {
-    --deploy-hash: 79a9e52-mxkfjc9j;
+    --deploy-hash: c62bd07-mxkjeqs5;
     /* DEPLOY: --deploy-hash forces new CSS hash on every deploy */
   --deploy-marker: var(--deploy-hash);
     --color-background: var(--background);
@@ -518,8 +518,17 @@ body > div {
         width: 51px !important;
         min-width: 51px !important;
         max-width: 51px !important;
-        height: 31px !important;
-        min-height: 31px !important;
+        /* ACCESSIBILITY (WCAG 2.5.8): the switch itself is 31px tall, which is
+           below the 44px touch target the rest of the app uses. The visual
+           control keeps its 31px track, but the hit area is expanded to 44px via
+           a transparent border so a thumb-sized toggle is not a coin flip for
+           anyone with reduced dexterity. */
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 6.5px 0 !important;
+        border-top: 6.5px solid transparent !important;
+        border-bottom: 6.5px solid transparent !important;
+        background-clip: content-box !important;
         max-height: 31px !important;
         aspect-ratio: 51 / 31 !important;
         padding: 2px !important;

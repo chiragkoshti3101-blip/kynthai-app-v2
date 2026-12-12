@@ -118,9 +118,9 @@ function StatCard({ icon, label, value, sub, tint, ring }: StatProps) {
           </span>
           {ring && <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />}
         </div>
-        <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="mt-3 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
         <p className="text-xl font-bold leading-tight">{value}</p>
-        {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
+        {sub && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{sub}</p>}
       </CardContent>
     </Card>
   );
@@ -134,7 +134,7 @@ function SectionTitle({ icon, title, sub }: { icon: React.ReactNode; title: stri
       </span>
       <div>
         <h2 className="text-sm font-semibold leading-tight">{title}</h2>
-        {sub && <p className="text-[11px] text-muted-foreground leading-tight">{sub}</p>}
+        {sub && <p className="text-[0.6875rem] text-muted-foreground leading-tight">{sub}</p>}
       </div>
     </div>
   );
@@ -330,8 +330,8 @@ export function OverviewTab({
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
               <p className="mt-2.5 text-lg font-bold leading-none">{item.count}</p>
-              <p className="mt-1 text-[11px] font-medium text-muted-foreground">{item.title}</p>
-              <p className="text-[10px] text-muted-foreground/70">{item.sub}</p>
+              <p className="mt-1 text-[0.6875rem] font-medium text-muted-foreground">{item.title}</p>
+              <p className="text-[0.625rem] text-muted-foreground/70">{item.sub}</p>
             </button>
           ))}
         </div>
@@ -344,9 +344,9 @@ export function OverviewTab({
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold">Revenue — last 6 months</h3>
-                <p className="text-[11px] text-muted-foreground">Gross bookings vs platform commission vs refunds</p>
+                <p className="text-[0.6875rem] text-muted-foreground">Gross bookings vs platform commission vs refunds</p>
               </div>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-[0.625rem]">
                 USD
               </Badge>
             </div>
@@ -383,7 +383,7 @@ export function OverviewTab({
         <Card>
           <CardContent className="p-4">
             <h3 className="text-sm font-semibold">Bookings by status</h3>
-            <p className="text-[11px] text-muted-foreground">Doctor appointments</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Doctor appointments</p>
             <div className="relative mt-2 h-40">
               {empty && <EmptyChart label="No bookings yet" />}
               {pieData.length > 0 && (
@@ -402,7 +402,7 @@ export function OverviewTab({
             {pieData.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                 {pieData.map((p, i) => (
-                  <span key={p.name} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span key={p.name} className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
                     <span className="h-2 w-2 rounded-full" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
                     {p.name} · {p.value}
                   </span>
@@ -420,7 +420,7 @@ export function OverviewTab({
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold">Growth — last 30 days</h3>
-                <p className="text-[11px] text-muted-foreground">New accounts vs bookings per day</p>
+                <p className="text-[0.6875rem] text-muted-foreground">New accounts vs bookings per day</p>
               </div>
               <CalendarDays className="h-4 w-4 text-muted-foreground" />
             </div>
@@ -448,7 +448,7 @@ export function OverviewTab({
                 <Activity className="h-4 w-4 text-emerald-600" />
                 <h3 className="text-sm font-semibold">Live activity</h3>
               </div>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-[0.625rem]">
                 audit log
               </Badge>
             </div>
@@ -471,7 +471,7 @@ export function OverviewTab({
                           </Badge>
                         ) : null}
                       </p>
-                      <p className="truncate text-[10px] text-muted-foreground">
+                      <p className="truncate text-[0.625rem] text-muted-foreground">
                         {a.user?.name || a.user?.email || 'system'} · {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
                       </p>
                     </div>
@@ -510,7 +510,7 @@ export function OverviewTab({
                     <Badge
                       variant="secondary"
                       className={cn(
-                        'text-[10px] capitalize',
+                        'text-[0.625rem] capitalize',
                         p.risk === 'high'
                           ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                           : p.risk === 'medium'
@@ -521,8 +521,8 @@ export function OverviewTab({
                       {p.risk}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{p.reason}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground/70">{p.tier} tier</p>
+                  <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{p.reason}</p>
+                  <p className="mt-0.5 text-[0.625rem] text-muted-foreground/70">{p.tier} tier</p>
                 </CardContent>
               </Card>
             ))

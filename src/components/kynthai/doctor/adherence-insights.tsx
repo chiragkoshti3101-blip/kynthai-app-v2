@@ -65,7 +65,7 @@ export function AdherenceInsights({ patients = [], summary, onPatientClick }: Ad
               {summary.total} patients · avg {summary.avgAdherence}% adherence · {summary.needsAttention} need attention
             </CardDescription>
           </div>
-          <Badge variant="secondary" className="text-[10px]">{patients.length} total</Badge>
+          <Badge variant="secondary" className="text-[0.625rem]">{patients.length} total</Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -90,7 +90,7 @@ export function AdherenceInsights({ patients = [], summary, onPatientClick }: Ad
                       </div>
                       <div>
                         <p className="text-xs font-semibold">{p.name}</p>
-                        <p className="text-[10px] text-muted-foreground">{p.activeMedications} meds · {p.missedDoses} missed</p>
+                        <p className="text-[0.625rem] text-muted-foreground">{p.activeMedications} meds · {p.missedDoses} missed</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -104,7 +104,7 @@ export function AdherenceInsights({ patients = [], summary, onPatientClick }: Ad
                       {trendIcon(p.trend)} {trendLabel(p.trend)}
                     </Badge>
                     {p.lastConsultation && (
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <span className="text-[0.625rem] text-muted-foreground flex items-center gap-1">
                         <CalendarDays className="h-3 w-3" />
                         {new Date(p.lastConsultation).toLocaleDateString("en-US", { day: "numeric", month: "short" })}
                       </span>
@@ -133,12 +133,12 @@ export function AdherenceInsights({ patients = [], summary, onPatientClick }: Ad
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className={"flex h-7 w-7 items-center justify-center rounded-md text-[10px] font-semibold " + (p.adherence >= 80 ? "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600" : "bg-amber-100 dark:bg-amber-900/50 text-amber-600")}>
+                      <div className={"flex h-7 w-7 items-center justify-center rounded-md text-[0.625rem] font-semibold " + (p.adherence >= 80 ? "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600" : "bg-amber-100 dark:bg-amber-900/50 text-amber-600")}>
                         {(p.name || 'Patient').split(' ').map((n) => n[0]).join('').slice(0, 2)}
                       </div>
                       <div>
                         <p className="text-xs font-medium">{p.name}</p>
-                        <p className="text-[10px] text-muted-foreground">{p.activeMedications} meds</p>
+                        <p className="text-[0.625rem] text-muted-foreground">{p.activeMedications} meds</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

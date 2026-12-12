@@ -17,7 +17,7 @@ export function OfflineIndicator({ className }: OfflineIndicatorProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium',
+        'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-medium',
         isOnline
           ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
           : 'bg-rose-500/10 text-rose-700 dark:text-rose-400',

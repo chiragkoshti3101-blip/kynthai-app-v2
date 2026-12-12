@@ -166,7 +166,7 @@ export function SearchMedicine() {
                           {r.host_name}
                         </span>
                         {r.date && (
-                          <Badge variant="outline" className="text-[10px] h-4 px-1 ml-auto flex items-center gap-1">
+                          <Badge variant="outline" className="text-[0.625rem] h-4 px-1 ml-auto flex items-center gap-1">
                             <Clock className="h-2.5 w-2.5" />
                             {r.date}
                           </Badge>

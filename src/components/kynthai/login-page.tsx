@@ -679,7 +679,7 @@ export function LoginPage({
             </div>
           </div>
 
-          <FadeIn delay={0.1} className="order-1 lg:order-2">
+          <FadeIn delay={0.1} className="order-1 min-w-0 lg:order-2">
             <Card className="overflow-hidden border-emerald-500/20 shadow-xl shadow-emerald-900/5">
               <CardContent className="p-5 sm:p-8">
                 {/* Mobile-only: clear sign-in title + compact role chips */}

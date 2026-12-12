@@ -124,14 +124,14 @@ export function ReferralDashboard() {
             <p className="text-3xl font-bold bg-gradient-to-br from-emerald-600 to-teal-700 bg-clip-text text-transparent">
               {data?.referralCount || 0}
             </p>
-            <p className="text-[11px] text-muted-foreground font-medium">Total Referrals</p>
+            <p className="text-[0.6875rem] text-muted-foreground font-medium">Total Referrals</p>
           </div>
           <div className="flex flex-col items-center rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-orange-500/5 p-4">
             <Crown className="h-5 w-5 text-amber-600 mb-1" />
             <p className="text-3xl font-bold bg-gradient-to-br from-amber-600 to-orange-700 bg-clip-text text-transparent">
               {data?.rewards?.unlocked?.length || 0}
             </p>
-            <p className="text-[11px] text-muted-foreground font-medium">Rewards Unlocked</p>
+            <p className="text-[0.6875rem] text-muted-foreground font-medium">Rewards Unlocked</p>
           </div>
         </div>
 
@@ -163,7 +163,7 @@ export function ReferralDashboard() {
                 <Copy className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <p className="text-[11px] text-center text-muted-foreground">
+            <p className="text-[0.6875rem] text-center text-muted-foreground">
               Share this code with friends & family
             </p>
           </div>
@@ -223,11 +223,11 @@ export function ReferralDashboard() {
                         <p className={cn('text-sm font-semibold truncate', unlocked && 'text-emerald-700 dark:text-emerald-300')}>
                           {tier.reward}
                         </p>
-                        <span className="text-[10px] font-medium text-muted-foreground shrink-0">
+                        <span className="text-[0.625rem] font-medium text-muted-foreground shrink-0">
                           {tier.threshold} {tier.threshold === 1 ? 'referral' : 'referrals'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{tier.description}</p>
+                      <p className="text-[0.6875rem] text-muted-foreground mt-0.5">{tier.description}</p>
                       {!unlocked && data && (
                         <div className="mt-1.5">
                           <Progress value={progressToTier} className="h-1" />
@@ -235,7 +235,7 @@ export function ReferralDashboard() {
                       )}
                     </div>
                     {unlocked && (
-                      <Badge className="shrink-0 bg-emerald-500 text-[10px]">Unlocked</Badge>
+                      <Badge className="shrink-0 bg-emerald-500 text-[0.625rem]">Unlocked</Badge>
                     )}
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export function ReferralDashboard() {
             <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Next reward: {data.rewards.nextReward.reward}
             </p>
-            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">
+            <p className="text-[0.6875rem] text-amber-600 dark:text-amber-400 mt-0.5">
               {data.rewards.nextReward.threshold - (data.referralCount || 0)} more referral{data.rewards.nextReward.threshold - (data.referralCount || 0) !== 1 ? 's' : ''} needed
             </p>
           </div>

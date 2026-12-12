@@ -219,11 +219,11 @@ function DoctorsTab() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-semibold text-sm">{d.name || 'Provider'}</h3>
                       {d.available !== false ? (
-                        <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <Badge variant="secondary" className="text-[0.625rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                           Available
                         </Badge>
                       ) : (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-[0.625rem]">
                           Offline
                         </Badge>
                       )}
@@ -246,7 +246,7 @@ function DoctorsTab() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">${d.consultationFee}</p>
-                    <p className="text-[10px] text-muted-foreground">per session</p>
+                    <p className="text-[0.625rem] text-muted-foreground">per session</p>
                   </div>
                 </div>
                 <Button
@@ -439,7 +439,7 @@ function BookingDialog({
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
             />
-            <p className="text-[11px] text-muted-foreground">Optional. Helps the doctor prepare before your visit.</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Optional. Helps the doctor prepare before your visit.</p>
           </div>
           <label className="flex items-start gap-2 text-xs text-muted-foreground">
             <input
@@ -557,7 +557,7 @@ function LabsTab() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-semibold text-sm">{lab.name}</h3>
                   {lab.homeCollection && (
-                    <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <Badge variant="secondary" className="text-[0.625rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                       Home collection
                     </Badge>
                   )}
@@ -581,7 +581,7 @@ function LabsTab() {
                     </div>
                   ))}
                   {lab.tests.length > 2 && (
-                    <p className="text-[11px] text-muted-foreground">+{lab.tests.length - 2} more</p>
+                    <p className="text-[0.6875rem] text-muted-foreground">+{lab.tests.length - 2} more</p>
                   )}
                 </div>
               </div>
@@ -894,7 +894,7 @@ function LabBookingDialog({
                 <span className="text-emerald-600 dark:text-emerald-400">${total.toFixed(2)}</span>
               </div>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[0.6875rem] text-muted-foreground">
               Secure checkout · Pay through the app
             </p>
           </div>

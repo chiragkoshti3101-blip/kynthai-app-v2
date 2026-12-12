@@ -48,7 +48,7 @@ export function ValueStatements() {
             We&apos;re building Kynthai in the open. No fake reviews, no inflated numbers — just a
             product that solves real health-management problems for households like yours.
           </p>
-          <p className="mt-2 text-[10px] italic text-muted-foreground">
+          <p className="mt-2 text-[0.625rem] italic text-muted-foreground">
             All statements are anonymized summaries. No personal health information is disclosed.
           </p>
         </div>

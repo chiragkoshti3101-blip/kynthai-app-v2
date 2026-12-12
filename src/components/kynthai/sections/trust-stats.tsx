@@ -36,11 +36,11 @@ export function TrustStats() {
             <div className="bg-gradient-to-br from-emerald-600 to-teal-700 bg-clip-text text-2xl font-bold text-transparent sm:text-4xl lg:text-[2.5rem]">
               {s.value}
             </div>
-            <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-foreground/70 sm:mt-1.5 sm:text-[11px]">
+            <div className="mt-1 text-[0.625rem] font-semibold uppercase tracking-widest text-foreground/70 sm:mt-1.5 sm:text-[0.6875rem]">
               {s.label}
             </div>
             {s.note && (
-              <div className="mt-0.5 text-[9px] font-medium text-emerald-600/90 dark:text-emerald-400/90 sm:text-[10px]">
+              <div className="mt-0.5 text-[9px] font-medium text-emerald-600/90 dark:text-emerald-400/90 sm:text-[0.625rem]">
                 {s.note}
               </div>
             )}

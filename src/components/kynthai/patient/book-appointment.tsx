@@ -198,16 +198,16 @@ export function BookAppointment({ open, onOpenChange }: Props) {
                       <p className="text-sm font-medium truncate">{d.name || 'Provider'}</p>
                       <p className="text-xs text-muted-foreground">{d.specialization}</p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[11px] text-muted-foreground">{d.experience} yrs exp</span>
-                        <span className="text-[11px] text-muted-foreground">·</span>
-                        <span className="text-[11px] text-muted-foreground">{d.city}</span>
+                        <span className="text-[0.6875rem] text-muted-foreground">{d.experience} yrs exp</span>
+                        <span className="text-[0.6875rem] text-muted-foreground">·</span>
+                        <span className="text-[0.6875rem] text-muted-foreground">{d.city}</span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
                         ${d.consultationFee}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">per session</p>
+                      <p className="text-[0.625rem] text-muted-foreground">per session</p>
                     </div>
                   </div>
                 </button>
@@ -297,7 +297,7 @@ export function BookAppointment({ open, onOpenChange }: Props) {
                   onChange={e => setReason(e.target.value)}
                   maxLength={500}
                 />
-                <p className="text-[11px] text-muted-foreground">Optional. Helps the doctor prepare.</p>
+                <p className="text-[0.6875rem] text-muted-foreground">Optional. Helps the doctor prepare.</p>
               </div>
 
               <div className="flex gap-2 pt-2">

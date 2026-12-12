@@ -245,7 +245,7 @@ export function PrescriptionScanner({ onImported }: { onImported?: () => void })
                     Date: <span className="font-medium text-foreground">{result.date}</span>
                   </span>
                 )}
-                <Badge variant={confidenceBadge(result.confidence)} className="ml-auto text-[10px]">
+                <Badge variant={confidenceBadge(result.confidence)} className="ml-auto text-[0.625rem]">
                   {result.confidence} confidence
                 </Badge>
               </CardContent>
@@ -277,18 +277,18 @@ export function PrescriptionScanner({ onImported }: { onImported?: () => void })
                             <span className="font-semibold text-sm truncate">
                               {med.name}
                             </span>
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-[0.625rem]">
                               {med.dosage}
                             </Badge>
                           </div>
                           <div className="flex items-center gap-1 flex-wrap mt-1">
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge variant="secondary" className="text-[0.625rem]">
                               {med.frequency}
                             </Badge>
                             {med.times.map((t) => (
                               <span
                                 key={t}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium"
+                                className="text-[0.625rem] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium"
                               >
                                 {formatTime(t)}
                               </span>

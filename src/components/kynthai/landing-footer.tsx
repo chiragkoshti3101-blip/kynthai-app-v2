@@ -21,7 +21,7 @@ export function LandingFooter() {
         <div className="grid gap-6 sm:gap-6 md:gap-6 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="border-b border-border/40 pb-6 md:border-0 md:pb-0">
-            <KynthaiBrand />
+            <Link href="/" aria-label="Kynthai home" className="inline-flex min-h-11 items-center rounded-md px-1 -mx-1"><KynthaiBrand /></Link>
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">
               Health management for families, patients, doctors and labs — in one app.
               Designed for families managing care together.
@@ -30,18 +30,24 @@ export function LandingFooter() {
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               Privacy-first · Secure billing
             </div>
-            <p className="mt-2 max-w-xs text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-xs text-[0.6875rem] leading-relaxed text-muted-foreground">
               Early-stage product. Not a licensed medical provider. Email{' '}
-              <ContactEmailText address="support@kynthai.app" /> for support.
+              <ContactEmailText address="support@kynthai.app" className="inline-flex min-h-11 items-center" /> for support.
             </p>
-            <span className="mt-3 inline-flex min-h-11 min-w-11 items-center gap-1.5 py-2 -my-2 text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700">
+            <a
+              href="mailto:privacy@kynthai.app"
+              className="mt-3 inline-flex min-h-11 min-w-11 items-center gap-1.5 py-2 -my-2 text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700"
+            >
               <Mail className="h-3.5 w-3.5" />
-              <ContactEmail address="privacy@kynthai.app" />
-            <span className="mt-3 inline-flex min-h-11 min-w-11 items-center gap-1.5 py-2 -my-2 text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700">
+              privacy@kynthai.app
+            </a>
+            <a
+              href="https://wa.me/916356190742"
+              className="mt-1 inline-flex min-h-11 min-w-11 items-center gap-1.5 py-2 -my-2 text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700"
+            >
               <span className="h-3.5 w-3.5">📱</span>
-              <a href="https://wa.me/916356190742" className="text-emerald-600 hover:text-emerald-700">+91 6356190742</a>
-            </span>
-            </span>
+              +91 6356190742
+            </a>
             {/* Social icons */}
             <div className="mt-4 flex items-center gap-3">
               {socials.map(s => (
@@ -141,10 +147,10 @@ export function LandingFooter() {
         <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border/60 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-start">
           <div className="space-y-1 flex-1 min-w-0">
             <p suppressHydrationWarning>© {new Date().getFullYear()} Kynthai.</p>
-            <p className="text-[10px] leading-relaxed">
+            <p className="text-[0.75rem] leading-relaxed">
               Kynthai LLC
             </p>
-            <p className="text-[10px] leading-relaxed">
+            <p className="text-[0.75rem] leading-relaxed">
               Kynthai and the Kynthai logo are trademarks of Kynthai LLC (pending). All
               other trademarks, service marks, and trade names are the property of their respective
               owners.

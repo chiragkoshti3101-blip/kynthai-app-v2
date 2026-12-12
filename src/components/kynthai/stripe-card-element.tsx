@@ -126,7 +126,7 @@ export function StripeCardElement({
       <Elements stripe={stripeInstance} options={options}>
         <StripeConfirmForm onSuccess={onSuccess} onError={onError} disabled={disabled} />
       </Elements>
-      <p className="text-center text-[11px] text-muted-foreground">
+      <p className="text-center text-[0.6875rem] text-muted-foreground">
         Powered by{' '}
         <a
           href="https://stripe.com"

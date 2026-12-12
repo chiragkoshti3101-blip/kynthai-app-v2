@@ -128,7 +128,7 @@ export function CareHub({ userId, isDemo }: { userId: string; isDemo: boolean })
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-sm">{t.title}</h3>
                     {t.badge && (
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                      <Badge variant="secondary" className="text-[0.625rem] h-4 px-1.5">
                         {t.badge}
                       </Badge>
                     )}
@@ -220,7 +220,7 @@ function ChronicConditions() {
               <Badge
                 variant="secondary"
                 className={cn(
-                  'text-[10px] mt-1',
+                  'text-[0.625rem] mt-1',
                   c.level === 'high'
                     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     : c.level === 'borderline'

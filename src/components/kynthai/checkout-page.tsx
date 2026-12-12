@@ -170,11 +170,11 @@ export function CheckoutPage({ tier }: { tier: 'plus' | 'family_pro' }) {
   return (
     <div className="min-h-screen bg-background">
       {checkoutFounder ? (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-2 text-center text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-2 text-center text-[0.6875rem] font-medium text-emerald-700 dark:text-emerald-300">
           🎉 Launch pricing applied — monthly-only introductory rate; standard pricing begins after the launch period
         </div>
       ) : (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-[11px] font-medium text-amber-700 dark:text-amber-300">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300">
           Demo checkout — no real payment will be processed. Stripe integration required for production.
         </div>
       )}

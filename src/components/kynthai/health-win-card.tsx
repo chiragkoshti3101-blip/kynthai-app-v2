@@ -94,7 +94,7 @@ export function HealthWinCard({ achievement, userName }: HealthWinCardProps) {
         {/* Top: Kynthai branding */}
         <div className="flex items-center justify-between">
           <KynthaiBrand iconSize={22} />
-          <span className="text-[10px] font-medium uppercase tracking-widest opacity-80">
+          <span className="text-[0.625rem] font-medium uppercase tracking-widest opacity-80">
             Kynthai Health
           </span>
         </div>
@@ -110,7 +110,7 @@ export function HealthWinCard({ achievement, userName }: HealthWinCardProps) {
 
           {/* Achievement label */}
           <span
-            className="text-[10px] font-semibold uppercase tracking-widest"
+            className="text-[0.625rem] font-semibold uppercase tracking-widest"
             style={{ color: grad.accent }}
           >
             Achievement Unlocked
@@ -131,7 +131,7 @@ export function HealthWinCard({ achievement, userName }: HealthWinCardProps) {
             {achievement.score != null && (
               <div className="flex flex-col items-center">
                 <span className="text-2xl font-bold">{achievement.score}</span>
-                <span className="text-[10px] uppercase tracking-wider opacity-75">
+                <span className="text-[0.625rem] uppercase tracking-wider opacity-75">
                   Pulse Score
                 </span>
               </div>
@@ -141,7 +141,7 @@ export function HealthWinCard({ achievement, userName }: HealthWinCardProps) {
                 <div className="h-8 w-px bg-white/30" />
                 <div className="flex flex-col items-center">
                   <span className="text-2xl font-bold">{achievement.streak}</span>
-                  <span className="text-[10px] uppercase tracking-wider opacity-75">
+                  <span className="text-[0.625rem] uppercase tracking-wider opacity-75">
                     Day Streak
                   </span>
                 </div>
@@ -159,10 +159,10 @@ export function HealthWinCard({ achievement, userName }: HealthWinCardProps) {
             </div>
             <div>
               <p className="text-sm font-semibold">{userName}</p>
-              <p className="text-[11px] opacity-75">Kynthai Health</p>
+              <p className="text-[0.6875rem] opacity-75">Kynthai Health</p>
             </div>
           </div>
-          <span className="text-[11px] opacity-70">{dateStr}</span>
+          <span className="text-[0.6875rem] opacity-70">{dateStr}</span>
         </div>
 
         {/* Bottom accent line */}

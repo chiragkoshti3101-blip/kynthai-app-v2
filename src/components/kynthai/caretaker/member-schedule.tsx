@@ -67,7 +67,7 @@ export function FamilyMemberSchedule({ memberName, meds, onUpdate }: Props) {
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold">{memberName}</h3>
-        <Badge variant="secondary" className="text-[10px]">
+        <Badge variant="secondary" className="text-[0.625rem]">
           {pending.length} pending
         </Badge>
       </div>
@@ -81,7 +81,7 @@ export function FamilyMemberSchedule({ memberName, meds, onUpdate }: Props) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">{m.name}</p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[0.625rem] text-muted-foreground">
                   <Clock className="inline h-2.5 w-2.5" /> {formatTime(m.time)} · {m.dosage}
                   {m.instructions && <span> · {m.instructions}</span>}
                 </p>
@@ -104,8 +104,8 @@ export function FamilyMemberSchedule({ memberName, meds, onUpdate }: Props) {
           {done.map(m => (
             <div key={m.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 opacity-60">
               <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-              <span className="text-[11px] font-medium line-through text-muted-foreground">{m.name}</span>
-              <span className="text-[10px] text-muted-foreground">{formatTime(m.time)}</span>
+              <span className="text-[0.6875rem] font-medium line-through text-muted-foreground">{m.name}</span>
+              <span className="text-[0.625rem] text-muted-foreground">{formatTime(m.time)}</span>
               <Badge variant="secondary" className="text-[9px]">{m.status}</Badge>
             </div>
           ))}

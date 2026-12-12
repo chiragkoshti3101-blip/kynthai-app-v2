@@ -116,11 +116,11 @@ function MemberCard({ member, index, onClick }: { member: PulseMember; index: nu
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="font-semibold truncate text-sm">{member.name}</p>
-            <Badge variant="outline" className="text-[10px] h-4 px-1.5">
+            <Badge variant="outline" className="text-[0.625rem] h-4 px-1.5">
               {member.relation}
             </Badge>
           </div>
-          <Badge className={cn('text-[10px] h-4 px-1.5', cfg.badgeClass)}>
+          <Badge className={cn('text-[0.625rem] h-4 px-1.5', cfg.badgeClass)}>
             <StatusIcon className={cn('h-3 w-3 mr-0.5', cfg.iconClass)} />
             {cfg.label}
           </Badge>
@@ -240,7 +240,7 @@ export function FamilyCircle({ members, loading }: FamilyCircleProps) {
           Family Health Circle
         </h2>
         {displayMembers.every((m) => m.status === 'all_taken' || m.status === 'no_reminders') && (
-          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px]">
+          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[0.625rem]">
             <CheckCircle2 className="h-3 w-3" />
             Perfect day!
           </Badge>

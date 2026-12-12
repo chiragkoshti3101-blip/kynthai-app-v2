@@ -272,7 +272,7 @@ export function DoctorVerification({ user, existing, onSubmitted, onLogout }: Do
                 </span>
                 <span
                   className={cn(
-                    'text-[10px] font-medium',
+                    'text-[0.625rem] font-medium',
                     currentStep === s.step
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-muted-foreground'
@@ -471,7 +471,7 @@ export function DoctorVerification({ user, existing, onSubmitted, onLogout }: Do
                   />
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">{t('accepted_formats')}</p>
+              <p className="mt-2 text-[0.6875rem] text-muted-foreground">{t('accepted_formats')}</p>
             </Section>
 
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-start gap-2">
@@ -483,7 +483,7 @@ export function DoctorVerification({ user, existing, onSubmitted, onLogout }: Do
               <Scale className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-xs font-medium text-foreground">{t('doctor_liability')}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{t('liability_text')}</p>
+                <p className="mt-1 text-[0.6875rem] text-muted-foreground">{t('liability_text')}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <Checkbox
                     id="doctor-liability"
@@ -492,7 +492,7 @@ export function DoctorVerification({ user, existing, onSubmitted, onLogout }: Do
                   />
                   <label
                     htmlFor="doctor-liability"
-                    className="text-[11px] leading-snug cursor-pointer select-none"
+                    className="text-[0.6875rem] leading-snug cursor-pointer select-none"
                   >
                     {t('agree_terms')}
                   </label>
@@ -586,7 +586,7 @@ function DocUpload({
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{doc.name}</p>
-              <p className="text-[10px] text-muted-foreground">{Math.round(doc.size / 1024)} KB</p>
+              <p className="text-[0.625rem] text-muted-foreground">{Math.round(doc.size / 1024)} KB</p>
             </div>
             <X
               className="h-4 w-4 text-muted-foreground hover:text-destructive"

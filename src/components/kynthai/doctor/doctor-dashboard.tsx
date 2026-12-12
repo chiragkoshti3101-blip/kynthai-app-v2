@@ -1090,7 +1090,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
               {/* Online/Offline toggle */}
               <button
                 onClick={() => setDoctorOnline(!doctorOnline)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold transition-colors ${
                   doctorOnline
                     ? 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20'
                     : 'bg-muted text-muted-foreground hover:bg-accent'
@@ -1129,7 +1129,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
 
       {/* Demo banner */}
       {isDemo && isDemoEnabled() && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-center text-[11px] text-amber-700 dark:text-amber-300">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-center text-[0.6875rem] text-amber-700 dark:text-amber-300">
           Demo mode — sample data, changes won&apos;t be saved
         </div>
       )}
@@ -1402,7 +1402,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                           </div>
                           <Progress value={slotsPct} className="h-2" />
                           {nearCap && (
-                            <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                            <p className="mt-1.5 text-[0.6875rem] text-amber-600 dark:text-amber-400">
                               You&apos;re near the Free-tier cap. Upgrade to Pro to add unlimited
                               patients.
                             </p>
@@ -1487,7 +1487,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                           </span>
                         </div>
                         <Progress value={progress} className="h-2" />
-                        <p className="mt-2 text-[11px] text-muted-foreground">
+                        <p className="mt-2 text-[0.6875rem] text-muted-foreground">
                           {nextTier.min - totalCompletedLifetime} more appointments to unlock{' '}
                           {tierInfo.next} perks
                           {tierInfo.next && (
@@ -1516,32 +1516,32 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                     </h3>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="rounded-lg border border-border/60 p-3">
-                        <p className="text-[11px] text-muted-foreground">This Week</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">This Week</p>
                         <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           {upcoming}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">upcoming appointments</p>
+                        <p className="text-[0.625rem] text-muted-foreground">upcoming appointments</p>
                       </div>
                       <div className="rounded-lg border border-border/60 p-3">
-                        <p className="text-[11px] text-muted-foreground">Completed</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">Completed</p>
                         <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           {completed}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">total consultations</p>
+                        <p className="text-[0.625rem] text-muted-foreground">total consultations</p>
                       </div>
                       <div className="rounded-lg border border-border/60 p-3">
-                        <p className="text-[11px] text-muted-foreground">Patients</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">Patients</p>
                         <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           {patientCount}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">in your panel</p>
+                        <p className="text-[0.625rem] text-muted-foreground">in your panel</p>
                       </div>
                       <div className="rounded-lg border border-border/60 p-3">
-                        <p className="text-[11px] text-muted-foreground">Prescriptions</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">Prescriptions</p>
                         <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           {livePrescriptions.length}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">issued this month</p>
+                        <p className="text-[0.625rem] text-muted-foreground">issued this month</p>
                       </div>
                     </div>
                   </CardContent>
@@ -1597,7 +1597,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                       />
                     ) : (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] text-muted-foreground mb-2">
+                      <p className="text-[0.6875rem] text-muted-foreground mb-2">
                         Hours are in {clinicZone ?? CLINIC_FALLBACK_TIME_ZONE}
                         {!clinicZone && ' (default)'} — clinic time.
                       </p>
@@ -1654,13 +1654,13 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         <Wallet className="h-4 w-4 text-emerald-600" />
                         {t('pricing_earnings')}
                       </h3>
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[0.625rem]">
                         Per session
                       </Badge>
                     </div>
                     <div className="grid grid-cols-3 gap-2 sm:gap-3">
                       <div className="rounded-xl border border-border/60 p-2 sm:p-3 text-center">
-                        <p className="text-[11px] text-muted-foreground">Consult fee</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">Consult fee</p>
                         {editingFee ? (
                           <div className="flex items-center gap-1 mt-1">
                             <span className="text-sm">$</span>
@@ -1688,20 +1688,20 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         )}
                       </div>
                       <div className="rounded-xl border border-border/60 p-2 sm:p-3 text-center">
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[0.6875rem] text-muted-foreground">
                           Platform fee ({effectiveFee}%)
                         </p>
                         <p className="text-base sm:text-lg font-bold text-rose-600 dark:text-rose-400">
                           −${perConsultFee}
                         </p>
                         {loyaltySavingPct > 0 && (
-                          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                          <p className="text-[0.625rem] text-emerald-600 dark:text-emerald-400 mt-0.5">
                             saving ${Math.round((displayFee * loyaltySavingPct) / 100)}
                           </p>
                         )}
                       </div>
                       <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2 sm:p-3 text-center">
-                        <p className="text-[11px] text-muted-foreground">You receive</p>
+                        <p className="text-[0.6875rem] text-muted-foreground">You receive</p>
                         <p className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           ${perConsultKeeps}
                         </p>
@@ -1729,7 +1729,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         ${youReceive.toLocaleString('en-US')}
                       </span>
                     </div>
-                    <p className="mt-2 text-[10px] text-muted-foreground">
+                    <p className="mt-2 text-[0.625rem] text-muted-foreground">
                       {PAYOUT_POLICY.cadence} payout · min ${PAYOUT_POLICY.minPayoutUsd} · via{' '}
                       {PAYOUT_POLICY.methods.join('/')}
                     </p>
@@ -1814,7 +1814,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                               <Badge
                                 variant="secondary"
                                 className={cn(
-                                  'text-[10px]',
+                                  'text-[0.625rem]',
                                   a.status === 'pending' &&
                                     'bg-amber-500/10 text-amber-600 dark:text-amber-400',
                                   (a.status === 'confirmed' || a.status === 'rescheduled') &&
@@ -1919,7 +1919,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                           )}
                           {isDemo && (a.status === 'pending' || a.status === 'confirmed' || a.status === 'rescheduled') && (
                             <div className="px-3 pb-3">
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-[0.6875rem] text-muted-foreground">
                                 Demo session — appointment actions are disabled.
                               </p>
                             </div>
@@ -1968,7 +1968,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                   <Pill className="h-4 w-4 text-emerald-600" />
                   {t('prescription_history')}
                 </h2>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-[0.625rem]">
                   {livePrescriptions.length} total
                 </Badge>
               </div>
@@ -1982,9 +1982,9 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         </span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold truncate">{rx.patientName}</p>
-                          <p className="text-[11px] text-muted-foreground">{rx.date}</p>
+                          <p className="text-[0.6875rem] text-muted-foreground">{rx.date}</p>
                         </div>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-[0.625rem]">
                           {rx.status === 'accepted'
                             ? 'Accepted'
                             : rx.status === 'sent'
@@ -1995,7 +1995,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                       {rx.medications && rx.medications.length > 0 && (
                         <div className="ml-12 space-y-1">
                           {rx.medications.map((m, i) => (
-                            <div key={i} className="flex items-center gap-2 text-[11px]">
+                            <div key={i} className="flex items-center gap-2 text-[0.6875rem]">
                               <span className="text-emerald-600 dark:text-emerald-400">•</span>
                               <span className="font-medium">{m.name}</span>
                               <span className="text-muted-foreground">{m.dosage}</span>
@@ -2005,7 +2005,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         </div>
                       )}
                       {rx.followUpDate && (
-                        <p className="ml-12 text-[11px] text-muted-foreground">
+                        <p className="ml-12 text-[0.6875rem] text-muted-foreground">
                           Follow-up:{' '}
                           {new Date(rx.followUpDate).toLocaleDateString('en-US', {
                             day: 'numeric',
@@ -2108,7 +2108,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                 key={tItem.id}
                 onClick={() => setView(tItem.id)}
                 className={cn(
-                  'flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 min-h-11 text-[11px] font-medium transition-all relative',
+                  'flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 min-h-11 text-[0.6875rem] font-medium transition-all relative',
                   active
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-muted-foreground hover:text-foreground'
@@ -2160,10 +2160,10 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                 notesList.map(n => (
                   <div key={n.id} className="rounded-lg border border-border/60 p-3">
                     <div className="flex items-center justify-between mb-1">
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[0.625rem]">
                         {n.type}
                       </Badge>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[0.625rem] text-muted-foreground">
                         {new Date(n.createdAt).toLocaleDateString('en-US', {
                           day: 'numeric',
                           month: 'short',
@@ -2187,7 +2187,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[10px] gap-1 ml-auto"
+                  className="h-6 text-[0.625rem] gap-1 ml-auto"
                   onClick={() => setAiNotesOpen(!aiNotesOpen)}
                 >
                   {aiNotesOpen ? 'Hide' : 'Generate with AI'}
@@ -2272,7 +2272,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                     key={t}
                     size="sm"
                     variant={notesType === t ? 'default' : 'outline'}
-                    className="h-7 text-[10px] capitalize"
+                    className="h-7 text-[0.625rem] capitalize"
                     onClick={() => setNotesType(t)}
                   >
                     {t}
@@ -2356,7 +2356,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Adherence</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Adherence</p>
                   <p
                     className={cn(
                       'text-lg font-bold',
@@ -2371,7 +2371,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Active meds</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Active meds</p>
                   <p className="text-lg font-bold">{selectedPatient.medications}</p>
                 </div>
               </div>
@@ -2410,7 +2410,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                   <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">
                     Low adherence alert
                   </p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-[0.6875rem] text-muted-foreground mt-0.5">
                     This patient needs follow-up or a nudge.
                   </p>
                 </div>
@@ -2461,7 +2461,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                       <option key={tz} value={tz} />
                     ))}
                 </datalist>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[0.6875rem] text-muted-foreground">
                   The weekly hours below are wall-clock times in this zone. Patients see them converted to their own time.
                 </p>
               </div>
@@ -2543,7 +2543,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-6 text-[10px] text-muted-foreground"
+                        className="h-6 text-[0.625rem] text-muted-foreground"
                         onClick={() =>
                           setEditSchedule(prev => ({
                             ...prev,
@@ -2555,7 +2555,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                       </Button>
                     </div>
                     {slots.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground">Off</p>
+                      <p className="text-[0.6875rem] text-muted-foreground">Off</p>
                     ) : (
                                             <>
                       <div className="space-y-1.5">
@@ -2606,7 +2606,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                             </Button>
                           </div>
                           {availabilityValidation.errors[`${day}-${idx}`] && (
-                            <p className="text-[10px] text-destructive">
+                            <p className="text-[0.625rem] text-destructive">
                               {availabilityValidation.errors[`${day}-${idx}`]}
                             </p>
                           )}
@@ -2614,7 +2614,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                         ))}
                       </div>
                       {availabilityValidation.errors[`${day}-overlap`] && (
-                        <p className="text-[10px] text-destructive">
+                        <p className="text-[0.625rem] text-destructive">
                           {availabilityValidation.errors[`${day}-overlap`]}
                         </p>
                       )}
@@ -2727,7 +2727,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                     ))}
                   </div>
                 )}
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[0.6875rem] text-muted-foreground">
                   Clinic time ({clinicZone ?? CLINIC_FALLBACK_TIME_ZONE}). Only times your schedule accepts are listed.
                 </p>
               </div>

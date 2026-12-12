@@ -144,7 +144,7 @@ export function BentoFeatures() {
                     <Badge
                       key={t}
                       variant="outline"
-                      className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] sm:text-xs"
+                      className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[0.625rem] sm:text-xs"
                     >
                       {t}
                     </Badge>
@@ -236,14 +236,14 @@ export function BentoFeatures() {
                     className="rounded-xl border border-border/60 bg-card p-2 text-center"
                   >
                     <div
-                      className="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+                      className="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[0.625rem] font-semibold text-white"
                       style={{
                         background: `linear-gradient(135deg, hsl(${160 + i * 10} 70% 45%), hsl(${175 + i * 6} 70% 40%))`,
                       }}
                     >
                       {m[0]}
                     </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">{m}</p>
+                    <p className="mt-1 text-[0.625rem] text-muted-foreground">{m}</p>
                   </div>
                 ))}
               </div>

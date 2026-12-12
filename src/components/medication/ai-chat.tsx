@@ -599,7 +599,7 @@ export function AiChat({ onNavigate }: { onNavigate?: (tab: string) => void } = 
                 key={q.label}
                 size="sm"
                 variant="secondary"
-                className="text-[11px] h-auto py-1.5 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                className="text-[0.6875rem] h-auto py-1.5 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                 onClick={() => send(q.query)}
               >
                 {q.label}
@@ -681,7 +681,7 @@ function MessageBubble({ msg }: { msg: ChatMsg }) {
         )}
         {!isUser && (
           <div className="mt-1.5 flex items-center gap-1">
-            <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+            <Badge variant="secondary" className="text-[0.625rem] h-4 px-1.5">
               AI
             </Badge>
           </div>

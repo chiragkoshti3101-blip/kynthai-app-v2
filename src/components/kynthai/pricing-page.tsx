@@ -313,7 +313,7 @@ export function PricingPage() {
               >
                 {tier.featured && (
                   <div className="absolute left-1/2 top-0 -translate-x-1/2">
-                    <div className="-mt-3 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white shadow-md">
+                    <div className="-mt-3 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 px-3.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-white shadow-md">
                       Most popular
                     </div>
                   </div>
@@ -486,7 +486,7 @@ export function PricingPage() {
                     Start Pro upgrade
                     <ArrowRight className="h-4 w-4" />
                   </Button>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[0.6875rem] text-muted-foreground">
                     Verified doctors only · cancel anytime
                   </p>
                 </div>
@@ -509,7 +509,7 @@ export function PricingPage() {
                       <h3 className="text-sm font-semibold">
                         Doctors — {DOCTOR_BASE_FEE_PCT}% platform fee
                       </h3>
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
                         keep 88%
                       </span>
                     </div>
@@ -532,7 +532,7 @@ export function PricingPage() {
                       <h3 className="text-sm font-semibold">
                         Labs — {LAB_BASE_FEE_PCT}% platform fee
                       </h3>
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 font-medium">
                         keep 85%
                       </span>
                     </div>
@@ -593,13 +593,13 @@ export function PricingPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-sm font-semibold">{name}</p>
-                      <p className="text-[10px] text-muted-foreground">{cfg.min}+ orders</p>
+                      <p className="text-[0.625rem] text-muted-foreground">{cfg.min}+ orders</p>
                       <Separator className="my-2" />
-                      <p className="text-[11px] text-muted-foreground">Doctor fee</p>
+                      <p className="text-[0.6875rem] text-muted-foreground">Doctor fee</p>
                       <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                         {docFee}%
                       </p>
-                      <p className="text-[11px] text-muted-foreground mt-1">Lab fee</p>
+                      <p className="text-[0.6875rem] text-muted-foreground mt-1">Lab fee</p>
                       <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                         {labFee}%
                       </p>
@@ -638,9 +638,9 @@ export function PricingPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="text-sm font-semibold">{name}</p>
-                          <p className="text-[10px] text-muted-foreground">{cfg.min}+ orders</p>
+                          <p className="text-[0.625rem] text-muted-foreground">{cfg.min}+ orders</p>
                         </div>
-                        <div className="flex items-center gap-3 mt-1 text-[11px]">
+                        <div className="flex items-center gap-3 mt-1 text-[0.6875rem]">
                           <span className="text-muted-foreground">
                             Doc{' '}
                             <span className="font-bold text-emerald-600 dark:text-emerald-400">
@@ -660,7 +660,7 @@ export function PricingPage() {
                 })}
               </div>
 
-              <div className="mt-4 flex items-start gap-2 text-[11px] text-muted-foreground">
+              <div className="mt-4 flex items-start gap-2 text-[0.6875rem] text-muted-foreground">
                 <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <p>
                   Example: a Gold doctor (150+ orders) pays a 13% fee instead of 15% — saving $200
@@ -704,7 +704,7 @@ export function PricingPage() {
                       <p className="font-semibold mt-0.5">{PAYOUT_POLICY.methods.join(' · ')}</p>
                     </div>
                   </div>
-                  <p className="mt-3 text-[11px] text-muted-foreground">
+                  <p className="mt-3 text-[0.6875rem] text-muted-foreground">
                     Refunds, chargebacks, and cancelled orders are excluded from earnings. US privacy
                     compliant with full audit trail.
                   </p>
@@ -731,7 +731,7 @@ export function PricingPage() {
           Questions about billing or cancellations? See our{' '}
           <a
             href="/refund-cancellation"
-            className="inline-block rounded-md px-1 -mx-1 py-2 -my-2 text-emerald-600 underline hover:text-emerald-700"
+            className="inline-flex min-h-11 items-center inline-block rounded-md px-1 -mx-1 py-2 -my-2 text-emerald-600 underline hover:text-emerald-700"
           >
             Refund &amp; Cancellation Policy
           </a>{' '}
@@ -843,7 +843,7 @@ function EarningsCalculator() {
           </div>
         </div>
 
-        <div className="mt-4 flex items-start gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-4 flex items-start gap-2 text-[0.6875rem] text-muted-foreground">
           <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <p>
             Projection only. Actual earnings depend on case mix and cancellations. Payouts are{' '}

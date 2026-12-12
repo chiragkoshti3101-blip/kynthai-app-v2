@@ -981,7 +981,7 @@ export function VideoCall({
               )}
             </div>
             <div className="mt-2">
-              <p className="text-[11px] text-muted-foreground mb-1">Microphone level</p>
+              <p className="text-[0.6875rem] text-muted-foreground mb-1">Microphone level</p>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full bg-emerald-500 transition-all"
@@ -1021,7 +1021,7 @@ export function VideoCall({
             {Object.values(triageFlags).some(Boolean) && (
               <div className="mt-3 rounded-lg bg-red-600/90 p-3 text-white">
                 <p className="text-xs font-semibold">This may be an emergency</p>
-                <p className="text-[11px] opacity-90 mt-1">
+                <p className="text-[0.6875rem] opacity-90 mt-1">
                   If you are in immediate danger, call your local emergency number now.
                 </p>
                 <div className="mt-2 flex gap-2">
@@ -1031,7 +1031,7 @@ export function VideoCall({
                   >
                     Call 911
                   </a>
-                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-[0.6875rem] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={triageAck}
@@ -1172,7 +1172,7 @@ export function VideoCall({
         <div className="absolute left-3 top-3 flex items-center gap-2">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur',
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] font-medium backdrop-blur',
               peer.connected ? 'bg-emerald-500/20 text-emerald-200' : 'bg-white/10 text-white/80'
             )}
           >
@@ -1184,7 +1184,7 @@ export function VideoCall({
             />
             {peer.connected ? 'Connected' : 'Connecting'}
           </span>
-          <span className="rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-mono text-white/80 backdrop-blur">
+          <span className="rounded-full bg-black/40 px-2.5 py-1 text-[0.6875rem] font-mono text-white/80 backdrop-blur">
             {elapsed}
           </span>
         </div>

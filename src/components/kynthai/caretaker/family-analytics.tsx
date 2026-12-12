@@ -386,7 +386,7 @@ export function FamilyAnalytics() {
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-bold">{bestAvg}%</p>
-                    <p className="text-[10px] text-muted-foreground">avg on {shortNames[bestDay]}</p>
+                    <p className="text-[0.625rem] text-muted-foreground">avg on {shortNames[bestDay]}</p>
                   </div>
                 </>
               ) : (
@@ -404,7 +404,7 @@ export function FamilyAnalytics() {
             <div className="mb-3 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <h3 className="text-sm font-semibold">Needs attention</h3>
-              <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px]">
+              <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[0.625rem]">
                 {needsAttention.length} member{needsAttention.length === 1 ? '' : 's'}
               </Badge>
             </div>
@@ -418,11 +418,11 @@ export function FamilyAnalytics() {
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{m.name || 'Family member'}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[0.6875rem] text-muted-foreground">
                       {m.relation} · {m.medications} med{m.medications === 1 ? '' : 's'} · {m.weekTaken}/{m.weekTotal} taken this week
                     </p>
                   </div>
-                  <Badge variant="outline" className={cn('text-[10px]', adherenceColor(m.adherence))}>
+                  <Badge variant="outline" className={cn('text-[0.625rem]', adherenceColor(m.adherence))}>
                     {m.adherence}%
                   </Badge>
                 </div>
@@ -451,7 +451,7 @@ export function FamilyAnalytics() {
                       {m.adherence}%
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[0.6875rem] text-muted-foreground">
                     {m.relation} · {m.medications} med{m.medications === 1 ? '' : 's'}
                     {m.conditions && Array.isArray(m.conditions) && m.conditions.length > 0 && (
                       <> · {m.conditions.length} condition{(m.conditions as unknown[]).length === 1 ? '' : 's'}</>

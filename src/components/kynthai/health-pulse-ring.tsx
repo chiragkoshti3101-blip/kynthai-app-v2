@@ -114,7 +114,7 @@ export function HealthPulseRing({ score, size = 120, showLabel = true, className
             x={center}
             y={center + (size <= 100 ? 12 : 16)}
             textAnchor="middle"
-            className="text-[10px] fill-muted-foreground font-medium"
+            className="text-[0.625rem] fill-muted-foreground font-medium"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 0.9 }}

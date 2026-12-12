@@ -203,7 +203,7 @@ export function PatientChart({
           </div>
           {chart.patient.allergies.length ? (
             <div className="flex flex-wrap gap-1.5">
-              {chart.patient.allergies.map((allergy) => <Badge key={allergy} variant="destructive" className="text-[10px]">{allergy}</Badge>)}
+              {chart.patient.allergies.map((allergy) => <Badge key={allergy} variant="destructive" className="text-[0.625rem]">{allergy}</Badge>)}
             </div>
           ) : <p className="text-xs text-muted-foreground">No allergies recorded — confirm with the patient before prescribing.</p>}
         </CardContent>
@@ -215,9 +215,9 @@ export function PatientChart({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold">{condition.name}</p>
-                <p className="text-[11px] text-muted-foreground">Diagnosed: {condition.diagnosedDate || 'Not recorded'}</p>
+                <p className="text-[0.6875rem] text-muted-foreground">Diagnosed: {condition.diagnosedDate || 'Not recorded'}</p>
               </div>
-              <Badge variant={condition.active ? 'secondary' : 'outline'} className="text-[10px]">{condition.active ? 'Active' : 'History'}</Badge>
+              <Badge variant={condition.active ? 'secondary' : 'outline'} className="text-[0.625rem]">{condition.active ? 'Active' : 'History'}</Badge>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Severity: {condition.severity || 'Not recorded'}</p>
             {condition.medications.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Related medicines: {condition.medications.join(', ')}</p>}
@@ -232,19 +232,19 @@ export function PatientChart({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold">{medication.name} {medication.dosage && <span className="font-normal text-muted-foreground">· {medication.dosage}</span>}</p>
-                <p className="text-[11px] text-muted-foreground">{medication.frequency || 'Frequency not recorded'}{medication.times.length ? ` · ${medication.times.join(', ')}` : ''}</p>
+                <p className="text-[0.6875rem] text-muted-foreground">{medication.frequency || 'Frequency not recorded'}{medication.times.length ? ` · ${medication.times.join(', ')}` : ''}</p>
               </div>
-              <Badge variant={medication.active ? 'secondary' : 'outline'} className="text-[10px]">{medication.active ? 'Current' : 'Inactive'}</Badge>
+              <Badge variant={medication.active ? 'secondary' : 'outline'} className="text-[0.625rem]">{medication.active ? 'Current' : 'Inactive'}</Badge>
             </div>
             {medication.adherence.sampleSize > 0 && (
-              <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+              <div className="mt-2 flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
                 <Progress value={medication.adherence.percentage ?? 0} className="h-1.5 flex-1" />
                 <span>{medication.adherence.percentage}% adherence ({medication.adherence.taken}/{medication.adherence.sampleSize})</span>
               </div>
             )}
             {medication.instructions && <p className="mt-2 text-xs"><span className="font-medium">Instructions:</span> {medication.instructions}</p>}
             {medication.notes && <p className="mt-1 text-xs text-muted-foreground">{medication.notes}</p>}
-            <p className="mt-2 text-[10px] text-muted-foreground">Updated {formatDate(medication.updatedAt)}</p>
+            <p className="mt-2 text-[0.625rem] text-muted-foreground">Updated {formatDate(medication.updatedAt)}</p>
           </div>
         ))}
       </Section>
@@ -255,9 +255,9 @@ export function PatientChart({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-semibold">{formatDate(prescription.createdAt)}</p>
-                <p className="text-[11px] text-muted-foreground">{prescription.prescriber.name} · {prescription.prescriber.specialization}</p>
+                <p className="text-[0.6875rem] text-muted-foreground">{prescription.prescriber.name} · {prescription.prescriber.specialization}</p>
               </div>
-              {prescription.followUpDate && <Badge variant="outline" className="text-[10px]">Follow-up {formatDate(prescription.followUpDate)}</Badge>}
+              {prescription.followUpDate && <Badge variant="outline" className="text-[0.625rem]">Follow-up {formatDate(prescription.followUpDate)}</Badge>}
             </div>
             <div className="mt-2 space-y-1">
               {medicationItems(prescription.medications).map((item, index) => (
@@ -277,11 +277,11 @@ export function PatientChart({
           <div key={appointment.id} className="flex items-start justify-between gap-3 rounded-lg border border-border/60 p-3">
             <div>
               <p className="text-sm font-medium">{formatDateTime(appointment.scheduledAt)}</p>
-              <p className="text-[11px] text-muted-foreground">{appointment.doctor.name} · {appointment.doctor.specialization}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">{appointment.doctor.name} · {appointment.doctor.specialization}</p>
               {appointment.reason && <p className="mt-1 text-xs">Reason: {appointment.reason}</p>}
               {appointment.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">Clinical note: {appointment.notes}</p>}
             </div>
-            <Badge variant="outline" className="shrink-0 text-[10px] capitalize">{appointment.type.replace('_', ' ')} · {appointment.status.replace('_', ' ')}</Badge>
+            <Badge variant="outline" className="shrink-0 text-[0.625rem] capitalize">{appointment.type.replace('_', ' ')} · {appointment.status.replace('_', ' ')}</Badge>
           </div>
         ))}
       </Section>
@@ -292,13 +292,13 @@ export function PatientChart({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">{booking.labName}</p>
-                <p className="text-[11px] text-muted-foreground">{formatDateTime(booking.scheduledAt)}</p>
+                <p className="text-[0.6875rem] text-muted-foreground">{formatDateTime(booking.scheduledAt)}</p>
               </div>
-              <Badge variant="outline" className="shrink-0 text-[10px] capitalize">{booking.status.replace(/_/g, ' ')}</Badge>
+              <Badge variant="outline" className="shrink-0 text-[0.625rem] capitalize">{booking.status.replace(/_/g, ' ')}</Badge>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {medicationItems(booking.tests).map((item, index) => (
-                <Badge key={`${booking.id}-${index}`} variant="secondary" className="text-[10px]">{String(item.name ?? 'Laboratory test')}</Badge>
+                <Badge key={`${booking.id}-${index}`} variant="secondary" className="text-[0.625rem]">{String(item.name ?? 'Laboratory test')}</Badge>
               ))}
             </div>
             {booking.notes && <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">Collection note: {booking.notes}</p>}
@@ -323,8 +323,8 @@ export function PatientChart({
         {chart.consultationNotes.map((note) => (
           <div key={note.id} className="rounded-lg border border-border/60 p-3">
             <div className="flex items-center justify-between gap-2">
-              <Badge variant="secondary" className="text-[10px] capitalize">{note.type.replace('-', ' ')}</Badge>
-              <span className="text-[10px] text-muted-foreground">{formatDateTime(note.createdAt)}</span>
+              <Badge variant="secondary" className="text-[0.625rem] capitalize">{note.type.replace('-', ' ')}</Badge>
+              <span className="text-[0.625rem] text-muted-foreground">{formatDateTime(note.createdAt)}</span>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-xs">{note.content || 'Empty note'}</p>
           </div>
@@ -336,7 +336,7 @@ export function PatientChart({
           <div key={document.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{document.title}</p>
-              <p className="text-[11px] text-muted-foreground">{document.type.replaceAll('_', ' ')} · {formatDate(document.uploadedAt)}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">{document.type.replaceAll('_', ' ')} · {formatDate(document.uploadedAt)}</p>
             </div>
             <a href={document.downloadPath} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
               <Download className="h-3 w-3" /> Open
@@ -351,7 +351,7 @@ export function PatientChart({
 function Metric({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="rounded-lg border border-border/60 p-2.5">
-      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="text-[0.625rem] text-muted-foreground">{label}</p>
       <p className="text-base font-bold">{value}</p>
     </div>
   )

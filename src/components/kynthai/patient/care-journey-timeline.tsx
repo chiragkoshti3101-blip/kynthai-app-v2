@@ -201,7 +201,7 @@ export function CareJourneyTimeline({ userId, isDemo }: CareJourneyTimelineProps
                                 ? 'Appointment'
                                 : 'Health Check-in'}
                         </p>
-                        <Badge variant="secondary" className={cn('text-[10px] h-5', config.color)}>
+                        <Badge variant="secondary" className={cn('text-[0.625rem] h-5', config.color)}>
                           <StatusIcon className="h-3 w-3" />
                           {config.label}
                         </Badge>
@@ -224,7 +224,7 @@ export function CareJourneyTimeline({ userId, isDemo }: CareJourneyTimelineProps
                           {(event.details.medications as Array<{ name?: string }>)
                             .slice(0, 3)
                             .map((med, j) => (
-                              <Badge key={j} variant="secondary" className="text-[10px]">
+                              <Badge key={j} variant="secondary" className="text-[0.625rem]">
                                 {med.name || 'Medication'}
                               </Badge>
                             ))}
@@ -235,7 +235,7 @@ export function CareJourneyTimeline({ userId, isDemo }: CareJourneyTimelineProps
                           {(event.details.tests as Array<{ name?: string }>)
                             .slice(0, 3)
                             .map((test, j) => (
-                              <Badge key={j} variant="secondary" className="text-[10px]">
+                              <Badge key={j} variant="secondary" className="text-[0.625rem]">
                                 {test.name || 'Test'}
                               </Badge>
                             ))}
@@ -243,7 +243,7 @@ export function CareJourneyTimeline({ userId, isDemo }: CareJourneyTimelineProps
                       )}
                       {isAppt && (
                         <div className="mt-1.5">
-                          <Badge variant="secondary" className="text-[10px] capitalize">
+                          <Badge variant="secondary" className="text-[0.625rem] capitalize">
                             {(event.details.type as string) || 'video'}
                           </Badge>
                           {(event.details.reason as string) && (
@@ -257,12 +257,12 @@ export function CareJourneyTimeline({ userId, isDemo }: CareJourneyTimelineProps
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {((event.details.symptoms as unknown[])?.length ?? 0) > 0 ? (
                             (event.details.symptoms as string[]).slice(0, 3).map((s, j) => (
-                              <Badge key={j} variant="secondary" className="text-[10px]">
+                              <Badge key={j} variant="secondary" className="text-[0.625rem]">
                                 {s}
                               </Badge>
                             ))
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-[0.6875rem] text-muted-foreground">
                               {event.details.mood
                                 ? `Mood: ${String(event.details.mood)}`
                                 : 'Check-in recorded'}
@@ -303,8 +303,8 @@ function StatCard({
     <Card>
       <CardContent className="p-3 text-center">
         <p className={cn('text-lg font-bold', colorMap[tint])}>{value}</p>
-        <p className="text-[10px] text-muted-foreground">{label}</p>
-        <p className="text-[10px] text-muted-foreground/70">{sub}</p>
+        <p className="text-[0.625rem] text-muted-foreground">{label}</p>
+        <p className="text-[0.625rem] text-muted-foreground/70">{sub}</p>
       </CardContent>
     </Card>
   );

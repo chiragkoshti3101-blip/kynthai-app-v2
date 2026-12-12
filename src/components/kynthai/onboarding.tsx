@@ -269,7 +269,7 @@ export function Onboarding({
       <header className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
         <div className="flex items-center gap-3">
           <KynthaiBrand />
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[0.6875rem] font-medium text-emerald-600 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
             About 60 seconds
           </span>
         </div>
@@ -467,15 +467,15 @@ export function Onboarding({
                                 <MetaIcon className="h-5 w-5" />
                               </span>
                               <div className="flex-1 text-left">
-                                <p className="text-[11px] font-medium text-muted-foreground">Your account is registered as</p>
+                                <p className="text-[0.6875rem] font-medium text-muted-foreground">Your account is registered as</p>
                                 <p className="text-sm font-bold">{meta.label}</p>
-                                <p className="text-[11px] text-muted-foreground">{meta.desc}</p>
+                                <p className="text-[0.6875rem] text-muted-foreground">{meta.desc}</p>
                               </div>
                               <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-500" />
                             </div>
                           )
                         })()}
-                        <p className="px-2 text-center text-[11px] text-muted-foreground">
+                        <p className="px-2 text-center text-[0.6875rem] text-muted-foreground">
                           This is locked to the role you signed up with. Contact support to change it.
                         </p>
                       </div>
@@ -493,7 +493,7 @@ export function Onboarding({
                                 <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white', r.tint)}>
                                   <Icon className="h-5 w-5" /></span>
                                 <span className="text-xs font-semibold">{r.label}</span>
-                                <span className="text-[10px] text-muted-foreground">{r.desc}</span>
+                                <span className="text-[0.625rem] text-muted-foreground">{r.desc}</span>
                               </button>
                             )
                           })}
@@ -555,7 +555,7 @@ export function Onboarding({
                   )
                 })}
               </div>
-              <span className="w-11 shrink-0 text-center text-[11px] font-semibold tabular-nums text-muted-foreground">
+              <span className="w-11 shrink-0 text-center text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">
                 {stepPos + 1}/{stepTotal}
               </span>
             </div>
@@ -576,10 +576,10 @@ export function Onboarding({
             {!consentSaving && <ArrowRight className="h-4 w-4" />}
           </Button>
           {isConsentSlide && consentError && (
-            <p className="text-[11px] text-red-600" role="alert">{consentError}</p>
+            <p className="text-[0.6875rem] text-red-600" role="alert">{consentError}</p>
           )}
           {isConsentSlide && !allConsentGiven && (
-            <p className="text-[11px] text-muted-foreground">Please accept all three to continue</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Please accept all three to continue</p>
           )}
         </div>
       </div>

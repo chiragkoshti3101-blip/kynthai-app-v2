@@ -372,7 +372,7 @@ export function PatientIdentityConfirmation({
               <div className="flex flex-col items-center gap-1">
                 <span
                   className={cn(
-                    'flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold transition-all',
+                    'flex h-7 w-7 items-center justify-center rounded-full text-[0.625rem] font-bold transition-all',
                     s.done
                       ? 'bg-emerald-500 text-white'
                       : currentStep === s.id
@@ -431,7 +431,7 @@ export function PatientIdentityConfirmation({
                     <div key={item.label} className="flex flex-col items-center gap-1.5 rounded-xl border border-border/60 p-3">
                       <item.icon className="h-5 w-5 text-emerald-600" />
                       <span className="text-xs font-medium">{item.label}</span>
-                      <span className="text-[10px] text-muted-foreground">{item.sub}</span>
+                      <span className="text-[0.625rem] text-muted-foreground">{item.sub}</span>
                     </div>
                   ))}
                 </div>
@@ -641,7 +641,7 @@ export function PatientIdentityConfirmation({
                         <>
                           <Upload className="h-8 w-8 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">Tap to upload</span>
-                          <span className="text-[10px] text-muted-foreground">JPG, PNG, or PDF</span>
+                          <span className="text-[0.625rem] text-muted-foreground">JPG, PNG, or PDF</span>
                         </>
                       )}
                     </button>
@@ -673,7 +673,7 @@ export function PatientIdentityConfirmation({
                         <>
                           <Camera className="h-8 w-8 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">Take a selfie</span>
-                          <span className="text-[10px] text-muted-foreground">JPG or PNG</span>
+                          <span className="text-[0.625rem] text-muted-foreground">JPG or PNG</span>
                         </>
                       )}
                     </button>
@@ -737,7 +737,7 @@ export function PatientIdentityConfirmation({
         {/* Footer privacy note */}
         <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2.5">
           <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <p className="text-[10px] text-muted-foreground leading-relaxed">
+          <p className="text-[0.625rem] text-muted-foreground leading-relaxed">
             Your identity documents are encrypted and only used for verification purposes.
             They are never shared with third parties. You can request deletion at any time.
           </p>

@@ -310,7 +310,7 @@ export function AdminDashboard({ user }: { user: AuthUser }) {
 
       {/* All tabs act on real data (aggregated by /api/admin/overview). */}
       {overviewError && (
-        <div className="bg-rose-500/10 border-b border-rose-500/20 px-4 py-1.5 text-center text-[11px] text-rose-700 dark:text-rose-300">
+        <div className="bg-rose-500/10 border-b border-rose-500/20 px-4 py-1.5 text-center text-[0.6875rem] text-rose-700 dark:text-rose-300">
           Overview aggregation failed — {overviewError}
         </div>
       )}
@@ -357,7 +357,7 @@ export function AdminDashboard({ user }: { user: AuthUser }) {
               </span>
               <div>
                 <h3 className="text-sm font-semibold">Video calls</h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[0.6875rem] text-muted-foreground">
                   Last {videoTelemetry?.windowDays ?? 30} days · {videoTelemetry?.totalCalls ?? 0} total
                 </p>
               </div>
@@ -365,19 +365,19 @@ export function AdminDashboard({ user }: { user: AuthUser }) {
             {videoTelemetry ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Calls (30d)</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Calls (30d)</p>
                   <p className="text-lg font-bold">{videoTelemetry.callsLast30Days}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Avg duration</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Avg duration</p>
                   <p className="text-lg font-bold">{videoTelemetry.avgDurationSec}s</p>
                 </div>
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Avg quality</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Avg quality</p>
                   <p className="text-lg font-bold">{videoTelemetry.avgQuality ?? '—'}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 p-3">
-                  <p className="text-[11px] text-muted-foreground">Relay (TURN)</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">Relay (TURN)</p>
                   <p className="text-lg font-bold">{videoTelemetry.relaySharePct}%</p>
                 </div>
               </div>
@@ -385,7 +385,7 @@ export function AdminDashboard({ user }: { user: AuthUser }) {
               <LoadingCard />
             )}
             {videoTelemetry && videoTelemetry.poorQualityCalls > 0 && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-3">
+              <p className="text-[0.6875rem] text-amber-600 dark:text-amber-400 mt-3">
                 {videoTelemetry.poorQualityCalls} poor-quality call{videoTelemetry.poorQualityCalls === 1 ? '' : 's'} flagged.
               </p>
             )}
@@ -634,7 +634,7 @@ function AdminProfileSheet({
             <Mail className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-muted-foreground">Email</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Email</p>
             <p className="text-sm font-medium truncate">{user.email}</p>
           </div>
         </div>
@@ -687,7 +687,7 @@ function AdminProfileSheet({
           <LogOut className="h-4 w-4" />
           Log out
         </Button>
-        <p className="mt-3 text-center text-[11px] text-muted-foreground">
+        <p className="mt-3 text-center text-[0.6875rem] text-muted-foreground">
           Kynthai v3 · Data encrypted in transit &amp; at rest
         </p>
       </div>
@@ -745,7 +745,7 @@ function RevenueTab({
             <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
               {fmtUsd(platformCommission)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">From partners</p>
+            <p className="text-[0.6875rem] text-muted-foreground mt-1">From partners</p>
           </CardContent>
         </Card>
         <Card>
@@ -759,7 +759,7 @@ function RevenueTab({
             <div className="text-2xl font-bold text-cyan-600 dark:text-cyan-400">
               {avgTakeRate.toFixed(1)}%
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Blended</p>
+            <p className="text-[0.6875rem] text-muted-foreground mt-1">Blended</p>
           </CardContent>
         </Card>
         <Card>
@@ -773,7 +773,7 @@ function RevenueTab({
             <div className="text-2xl font-bold text-teal-600 dark:text-teal-400">
               {fmtUsd(subscriptionMrr)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Patient subscriptions</p>
+            <p className="text-[0.6875rem] text-muted-foreground mt-1">Patient subscriptions</p>
           </CardContent>
         </Card>
         <Card>
@@ -787,7 +787,7 @@ function RevenueTab({
             <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
               {fmtUsd(Math.round(totalMrr))}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Commission ÷ 12 + subs</p>
+            <p className="text-[0.6875rem] text-muted-foreground mt-1">Commission ÷ 12 + subs</p>
           </CardContent>
         </Card>
       </div>
@@ -868,23 +868,23 @@ function RevenueTab({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-medium truncate">{p.name}</p>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-[0.625rem]">
                           {p.type}
                         </Badge>
                         <Badge
                           variant="secondary"
-                          className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          className="text-[0.625rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                         >
                           {LOYALTY_TIERS[p.tier].icon} {p.tier}
                         </Badge>
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-[0.6875rem] text-muted-foreground mt-0.5">
                         {p.lifetimeOrders} orders · fee {effFee}% (-{baseFee - effFee}% loyalty)
                       </p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-semibold">{fmtUsd(p.grossUsd)}</p>
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      <p className="text-[0.6875rem] text-emerald-600 dark:text-emerald-400">
                         +{fmtUsd(fee)} fee
                       </p>
                     </div>
@@ -971,8 +971,8 @@ function ApplicationsTab({
                       <StatusBadge status={a.status} />
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">{a.subtitle}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">{a.meta}</p>
-                    <div className="flex items-center gap-2 mt-2 text-[11px] text-muted-foreground">
+                    <p className="text-[0.6875rem] text-muted-foreground mt-0.5">{a.meta}</p>
+                    <div className="flex items-center gap-2 mt-2 text-[0.6875rem] text-muted-foreground">
                       <Clock className="h-3 w-3" />
                       Submitted {a.submittedAt}
                       <span>·</span>
@@ -1035,27 +1035,27 @@ function RetentionTab({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Card>
             <CardContent className="p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Patients</p>
+              <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">Patients</p>
               <p className="text-xl font-bold">{stats.totalPatients}</p>
-              <p className="text-[11px] text-muted-foreground">Registered accounts</p>
+              <p className="text-[0.6875rem] text-muted-foreground">Registered accounts</p>
             </CardContent>
           </Card>
           <Card className="border-emerald-500/30 bg-emerald-500/5">
             <CardContent className="p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Activated</p>
+              <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">Activated</p>
               <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
                 {stats.activated} <span className="text-xs font-medium text-muted-foreground">({activationPct.toFixed(0)}%)</span>
               </p>
-              <p className="text-[11px] text-muted-foreground">≥1 booking</p>
+              <p className="text-[0.6875rem] text-muted-foreground">≥1 booking</p>
             </CardContent>
           </Card>
           <Card className="border-teal-500/30 bg-teal-500/5">
             <CardContent className="p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Repeat</p>
+              <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">Repeat</p>
               <p className="text-xl font-bold text-teal-600 dark:text-teal-400">
                 {stats.repeat} <span className="text-xs font-medium text-muted-foreground">({repeatPct.toFixed(0)}% of activated)</span>
               </p>
-              <p className="text-[11px] text-muted-foreground">≥2 bookings</p>
+              <p className="text-[0.6875rem] text-muted-foreground">≥2 bookings</p>
             </CardContent>
           </Card>
         </div>
@@ -1092,7 +1092,7 @@ function RetentionTab({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-semibold text-sm">{r.name}</h3>
-                    <Badge variant="secondary" className="text-[10px] capitalize">
+                    <Badge variant="secondary" className="text-[0.625rem] capitalize">
                       {r.tier}
                     </Badge>
                   </div>
@@ -1102,7 +1102,7 @@ function RetentionTab({
                   <Badge
                     variant="secondary"
                     className={cn(
-                      'text-[10px] capitalize',
+                      'text-[0.625rem] capitalize',
                       r.risk === 'high'
                         ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                         : r.risk === 'medium'
@@ -1112,7 +1112,7 @@ function RetentionTab({
                   >
                     {r.risk} risk
                   </Badge>
-                  <p className="text-[11px] text-muted-foreground mt-1">{r.days}d inactive</p>
+                  <p className="text-[0.6875rem] text-muted-foreground mt-1">{r.days}d inactive</p>
                 </div>
               </CardContent>
             </Card>
@@ -1251,17 +1251,17 @@ function FraudTab({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-semibold text-sm">{f.entity}</h3>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-[0.625rem]">
                       {f.type}
                     </Badge>
-                    <span className="text-[11px] text-muted-foreground">{f.time}</span>
+                    <span className="text-[0.6875rem] text-muted-foreground">{f.time}</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">{f.issue}</p>
                 </div>
                 <Badge
                   variant="secondary"
                   className={cn(
-                    'text-[10px] capitalize',
+                    'text-[0.625rem] capitalize',
                     f.severity === 'high'
                       ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                       : f.severity === 'medium'
@@ -1306,13 +1306,13 @@ function FraudTab({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold text-sm">{b.name || '—'}</p>
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-[0.625rem]">
                         {b.role}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground truncate">{b.email}</p>
                     {b.verificationRejectedReason && (
-                      <p className="text-[11px] text-rose-500/80 truncate">{b.verificationRejectedReason}</p>
+                      <p className="text-[0.6875rem] text-rose-500/80 truncate">{b.verificationRejectedReason}</p>
                     )}
                   </div>
                   <Button
@@ -1520,7 +1520,7 @@ function ReviewDialog({
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-medium truncate">{d.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{d.type} · open document</p>
+                    <p className="text-[0.625rem] text-muted-foreground">{d.type} · open document</p>
                   </div>
                 </button>
               ))}
@@ -1772,13 +1772,13 @@ function RefundsTab({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-sm">{r.user?.name ?? 'Patient'}</h3>
-                        <Badge variant="secondary" className={cn('text-[10px] capitalize', st.cls)}>
+                        <Badge variant="secondary" className={cn('text-[0.625rem] capitalize', st.cls)}>
                           {st.label}
                         </Badge>
                         {isRefundOverdue(r) && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] border-amber-500/40 text-amber-600 dark:text-amber-400"
+                            className="text-[0.625rem] border-amber-500/40 text-amber-600 dark:text-amber-400"
                           >
                             overdue
                           </Badge>
@@ -1788,13 +1788,13 @@ function RefundsTab({
                         {REFUND_REASONS[r.reason ?? ''] ?? r.reason ?? 'Refund'} · $
                         {(r.amount / 100).toFixed(2)}
                       </p>
-                      <div className="flex items-center gap-2 mt-2 text-[11px] text-muted-foreground">
+                      <div className="flex items-center gap-2 mt-2 text-[0.6875rem] text-muted-foreground">
                         <Clock className="h-3 w-3" />
                         Submitted {timeAgo(r.createdAt)}
                         {r.user?.email ? <span>· {r.user.email}</span> : null}
                       </div>
                       {r.notes ? (
-                        <p className="text-[11px] text-muted-foreground mt-1.5 line-clamp-2">{r.notes}</p>
+                        <p className="text-[0.6875rem] text-muted-foreground mt-1.5 line-clamp-2">{r.notes}</p>
                       ) : null}
                     </div>
                     {r.status === 'pending' && (
@@ -1911,7 +1911,7 @@ function RefundReviewDialog({
               rows={3}
             />
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[0.6875rem] text-muted-foreground">
             Approving reverses the payment immediately and claws back the partner
             commission. This action is audit-logged.
           </p>
@@ -1978,7 +1978,7 @@ function StatusBadge({ status }: { status: 'pending' | 'approved' | 'rejected' }
     <Badge
       variant="secondary"
       className={cn(
-        'text-[10px] capitalize',
+        'text-[0.625rem] capitalize',
         status === 'approved' && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
         status === 'pending' && 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
         status === 'rejected' && 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
@@ -2018,7 +2018,7 @@ function StatCard({
           <span className="font-medium truncate">{label}</span>
         </div>
         <div className={cn('text-2xl font-bold', cls.split(' ').slice(1).join(' '))}>{value}</div>
-        <p className="text-[11px] text-muted-foreground mt-1">{sub}</p>
+        <p className="text-[0.6875rem] text-muted-foreground mt-1">{sub}</p>
       </CardContent>
     </Card>
   );

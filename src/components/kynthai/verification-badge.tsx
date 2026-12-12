@@ -105,7 +105,7 @@ export function VerificationBadge({
       className={cn(
         'gap-1.5 font-medium transition-all',
         cfg.color,
-        size === 'sm' && 'px-2 py-0.5 text-[10px]',
+        size === 'sm' && 'px-2 py-0.5 text-[0.625rem]',
         size === 'md' && 'px-2.5 py-1 text-xs',
         size === 'lg' && 'px-3 py-1.5 text-sm',
         className
@@ -125,7 +125,7 @@ export function VerificationBadge({
         <TooltipContent side="top" className="max-w-[240px] text-xs">
           <p>{cfg.description}</p>
           {userType === 'doctor' && level === 'pending_review' && (
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-1 text-[0.625rem] text-muted-foreground">
               Admin typically reviews within 24-48 hours.
             </p>
           )}

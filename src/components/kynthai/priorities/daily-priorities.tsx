@@ -129,7 +129,7 @@ export function DailyPriorities({ userId, isDemo, onNavigate }: DailyPrioritiesP
             {highCount > 0 && (
               <Badge
                 variant="secondary"
-                className="bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[10px]"
+                className="bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[0.625rem]"
               >
                 {highCount} needs attention
               </Badge>
@@ -194,7 +194,7 @@ export function DailyPriorities({ userId, isDemo, onNavigate }: DailyPrioritiesP
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 text-[11px] shrink-0"
+                        className="h-7 text-[0.6875rem] shrink-0"
                         onClick={p.action}
                       >
                         {p.actionLabel}
@@ -209,7 +209,7 @@ export function DailyPriorities({ userId, isDemo, onNavigate }: DailyPrioritiesP
           {/* AI tip */}
           <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-500/5 p-2.5">
             <Sparkles className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[0.6875rem] text-muted-foreground">
               {greeting}! {getAiTip(priorities)}
             </p>
           </div>

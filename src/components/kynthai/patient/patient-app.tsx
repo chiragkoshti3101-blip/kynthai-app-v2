@@ -2071,7 +2071,7 @@ export function PatientApp({ user }: { user: AuthUser }) {
           className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-40 flex h-14 w-14 flex-col gap-0.5 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg shadow-rose-600/40 transition-transform active:scale-95"
         >
           <Siren className="h-5 w-5" aria-hidden />
-          <span className="text-[10px] font-semibold leading-none">Beta</span>
+          <span className="text-[0.625rem] font-semibold leading-none">Beta</span>
         </button>
       )}
 
@@ -2241,7 +2241,7 @@ export function PatientApp({ user }: { user: AuthUser }) {
                   ))}
                 </div>
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[0.6875rem] text-muted-foreground">
                 Times shown in your time zone ({rescheduleZone}). Only times your doctor&apos;s
                 schedule accepts are listed.
               </p>

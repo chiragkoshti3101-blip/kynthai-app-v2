@@ -555,7 +555,7 @@ export function CaretakerApp({ user }: { user: AuthUser }) {
 
       {/* Demo banner */}
       {isDemo && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-center text-[11px] text-amber-700 dark:text-amber-300">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-center text-[0.6875rem] text-amber-700 dark:text-amber-300">
           Demo mode — sample data, changes won&apos;t be saved
         </div>
       )}
@@ -672,7 +672,7 @@ export function CaretakerApp({ user }: { user: AuthUser }) {
                 onClick={() => setTab(t.id)}
                 aria-label={t.label}
                 className={cn(
-                  'flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 min-h-11 text-[11px] font-medium transition-all',
+                  'flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 min-h-11 text-[0.6875rem] font-medium transition-all',
                   isSos
                     ? active
                       ? 'text-rose-600 dark:text-rose-400'
@@ -808,7 +808,7 @@ function FamilyTab({
             <AlertTriangle className="h-4 w-4 text-amber-500" />
             Escalated alerts
             {alerts.length > 0 && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-[0.625rem]">
                 {alerts.length}
               </Badge>
             )}
@@ -843,7 +843,7 @@ function FamilyTab({
                         <Badge
                           variant="secondary"
                           className={cn(
-                            'text-[10px]',
+                            'text-[0.625rem]',
                             a.severity === 'high'
                               ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                               : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
@@ -851,7 +851,7 @@ function FamilyTab({
                         >
                           {a.severity}
                         </Badge>
-                        <span className="text-[11px] text-muted-foreground">{a.time}</span>
+                        <span className="text-[0.6875rem] text-muted-foreground">{a.time}</span>
                       </div>
                       <p className="text-sm text-muted-foreground mt-0.5">{a.message}</p>
                     </div>
@@ -914,13 +914,13 @@ function FamilyTab({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-sm">{m.name || 'Family member'}</h3>
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-[0.625rem]">
                           {m.relation}
                         </Badge>
-                        <span className="text-[11px] text-muted-foreground">· {m.age}y</span>
+                        <span className="text-[0.6875rem] text-muted-foreground">· {m.age}y</span>
                       </div>
                       <div className="mt-2 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <div className="flex items-center justify-between text-[0.6875rem] text-muted-foreground">
                           <span>Adherence</span>
                           <span
                             className={cn(
@@ -937,7 +937,7 @@ function FamilyTab({
                         </div>
                         <Progress value={m.adherence} className="h-1.5" />
                       </div>
-                      <div className="mt-2 flex items-center gap-3 text-[11px]">
+                      <div className="mt-2 flex items-center gap-3 text-[0.6875rem]">
                         {m.pending > 0 && (
                           <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
                             <Clock className="h-3 w-3" />
@@ -1023,7 +1023,7 @@ function MemberSelector({
           )}
         >
           <Avatar className="h-5 w-5">
-            <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-[10px]">
+            <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-[0.625rem]">
               {(m.name || 'F')[0]}
             </AvatarFallback>
           </Avatar>
@@ -1180,7 +1180,7 @@ function SosTab({
                 <Siren className="h-5 w-5" />
                 SOS -- Critical (Beta)
               </Button>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-[0.6875rem] text-muted-foreground text-center">
                 Alerts family + linked doctors — contact local emergency services if life-threatening
               </p>
 
@@ -1193,7 +1193,7 @@ function SosTab({
                 <Users className="h-4 w-4" />
                 Alert Caretaker (Beta)
               </Button>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-[0.6875rem] text-muted-foreground text-center">
                 Not life-threatening — caretaker will reach out
               </p>
             </div>
@@ -1248,7 +1248,7 @@ function SosTab({
                           <span className="text-sm font-medium">{d.name}</span>
                         </div>
                         {d.eta && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-[0.625rem]">
                             ETA {d.eta}
                           </Badge>
                         )}
@@ -1433,7 +1433,7 @@ function AddMemberDialog({
               onChange={e => setEmail(e.target.value)}
               placeholder="e.g. aarav@example.com"
             />
-            <p className="text-[11px] text-muted-foreground">The family invite is sent to this address.</p>
+            <p className="text-[0.6875rem] text-muted-foreground">The family invite is sent to this address.</p>
           </div>
         </div>
         <DialogFooter>

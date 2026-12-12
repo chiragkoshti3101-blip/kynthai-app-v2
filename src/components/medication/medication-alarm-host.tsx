@@ -706,7 +706,7 @@ export function MedicationAlarmHost({
           </Button>
         </div>
 
-        <p className="text-[11px] text-emerald-100/70 max-w-[260px]">
+        <p className="text-[0.6875rem] text-emerald-100/70 max-w-[260px]">
           {familyMemberId
             ? 'Sound continues until Taken or Skip. If this dose is missed, the family caretaker may be notified.'
             : 'Sound continues until you mark Taken or Skip. Please act so your schedule stays accurate.'}

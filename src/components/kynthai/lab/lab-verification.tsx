@@ -308,7 +308,7 @@ export function LabVerification({ user, onSubmitted, onLogout }: LabVerification
                   />
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-[0.6875rem] text-muted-foreground">
                 Accepted: PDF, JPG, PNG. Max 5 MB each.
               </p>
             </Section>
@@ -407,7 +407,7 @@ function DocUpload({
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">{file.name}</p>
-              <p className="text-[10px] text-muted-foreground">{Math.round(file.size / 1024)} KB</p>
+              <p className="text-[0.625rem] text-muted-foreground">{Math.round(file.size / 1024)} KB</p>
             </div>
             <X
               className="h-4 w-4 text-muted-foreground hover:text-destructive"

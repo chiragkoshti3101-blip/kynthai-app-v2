@@ -48,7 +48,7 @@ export function EarlyAdopterCard({ onSelect }: EarlyAdopterCardProps) {
               <Zap className="h-4 w-4 text-emerald-500" />
               <span className="font-semibold">Plus (one person)</span>
             </div>
-            <Badge className="text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <Badge className="text-[0.625rem] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
               Launch offer
             </Badge>
           </div>
@@ -73,7 +73,7 @@ export function EarlyAdopterCard({ onSelect }: EarlyAdopterCardProps) {
               <Users className="h-4 w-4 text-emerald-500" />
               <span className="font-semibold">Family Pro (up to 4)</span>
             </div>
-            <Badge className="text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <Badge className="text-[0.625rem] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
               Launch offer
             </Badge>
           </div>
