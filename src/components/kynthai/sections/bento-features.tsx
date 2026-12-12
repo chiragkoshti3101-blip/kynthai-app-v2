@@ -122,7 +122,16 @@ export function BentoFeatures() {
                   <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold sm:text-xl">AI Health Assistant</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-semibold sm:text-xl">AI Health Assistant</h3>
+                    {/* HONESTY: this feature is coded and the API degrades with a clear
+                        "temporarily unavailable" message, but no AI provider is
+                        configured, so presenting it as live would be the same class of
+                        over-claim as the password-reset email that was recently fixed. */}
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                      Preview
+                    </span>
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground sm:mt-1.5 sm:text-sm">
                     Ask about medicines, side effects, interactions and timing. Get answers in plain
                     language — with text output.
@@ -258,7 +267,12 @@ export function BentoFeatures() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 sm:h-10 sm:w-10">
                   <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <h3 className="text-base font-semibold sm:text-lg">AI Health Insights</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-semibold sm:text-lg">AI Health Insights</h3>
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                    Preview
+                  </span>
+                </div>
               </div>
               <p className="mt-2 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
                 Weekly adherence trends, strengths, concerns, and personalised recommendations.

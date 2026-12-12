@@ -52,7 +52,7 @@ const manifest = {
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
-  version: 'c62bd07-mxkjeqs5',
+  version: 'ec87b2e-mxklqc99',
 };
 
 export async function GET() {

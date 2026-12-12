@@ -78,7 +78,7 @@ function PricingTeaser({
         'Up to 4 members',
         'Everything in Plus',
         'Smart reminders for all',
-        'Weekly AI health insights',
+        'Weekly health insights (AI preview)',
         'Family health reports',
         'Caregiver dashboard',
       ],

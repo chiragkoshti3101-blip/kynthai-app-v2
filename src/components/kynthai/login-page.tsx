@@ -608,7 +608,7 @@ export function LoginPage({
         />
       </div>
 
-      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+      <div id="main-content" className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => router.push('/')}
