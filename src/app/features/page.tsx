@@ -69,7 +69,7 @@ export default function FeaturesPage() {
   return (
     <>
       <StructuredData includeSiteIdentity={false} pathname="/features" />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-slate-800">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 py-16 text-slate-800">
       <p className="text-sm font-medium text-emerald-600">
         <Link href="/">Kynthai</Link> · Features
       </p>

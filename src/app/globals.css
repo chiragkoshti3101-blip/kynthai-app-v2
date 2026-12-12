@@ -3,10 +3,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* deploy-1797087351317ts:1797087351 — forces new CSS hash on every deploy */
+/* deploy-1797091251598ts:1797091251 — forces new CSS hash on every deploy */
 
 @theme inline {
-    --deploy-hash: c62bd07-mxkjeqs5;
+    --deploy-hash: ec87b2e-mxklqc99;
     /* DEPLOY: --deploy-hash forces new CSS hash on every deploy */
   --deploy-marker: var(--deploy-hash);
     --color-background: var(--background);
@@ -633,4 +633,38 @@ html { scroll-behavior: smooth; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+/* --------------------------------------------------------------------------
+   Inline-link touch targets (WCAG 2.5.8), expanded without reflowing prose.
+   --------------------------------------------------------------------------
+   A link inside a sentence is exempt from the 24x24 minimum precisely because
+   enlarging it would change line height and wreck the paragraph. But an
+   enlarged *hit area* does not have to move anything: an absolutely-positioned
+   ::after inset past the text box gives the finger 44px of vertical room while
+   the text stays exactly where it was, so line spacing and wrapping are
+   untouched.
+
+   Applied via the .prose-link utility so it is opt-in per link — adding it
+   globally would create overlapping hit areas between adjacent lines. */
+.prose-link {
+  position: relative;
+}
+.prose-link::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  /* A fixed 44px box centred on the link, rather than an inset from its text
+     box: text height varies (12px badges vs 18px body copy), so an inset that
+     reaches 44px for one size falls short for another. Centring a fixed box
+     guarantees the minimum regardless of the rendered text height. */
+  top: 50%;
+  height: 44px;
+  margin-top: -22px;
+  z-index: 0;
+}
+/* The link's own text must sit above its extended hit area. */
+.prose-link > * {
+  position: relative;
+  z-index: 1;
 }

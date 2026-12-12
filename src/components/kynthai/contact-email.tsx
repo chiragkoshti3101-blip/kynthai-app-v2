@@ -32,7 +32,11 @@ export function ContactEmail({
   // (button labels etc.) stay untouched: CF only rewrites the href for those.
   const body = children ?? (className ? <span suppressHydrationWarning>{address}</span> : address)
   return (
-    <a href={`mailto:${address}`} className={className} suppressHydrationWarning>
+    <a
+      href={`mailto:${address}`}
+      className={className ? `prose-link ${className}` : 'prose-link'}
+      suppressHydrationWarning
+    >
       {body}
     </a>
   )
@@ -52,7 +56,11 @@ export function ContactEmailText({
 }) {
   const body = className ? <span suppressHydrationWarning>{address}</span> : address
   return (
-    <a href={`mailto:${address}`} className={className} suppressHydrationWarning>
+    <a
+      href={`mailto:${address}`}
+      className={className ? `prose-link ${className}` : 'prose-link'}
+      suppressHydrationWarning
+    >
       {body}
     </a>
   )
