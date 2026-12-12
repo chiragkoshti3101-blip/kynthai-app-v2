@@ -15,7 +15,7 @@ import {
 } from '@/lib/api-helpers';
 import { logAudit } from '@/lib/auth';
 import { chatMessageSchema, chatQuerySchema } from '@/lib/schemas';
-import { sanitizeText, rateLimit } from '@/lib/security';
+import { rateLimitProduction,  sanitizeText, rateLimit } from '@/lib/security';
 import { getMedicineFromDb, buildPatientAlerts } from '@/lib/medicine-db-cache';
 import { buildDeidentifiedContext } from '@/lib/phi-filter';
 import { safeAIResponse, normalizeMarkdownSpacing, enforceNsaidSafetyForAnticoagulatedPatients } from '@/lib/ai-output-filter';
@@ -151,6 +151,9 @@ ${med.storage}
 // all state-changing endpoints, preventing cross-site request forgery.
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req, 20, 60000);
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req, 20, 60000);
+    if (distributed) return distributed;
   if (limited) return limited;
   const { response, user } = await requireAuthWithCsrf(req);
   if (response || !user) return response!;

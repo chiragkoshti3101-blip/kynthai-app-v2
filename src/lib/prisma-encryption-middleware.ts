@@ -88,6 +88,8 @@ const MODEL_ENCRYPTED_FIELDS: ModelEncMap = {
     { enc: 'allergies_enc', as: 'allergies' },
     { enc: 'passwordResetToken_enc', as: 'passwordResetToken', search: 'passwordResetToken_hash' },
     { enc: 'emailVerificationToken_enc', as: 'emailVerificationToken', search: 'emailVerificationToken_hash' },
+    { enc: 'totpSecret_enc', as: 'totpSecret' },
+    { enc: 'recoveryCodes_enc', as: 'recoveryCodes' },
   ],
   DoctorProfile: [
     { enc: 'licenseNumber_enc', as: 'licenseNumber', search: 'licenseNumber_hash' },
@@ -254,13 +256,40 @@ function clearedPlainValue(field: EncryptedField): string | null {
   return field.required ? '' : null
 }
 
-function decryptPayload(ciphertext: string | null, decode?: (s: string) => unknown): unknown {
+/**
+ * Ciphertext that can no longer be read (older key, or data written by a
+ * process that had no ENCRYPTION_KEY and therefore a random per-process key).
+ *
+ * This used to fail SILENTLY: the field simply read back null, so a blank name
+ * or bio looked like missing data rather than lost data. Now the count is
+ * tracked and surfaced once per process so the breakage is visible.
+ */
+let decryptionFailures = 0
+let decryptionFailureReported = false
+export function decryptionFailureCount(): number {
+  return decryptionFailures
+}
+
+function reportDecryptionFailure(model: string, field: string) {
+  decryptionFailures++
+  if (decryptionFailureReported || decryptionFailures > 20) return
+  decryptionFailureReported = true
+  console.error(
+    `[encryption] ${model}.${field}: ciphertext could not be decrypted with the current ENCRYPTION_KEY. ` +
+      `This data is unrecoverable unless a key from when it was written is available. ` +
+      `Restore the original key, or re-enter the value so it is re-encrypted.`,
+  )
+}
+
+function decryptPayload(ciphertext: string | null, decode?: (s: string) => unknown, context = '?'): unknown {
   if (!ciphertext) return null
   try {
     const plaintext = decryptValue(ciphertext)
     if (decode) return decode(plaintext)
     return plaintext
   } catch {
+    const [model, field] = String(context).split('.')
+    reportDecryptionFailure(model || '?', field || '?')
     return null
   }
 }
@@ -309,7 +338,7 @@ function decryptResult(result: Record<string, unknown>, model: string): void {
 
     const encVal = (result as any)[field.enc]
     if (typeof encVal === 'string' && encVal.length > 0) {
-      const decrypted = decryptPayload(encVal, field.decode)
+      const decrypted = decryptPayload(encVal, field.decode, `${model}.${field.as}`)
       if (decrypted !== null && decrypted !== '') {
         ;(result as any)[field.as] = decrypted
       } else if (!TRANSITIONAL || !hasPlaintext || !(result as any)[field.as]) {
@@ -654,7 +683,7 @@ export function decryptSensitiveFields(result: Record<string, unknown>, model: s
   for (const field of fields) {
     const encVal = result[field.enc]
     if (typeof encVal === 'string') {
-      const decrypted = decryptPayload(encVal, field.decode)
+      const decrypted = decryptPayload(encVal, field.decode, `${model}.${field.as}`)
       if (decrypted !== null) result2[field.as] = decrypted
     }
     delete result2[field.enc]

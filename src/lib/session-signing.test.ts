@@ -4,7 +4,7 @@
  * must NEVER authenticate, including the legacy base64-JSON shape the old
  * middleware trusted blindly.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   signSessionToken,
   verifySessionToken,
@@ -16,6 +16,14 @@ afterEach(() => {
 });
 
 const SECRET = 'test-supabase-jwt-secret-1234567890';
+
+// Signing needs a secret. These are unit tests: they must not inherit whatever
+// the ambient environment happens to have, because CI has none set and every
+// sign/verify case then silently degrades to null.
+beforeEach(() => {
+  vi.stubEnv('SESSION_SIGNING_SECRET', 'unit-test-signing-secret');
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'unit-test-service-role-key');
+});
 
 function base64UrlEncode(data: string | Uint8Array): string {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;

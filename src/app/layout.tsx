@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import { PortalShell } from './portal-shell';
@@ -18,13 +18,6 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
   display: 'optional',
 });
-const playfair = Playfair_Display({
-  weight: ['600','700','800'],
-  variable: '--font-playfair-display',
-  subsets: ['latin'],
-  display: 'optional',
-});
-
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://kynthai.app';
 
 export const metadata: Metadata = {
@@ -147,8 +140,6 @@ export default function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: 'html,body{background:#f9fdfb!important;margin:0;min-height:100%;background-color:#f9fdfb;color-scheme:light;-webkit-overflow-scrolling:auto!important}html.dark,html.dark body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}@media (prefers-color-scheme:dark){html:not(.light),html:not(.light) body{background:#070f0c!important;background-color:#070f0c;color-scheme:dark}}#kynthai-boot{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#f9fdfb;color:#064e3b;font-family:system-ui,sans-serif;font-weight:600;font-size:18px;letter-spacing:0.02em;transition:opacity .18s ease-out,visibility 0s linear .18s}html.dark #kynthai-boot{background:#070f0c;color:#ecfdf5}@media (prefers-color-scheme:dark){html:not(.light) #kynthai-boot{background:#070f0c;color:#ecfdf5}}#kynthai-boot.done{opacity:0;visibility:hidden;pointer-events:none}' }} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {/* Preconnect to critical origins for faster DNS + TLS */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://livekit.kynthai.app" />
         {/* Anti-FOUC: next-themes applies the theme class during hydration;
             without this pre-paint script, mobile Safari flashes white↔dark
@@ -184,7 +175,7 @@ export default function RootLayout({
         )}
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} antialiased text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased text-foreground`}
       >
         {/* Deferred script for iOS Safari tab-restore recovery & chunk-load error retry */}
         <script defer src="/sw-recovery.js" />

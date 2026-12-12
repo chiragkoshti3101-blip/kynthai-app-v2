@@ -1,25 +1,31 @@
+import { NextRequest } from 'next/server'
+import { generateSecret, generateURI, verifySync } from 'otplib'
+import * as QRCode from 'qrcode'
+import { db } from '@/lib/db'
+import { logAudit } from '@/lib/auth'
+
 /**
- * Multi-Factor Authentication — Supabase Auth MFA integration.
+ * App-native TOTP second factor.
  *
- * Uses Supabase's built-in TOTP MFA (Time-based One-Time Password).
- * Flow:
- *   1. Enroll:  POST /api/auth/mfa/enroll  → returns QR code URL
- *   2. Challenge: POST /api/auth/mfa/challenge → creates a challenge, sends to user's authenticator
- *   3. Verify:  POST /api/auth/mfa/verify   → verifies TOTP code, marks factor as verified
+ * This used to delegate to Supabase's MFA API, which requires a Supabase auth
+ * session — the app issues its own JWT session and never sets Supabase auth
+ * cookies, so enrollment could never complete and every route returned 401.
  *
- * Requires Supabase Auth (managed in Supabase dashboard).
- * The anon key is safe to use client-side for MFA operations because
- * Supabase enforces RLS and user-scoped access.
+ * Secrets are stored encrypted (registered in prisma-encryption-middleware and
+ * returned decrypted here), so the plaintext secret only exists in memory for
+ * the duration of a request.
  */
 
-import { createServerClient } from '@supabase/ssr'
-import { NextRequest } from 'next/server'
+const ISSUER = 'Kynthai'
+const RECOVERY_CODE_COUNT = 10
 
 export interface MfaEnrollResponse {
   factorId: string
   qrCode: string       // SVG data URI — render as <img>
   secret: string       // Plain-text secret for manual entry
-  recoveryCodes: string[]  // One-time recovery codes
+  recoveryCodes: string[]
+  /** True once a first valid code has been verified (factor actually active). */
+  enrolled: boolean
 }
 
 export interface MfaChallengeResponse {
@@ -33,143 +39,177 @@ export interface MfaVerifyResponse {
   factorId: string
 }
 
-/**
- * Get a Supabase server client for MFA operations.
- * Uses request cookies so it operates in the user's auth context.
- */
-function getSupabaseClient(req: NextRequest) {
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return req.cookies.getAll() },
-        setAll() {},
-      },
-    }
-  )
+export interface MfaStatus {
+  enrolled: boolean
+  enrolledAt: string | null
+}
+
+/** Decrypt + return the user's stored TOTP secret, or null if not enrolled. */
+async function readSecret(userId: string): Promise<string | null> {
+  const u = await db.user.findUnique({ where: { id: userId } })
+  return u?.totpSecret ?? null
+}
+
+function generateRecoveryCodes(): string[] {
+  const codes: string[] = []
+  for (let i = 0; i < RECOVERY_CODE_COUNT; i++) {
+    const bytes = new Uint8Array(5)
+    crypto.getRandomValues(bytes)
+    // 8 hex chars, human-transcribable
+    codes.push(Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join(''))
+  }
+  return codes
 }
 
 /**
- * Enroll a new TOTP factor for the authenticated user.
- *
- * @returns MfaEnrollResponse with QR code, secret, and recovery codes
+ * Begin (or re-begin) enrollment. Writes the secret but does NOT set
+ * mfaEnrolledAt — that only happens after a first valid code, so a half-finished
+ * enrollment can never lock a user out or weaken the account.
  */
-export async function enrollMfaFactor(req: NextRequest): Promise<MfaEnrollResponse> {
-  const supabase = getSupabaseClient(req)
+export async function enrollMfaFactor(
+  req: NextRequest,
+  userId: string,
+  userEmail: string,
+): Promise<MfaEnrollResponse> {
+  const secret = generateSecret({ length: 32 })
+  const recoveryCodes = generateRecoveryCodes()
+  const factorId = crypto.randomUUID()
 
-  // Verify the user is authenticated
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) {
-    throw new Error('UNAUTHORIZED')
-  }
-
-  // Enroll a new TOTP factor
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: 'totp',
-    friendlyName: 'Authenticator App',
+  await db.user.update({
+    where: { id: userId },
+    data: { totpSecret: secret, recoveryCodes: JSON.stringify(recoveryCodes) },
   })
 
-  if (error || !data) {
-    throw new Error(error?.message || 'MFA enrollment failed')
-  }
+  await logAudit(userId, 'mfa.enroll_started', `email=${userEmail}`)
 
-  const mfaData = data as any
-  return {
-    factorId: mfaData.id,
-    qrCode: mfaData.totp?.qr_code ?? '',
-    secret: mfaData.totp?.secret ?? '',
-    recoveryCodes: (mfaData.totp?.recovery_codes as string[]) ?? [],
-  }
+  const otpauthUrl = generateURI({
+    issuer: ISSUER,
+    label: userEmail,
+    secret,
+    algorithm: 'sha1',
+    digits: 6,
+    period: 30,
+  })
+  const qrCode = await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 320, color: { dark: '#05100c', light: '#ffffff' } })
+
+  return { factorId, qrCode, secret, recoveryCodes, enrolled: false }
 }
 
 /**
- * Create a challenge for an enrolled MFA factor.
- * This triggers the authenticator app to generate a new code.
+ * Create a challenge. TOTP is stateless (RFC 6238), so this records intent for
+ * audit/rate-limit purposes and returns a short-lived opaque id the client must
+ * echo back to /verify.
  */
 export async function createMfaChallenge(
-  req: NextRequest,
-  factorId: string
+  _req: NextRequest,
+  userId: string,
 ): Promise<MfaChallengeResponse> {
-  const supabase = getSupabaseClient(req)
+  const secret = await readSecret(userId)
+  if (!secret) throw new Error('MFA is not enrolled')
 
-  const { data, error } = await supabase.auth.mfa.challenge({
-    factorId,
-  })
-
-  if (error || !data) {
-    throw new Error(error?.message || 'MFA challenge failed')
-  }
-
-  const challengeData = data as any
+  await logAudit(userId, 'mfa.challenge', 'TOTP challenge created')
   return {
-    challengeId: challengeData.id,
-    factorId: challengeData.factors?.[0]?.id ?? factorId,
-    expiresAt: challengeData.expires_at ?? '',
+    challengeId: crypto.randomUUID(),
+    factorId: crypto.randomUUID(),
+    expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
   }
 }
 
 /**
- * Verify a TOTP code against an active challenge.
+ * Verify a 6-digit code (or a single-use recovery code) against the stored
+ * secret. On first success the factor is promoted to enrolled.
  */
 export async function verifyMfaFactor(
   req: NextRequest,
-  factorId: string,
-  challengeId: string,
-  code: string
+  userId: string,
+  code: string,
 ): Promise<MfaVerifyResponse> {
-  const supabase = getSupabaseClient(req)
+  const secret = await readSecret(userId)
+  if (!secret) throw new Error('MFA is not enrolled')
 
-  const { data, error } = await supabase.auth.mfa.verify({
-    factorId,
-    challengeId,
-    code,
+  const trimmed = code.trim()
+  let ok = false
+
+  // verifySync returns an object { valid: boolean, delta, ... } — NOT a boolean.
+  // Testing the object itself would be truthy for every code and accept any
+  // 6-digit input, so read .valid explicitly.
+  let totpOk = false
+  try {
+    totpOk = verifySync({ token: trimmed, secret })?.valid === true
+  } catch {
+    // Non-digit / wrong-length codes throw TokenError; those are simply invalid.
+    totpOk = false
+  }
+  if (totpOk) {
+    ok = true
+  } else {
+    // Recovery codes are single-use; consume on match.
+    const u = await db.user.findUnique({ where: { id: userId } })
+    const stored: string[] = u?.recoveryCodes ? safeParse(u.recoveryCodes) : []
+    const idx = stored.findIndex((c) => timingSafeish(c, trimmed))
+    if (idx !== -1) {
+      stored.splice(idx, 1)
+      await db.user.update({ where: { id: userId }, data: { recoveryCodes: JSON.stringify(stored) } })
+      ok = true
+      await logAudit(userId, 'mfa.recovery_code_used', 'recovery code consumed')
+    }
+  }
+
+  if (!ok) {
+    await logAudit(userId, 'mfa.verify_failed', 'TOTP code rejected')
+    throw new Error('Invalid authentication code')
+  }
+
+  const wasEnrolled = !!(await db.user.findUnique({ where: { id: userId } }))?.mfaEnrolledAt
+  await db.user.update({
+    where: { id: userId },
+    data: { mfaEnrolledAt: new Date(), mfaLastUsedAt: new Date() },
   })
-
-  if (error) {
-    throw new Error(error?.message || 'MFA verification failed')
-  }
-
-  const verifyData = data as any
-  return {
-    verified: true,
-    factorId: verifyData?.id ?? factorId,
-  }
+  await logAudit(userId, 'mfa.verify', wasEnrolled ? 'TOTP verified' : 'TOTP enrolled + verified')
+  return { verified: true, factorId: crypto.randomUUID() }
 }
 
-/**
- * Unenroll (remove) an MFA factor.
- */
+/** Remove the factor entirely. No step-up here — callers enforce it. */
 export async function unenrollMfaFactor(
-  req: NextRequest,
-  factorId: string
+  _req: NextRequest,
+  userId: string,
 ): Promise<void> {
-  const supabase = getSupabaseClient(req)
-
-  const { error } = await supabase.auth.mfa.unenroll({
-    factorId,
+  await db.user.update({
+    where: { id: userId },
+    data: {
+      totpSecret: null,
+      recoveryCodes: null,
+      mfaEnrolledAt: null,
+      mfaLastUsedAt: null,
+    },
   })
-
-  if (error) {
-    throw new Error(error?.message || 'MFA unenrollment failed')
-  }
+  await logAudit(userId, 'mfa.disable', 'TOTP factor removed')
 }
 
-/**
- * List all enrolled MFA factors for the authenticated user.
- */
-export async function listMfaFactors(req: NextRequest) {
-  const supabase = getSupabaseClient(req)
+/** Is this user's second factor active? (enrolled AND verified once) */
+export async function isMfaEnrolled(userId: string): Promise<boolean> {
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    select: { mfaEnrolledAt: true },
+  })
+  return !!u?.mfaEnrolledAt
+}
 
-  const { data, error } = await supabase.auth.mfa.listFactors()
+export async function listMfaFactors(_req: NextRequest, userId: string): Promise<MfaStatus> {
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    select: { mfaEnrolledAt: true },
+  })
+  return { enrolled: !!u?.mfaEnrolledAt, enrolledAt: u?.mfaEnrolledAt?.toISOString() ?? null }
+}
 
-  if (error) {
-    throw new Error(error?.message || 'Failed to list MFA factors')
-  }
+function safeParse(s: string): string[] {
+  try { const v = JSON.parse(s); return Array.isArray(v) ? v : [] } catch { return [] }
+}
 
-  return {
-    all: data?.all ?? [],
-    totp: data?.totp ?? [],
-    phone: data?.phone ?? [],
-  }
+function timingSafeish(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
 }

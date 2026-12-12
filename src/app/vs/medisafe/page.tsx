@@ -5,13 +5,18 @@ import { StructuredData } from "@/components/structured-data"
 export const metadata: Metadata = {
   title: "Kynthai vs Medisafe: which medication app fits your family",
   description:
-    "A dated, factual comparison. Medisafe suits one person managing their own medicines; Kynthai is built for an adult child coordinating care for up to four family members.",
+    "A factual comparison: Medisafe suits one person managing their own medicines, while Kynthai is built for a family coordinating care for up to four members.",
   alternates: { canonical: "https://kynthai.app/vs/medisafe" },
   openGraph: {
     title: "Kynthai vs Medisafe",
     description:
       "Medisafe for one person managing their own medicines. Kynthai for a family coordinating care for up to four members.",
     url: "https://kynthai.app/vs/medisafe",
+    // A local openGraph replaces the layout default wholesale, so images must
+    // be repeated here or this page renders with no og:image at all.
+    images: [
+      { url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai vs Medisafe' },
+    ],
   },
 }
 

@@ -1,18 +1,15 @@
 import { NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
 import { unenrollMfaFactor } from '@/lib/mfa'
-import { jsonError, jsonOk, readJson } from '@/lib/api-helpers'
+import { jsonError, jsonOk, readJson, requireAuth } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
 import { checkCsrf } from '@/lib/csrf'
-import { logAudit } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * POST /api/auth/mfa/disable
- * Disable (unenroll) an MFA factor.
- * Body: { factorId: string }
- * Requires the user to be authenticated and CSRF protected.
+ * Remove the second factor. Requires the user's current TOTP code — a bare
+ * session cookie must never be enough to strip a second factor.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -22,35 +19,27 @@ export async function POST(req: NextRequest) {
     const csrfErr = await checkCsrf(req)
     if (csrfErr) return csrfErr
 
-    // Get the authenticated user for audit logging
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return req.cookies.getAll() },
-          setAll() {},
-        },
-      }
-    )
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return jsonError('Authentication required', 401)
+    const { response, user } = await requireAuth(req)
+    if (response || !user) return response ?? jsonError('Authentication required', 401)
+
+    const raw = await readJson<{ code?: string }>(req)
+    if (!raw?.code?.trim()) {
+      return jsonError(
+        'Enter your current authenticator code to disable two-factor authentication',
+        403,
+        'MFA_STEP_UP_REQUIRED',
+      )
     }
 
-    const raw = await readJson<{ factorId: string }>(req)
-    if (!raw?.factorId) {
-      return jsonError('factorId is required', 400)
-    }
+    // Confirm the code BEFORE unenrolling, so a wrong code keeps the factor on.
+    const { verifyMfaFactor } = await import('@/lib/mfa')
+    await verifyMfaFactor(req, user.id, raw.code)
 
-    await unenrollMfaFactor(req, raw.factorId)
-
-    await logAudit(user.id, 'mfa.disable', `TOTP factor ${raw.factorId} disabled`)
-
-    return jsonOk({ success: true, message: 'MFA factor disabled successfully' })
+    await unenrollMfaFactor(req, user.id)
+    return jsonOk({ success: true, message: 'Two-factor authentication disabled' })
   } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') {
-      return jsonError('Authentication required', 401)
+    if (error?.message === 'Invalid authentication code') {
+      return jsonError('Incorrect code — two-factor authentication remains enabled.', 401)
     }
     return jsonError(error?.message || 'MFA disable failed', 400)
   }

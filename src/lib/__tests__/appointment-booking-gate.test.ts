@@ -43,7 +43,7 @@ vi.mock('@/lib/api-helpers', () => ({
       { status }
     ),
 }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (v: string) => v }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (v: string) => v , rateLimitProduction: async () => null}))
 vi.mock('@/lib/auth', () => ({ logAudit: vi.fn() }))
 vi.mock('@/lib/notifications', () => ({ sendNotification: mocks.notify }))
 vi.mock('@/lib/notification-time', () => ({ formatNotificationDate: () => 'Mon, Nov 23 at 10:00 AM' }))

@@ -6,8 +6,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { AuditCategory, queryAuditLogs, auditLog } from '@/lib/audit-logger'
 import { getSessionUser } from '@/lib/auth'
+import { rateLimit } from '@/lib/security'
 
 export async function GET(req: NextRequest) {
+  const limited = rateLimit(req, 30, 60000)
+  if (limited) return limited
+
   const session = await getSessionUser()
   if (!session || session.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })

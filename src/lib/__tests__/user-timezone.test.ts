@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 const mocks = vi.hoisted(() => ({ update: vi.fn(), findUnique: vi.fn(), audit: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { user: { update: mocks.update, findUnique: mocks.findUnique } } }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 vi.mock('@/lib/auth', () => ({ logAudit: mocks.audit }))
 vi.mock('@/lib/api-helpers', () => ({
   requireAuthWithCsrf: async () => ({ user: { id: 'current-user' } }),

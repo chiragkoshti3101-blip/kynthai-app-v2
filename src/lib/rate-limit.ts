@@ -44,6 +44,18 @@ export function getIp(req: NextRequest): string {
   )
 }
 
+// ── CORS allow-list (mirrors resolveCorsOrigin without the circular import) ──
+function resolveCorsOriginValue(origin: string | null): string | null {
+  if (!origin) return null
+  const raw = process.env.CORS_ORIGIN || process.env.CORS_ALLOWED_ORIGINS || ''
+  const allow = raw.split(',').map((s) => s.trim()).filter(Boolean)
+  if (allow.length === 0) return null
+  if (allow.includes(origin)) return origin
+  // Sibling origins (kynthai.app <-> www.kynthai.app) are intentionally excluded:
+  // only explicitly listed origins are trusted.
+  return null
+}
+
 // ── Minimal security headers for rate-limit responses (avoids circular import) ──
 function applyRateLimitSecurityHeaders(res: NextResponse, req: NextRequest): void {
   res.headers.set('X-Content-Type-Options', 'nosniff')
@@ -53,8 +65,12 @@ function applyRateLimitSecurityHeaders(res: NextResponse, req: NextRequest): voi
   res.headers.set('Pragma', 'no-cache')
   res.headers.set('Expires', '0')
   const origin = req.headers.get('origin')
-  if (origin) {
-    res.headers.set('Access-Control-Allow-Origin', origin)
+  // M7: never reflect an arbitrary Origin back. Only origins in the configured
+  // allow-list get CORS headers; unknown origins get none, so cross-origin JS
+  // cannot read rate-limit bodies/headers.
+  const allowed = resolveCorsOriginValue(origin)
+  if (allowed) {
+    res.headers.set('Access-Control-Allow-Origin', allowed)
     res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
     res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token')
     res.headers.set('Access-Control-Expose-Headers', 'X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-Request-Id')

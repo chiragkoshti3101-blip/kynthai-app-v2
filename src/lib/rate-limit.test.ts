@@ -103,15 +103,27 @@ describe('rateLimit (sync, in-memory)', () => {
     }
   });
 
-  it('applies security + CORS headers on 429 (with Origin present)', () => {
-    const r = req('/api/chat', '1.1.1.1', 'https://app.kynthai.test');
-    rateLimit(r, 1, 60000);
-    const blocked = rateLimit(r, 1, 60000)!;
-    expect(blocked.headers.get('X-Content-Type-Options')).toBe('nosniff');
-    expect(blocked.headers.get('X-Frame-Options')).toBe('DENY');
-    expect(blocked.headers.get('Cache-Control')).toContain('no-store');
-    expect(blocked.headers.get('Access-Control-Allow-Origin')).toBe('https://app.kynthai.test');
-    expect(blocked.headers.get('Vary')).toBe('Origin');
+  it('reflects CORS only for allow-listed origins and never for unknown ones', () => {
+    process.env.CORS_ORIGIN = 'https://app.kynthai.test,https://www.kynthai.test';
+    try {
+      const r = req('/api/chat', '1.1.1.1', 'https://app.kynthai.test');
+      rateLimit(r, 1, 60000);
+      const blocked = rateLimit(r, 1, 60000)!;
+      expect(blocked.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(blocked.headers.get('X-Frame-Options')).toBe('DENY');
+      expect(blocked.headers.get('Cache-Control')).toContain('no-store');
+      // Allow-listed origin gets CORS headers.
+      expect(blocked.headers.get('Access-Control-Allow-Origin')).toBe('https://app.kynthai.test');
+      expect(blocked.headers.get('Vary')).toBe('Origin');
+    } finally {
+      delete process.env.CORS_ORIGIN;
+    }
+
+    // Unknown origin must NOT be reflected (M7).
+    const r2 = req('/api/chat-unknown', '9.9.9.9', 'https://evil.example');
+    rateLimit(r2, 1, 60000);
+    const blocked2 = rateLimit(r2, 1, 60000)!;
+    expect(blocked2.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
   it('buckets by IP per pathname', () => {

@@ -91,7 +91,11 @@ export async function settlePartnerPayouts(
       status: { in: [...OPEN_PAYOUT_STATUSES] },
       createdAt: { lt: cutoff },
     },
-    data: { status: 'paid', paidAt: now },
+    // Correctness: Stripe Connect disbursement is not wired (no STRIPE_SECRET_KEY,
+    // pre-launch by design). Marking these rows 'paid' told partners money had moved
+    // when it had not. 'cleared' means the hold window elapsed and the amount is
+    // eligible for the next disbursement run — which is the true state.
+    data: { status: 'cleared', paidAt: now },
   })
 
   return { settled: result.count, statement }

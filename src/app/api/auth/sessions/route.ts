@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { rateLimit } from '@/lib/security';
-import { requireAuthWithCsrf, readJson, jsonError, jsonOk } from '@/lib/api-helpers';
+import { requireAuthWithCsrf, requireAuth, readJson, jsonError, jsonOk } from '@/lib/api-helpers';
+import { isMfaEnrolled } from '@/lib/mfa';
 import { logAudit } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 import { revokeSessions } from '@/lib/session-revocation';
@@ -29,13 +30,9 @@ export async function GET(req: NextRequest) {
       }
     );
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-      return jsonError('Authentication required', 401, 'UNAUTHORIZED');
-    }
-
-    // List MFA factors as session-related info
-    const { data: mfaData } = await supabase.auth.mfa.listFactors();
+    // Use the app's own session; Supabase auth cookies are not set by our login.
+    const { response, user } = await requireAuth(req)
+    if (response || !user) return response ?? jsonError('Authentication required', 401, 'UNAUTHORIZED')
 
     const sessions: Array<{
       id: string;
@@ -54,8 +51,8 @@ export async function GET(req: NextRequest) {
     sessions.push({
       id: 'current',
       label: 'Current session',
-      createdAt: user.created_at,
-      lastSignIn: user.last_sign_in_at,
+      createdAt: user.createdAt.toISOString(),
+      lastSignIn: user.updatedAt.toISOString(),
       isCurrent: true,
       userAgent: req.headers.get('user-agent')?.slice(0, 200) || 'Unknown',
       ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'Unknown',
@@ -65,9 +62,10 @@ export async function GET(req: NextRequest) {
 
     return jsonOk({
       sessions,
+      // App-native TOTP status; no Supabase factor listing exists any more.
       mfa: {
-        totp: (mfaData?.totp?.length ?? 0) > 0,
-        factorCount: (mfaData?.all?.length ?? 0),
+        totp: await isMfaEnrolled(user.id),
+        factorCount: (await isMfaEnrolled(user.id)) ? 1 : 0,
       },
     });
   } catch (error) {

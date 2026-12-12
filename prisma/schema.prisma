@@ -111,6 +111,17 @@ model User {
   passwordResetExpires       DateTime? // expiry window for reset token
   emailVerificationToken     String? // verification token for email verification
   emailVerificationToken_enc String?          @map("emailVerificationToken_enc")
+
+  // ── App-native TOTP second factor ────────────────────────────────────────
+  // Stored encrypted alongside the other sensitive columns; mfaEnrolledAt is
+  // only set once a first valid code has been verified, so an abandoned
+  // enrollment never weakens the account.
+  totpSecret String? // cleared by the encryption middleware; ciphertext lives in totpSecret_enc
+  totpSecret_enc String?          @map("totpSecret_enc")
+  mfaEnrolledAt DateTime?
+  mfaLastUsedAt DateTime?
+  recoveryCodes String? // JSON array; cleared by the encryption middleware
+  recoveryCodes_enc String?          @map("recoveryCodes_enc")
   emailVerificationToken_hash String?         @map("emailVerificationToken_hash")
   emailVerificationExpires   DateTime? // expiry window for verification token
   createdAt                  DateTime         @default(now())

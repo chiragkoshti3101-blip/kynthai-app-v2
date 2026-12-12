@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { withTimeout } from '@/lib/with-timeout';
 import { logAudit } from '@/lib/auth';
-import { isValidEmail, rateLimit, getIp } from '@/lib/security';
+import { rateLimitProduction,  isValidEmail, rateLimit, getIp } from '@/lib/security';
 import { checkCsrf, isSecureRequest } from '@/lib/csrf';
 import { signSessionToken } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
@@ -27,6 +27,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   try {
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req, 10, 60000);
+    if (distributed) return distributed;
     if (limited) return limited;
 
     const csrfErr = await checkCsrf(req);

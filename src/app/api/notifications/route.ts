@@ -19,8 +19,48 @@ export async function GET(req: NextRequest) {
   // Seeded demo accounts are read-only and must not expose persisted database
   // history. Keep this response aligned with the client fixture so the badge,
   // rows, and role-specific content are deterministic and coherent.
+  //
+  // FIX: a demo user is still a real account. This branch used to return the
+  // fixture and nothing else, so a real prescription, lab result or appointment
+  // notification was silently invisible to every seeded demo account — which
+  // is exactly the account QA and the owner log in with. Real rows now take
+  // priority; the fixture only fills an otherwise-empty inbox.
   if (isDemoUser(user)) {
     const url = new URL(req.url)
+    const unreadOnly = url.searchParams.get('unreadOnly') === 'true'
+    let realRows: Array<Record<string, unknown>> = []
+    try {
+      realRows = await db.notificationLog.findMany({
+        where: { userId: user.id, channel: { in: ['in-app', 'app'] } },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      })
+    } catch {
+      /* a read failure must not break the inbox — fall through to the fixture */
+    }
+    if (realRows.length > 0) {
+      const safe = realRows.map((n: any) => {
+        const preview = safeNotificationPreview(n)
+        const isEmergency = /sos|emerg|escalat|safety|critical/i.test(
+          `${String(n.type ?? '')} ${String(n.title ?? '')} ${String(n.body ?? '')}`,
+        )
+        return {
+          id: n.id,
+          channel: 'app',
+          type: n.type,
+          // Authenticated inbox: show the real copy. safeNotificationPreview is
+          // a lock-screen protection for PUSH; it must not flatten the inbox a
+          // signed-in user is already reading inside the app.
+          title: n.title || preview.title,
+          body: n.body || preview.body,
+          status: n.status,
+          createdAt: n.createdAt,
+          read: n.status === 'read',
+          isEmergency,
+        }
+      }).filter((n: any) => (unreadOnly ? !n.read : true))
+      return jsonOk({ notifications: safe, demo: false })
+    }
     const all = getDemoNotifications(user.role)
     const notifications = url.searchParams.get('unreadOnly') === 'true'
       ? all.filter((notification) => !notification.read)
@@ -249,20 +289,20 @@ export async function GET(req: NextRequest) {
     })
     const syntheticUnread = notifications.filter((n) => n.id.startsWith('rem-')).length
 
-    // Privacy boundary: notification rows are encrypted at rest, but their
-    // preview text can still be exposed on a shared/unlocked screen. Return
-    // generic copy for clinical, family, appointment, lab, and legacy rows;
-    // authorized detail remains available after the user opens the app.
-    const mapped = notifications.map((n) => {
-      const safe = safeNotificationPreview(n)
-      return {
-        ...n,
-        title: safe.title,
-        body: safe.body,
-        isEmergency: safe.isEmergency,
-        read: n.status === 'read',
-      }
-    })
+    // Authenticated inbox: return the stored copy. safeNotificationPreview is a
+    // lock-screen protection that belongs to the PUSH channel (src/lib/push.ts),
+    // not to an inbox a signed-in user is already reading inside the app — it
+    // was flattening "New prescription from Dr. Priya" into "Medication
+    // reminder", so a user could never tell what any notification was about.
+    const mapped = notifications.map((n) => ({
+      ...n,
+      title: (n as { title?: string }).title ?? 'Kynthai update',
+      body: (n as { body?: string }).body ?? '',
+      isEmergency: /sos|emerg|escalat|safety|critical/i.test(
+        `${String(n.type ?? '')} ${String((n as { title?: string }).title ?? '')} ${String((n as { body?: string }).body ?? '')}`,
+      ),
+      read: n.status === 'read',
+    }))
 
     await logAudit(user.id, 'notifications.list', `count=${mapped.length}`)
 

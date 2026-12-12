@@ -141,6 +141,27 @@ export async function POST(req: NextRequest) {
       logger.phiSafeError(e, 'call-evidence.persist');
     }
 
+    // FIX: previously no code path ever wrote video_calls / video_call_participants,
+    // so /api/admin/video-telemetry always returned zeros. Persist the call now.
+    try {
+      await db.videoCall.create({
+        data: {
+          appointmentId: appt.id,
+          startedAt: new Date(Date.now() - Math.max(0, duration) * 1000),
+          endedAt: new Date(),
+          durationSeconds: Math.max(0, duration),
+          participants: {
+            create: [
+              { userId: appt.doctor.userId, role: 'doctor', joinedAt: new Date() },
+              { userId: appt.patientId, role: 'patient', joinedAt: new Date() },
+            ],
+          },
+        },
+      })
+    } catch (e) {
+      logger.phiSafeError(e, 'call-evidence.videoCall')
+    }
+
     await logAudit(
       user.id,
       'call.evidence',

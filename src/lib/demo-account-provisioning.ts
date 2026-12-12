@@ -28,6 +28,12 @@ const DEMO_PROFILES: Record<string, { name: string; role: 'patient' | 'doctor' |
  * demo flag. No-op for any address that is not an allowlisted demo identity.
  */
 export async function ensureDemoAccount(email: string): Promise<void> {
+  // SECURITY (H2): in production the demo password must never be written
+  // back onto an account, and demo accounts must never be auto-created or
+  // pre-consented. Provisioning is a dev/preview-only convenience.
+  if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+    return
+  }
   if (!isDemoLoginAccount(email)) return
   const normalized = email.trim().toLowerCase()
   const profile = DEMO_PROFILES[normalized]

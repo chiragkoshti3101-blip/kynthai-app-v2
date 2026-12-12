@@ -34,6 +34,8 @@ const nextConfig = {
   // by reducing concurrency and memory pressure. cpus caps the number of
   // page-data collection workers (defaults to host core count - 1).
   experimental: {
+    // PERF: extract and minify critical CSS instead of shipping one 241 KB stylesheet.
+    optimizeCss: true,
     cpus: 1,
     webpackMemoryOptimizations: true,
     webpackBuildWorker: false,

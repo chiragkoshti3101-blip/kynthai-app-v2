@@ -48,7 +48,7 @@ vi.mock('@/lib/api-helpers', () => ({
       { status }
     ),
 }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 vi.mock('@/lib/auth', () => ({ logAudit: vi.fn() }))
 vi.mock('@/lib/audit-logger', () => ({ recordAuditSync: vi.fn() }))
 

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { logAudit } from '@/lib/auth';
-import { sanitizeText, rateLimit } from '@/lib/security';
+import { rateLimitProduction,  sanitizeText, rateLimit } from '@/lib/security';
 import {
   requireAuth,
   requireAuthWithCsrf,
@@ -16,6 +16,9 @@ export const dynamic = 'force-dynamic';
 // POST /api/payments/checkout
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req);
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req);
+    if (distributed) return distributed;
   if (limited) return limited;
 
   const { response, user } = await requireAuthWithCsrf(req);

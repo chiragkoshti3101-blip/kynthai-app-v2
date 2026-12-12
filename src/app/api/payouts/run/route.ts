@@ -38,7 +38,15 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    return jsonOk({ settled, partners: results.length, results })
+    return jsonOk({
+      settled,
+      partners: results.length,
+      results,
+      // Honest state: rows move to 'cleared' (hold window elapsed). No money
+      // moves here — Stripe Connect disbursement is not configured pre-launch.
+      disbursed: false,
+      disbursementStatus: 'pending_configuration',
+    })
   } catch (error) {
     logger.phiSafeError(error, 'payouts.run')
     return jsonOk({ settled: 0, partners: 0, results: [], error: 'settlement failed' })

@@ -19,7 +19,7 @@ vi.mock('@/lib/api-helpers', () => ({
   jsonOk: (body: unknown, status = 200) => Response.json(body, { status }),
   jsonError: (error: string, status = 400) => Response.json({ error }, { status }),
 }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 
 import { GET } from '@/app/api/doctors/[id]/slots/route'
 

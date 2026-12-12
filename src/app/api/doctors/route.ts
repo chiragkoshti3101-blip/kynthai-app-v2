@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
   const specialization = sp.get('specialization')?.trim();
   const city = sp.get('city')?.trim();
   const search = sp.get('search')?.trim();
+  const cursor = sp.get('cursor')?.trim() || undefined;
+  const searchLimit = sp.get('limit')?.trim() || undefined;
   const userId = sp.get('userId')?.trim();
 
   // If userId is provided, return that user's doctor profile
@@ -57,20 +59,38 @@ export async function GET(req: NextRequest) {
 
   // Server-side adapter access: public RLS grants are not required.
   try {
+    // PERF/CORRECTNESS: search in the database, not over the first 100
+    // in-memory rows — the directory previously truncated silently above
+    // 100 providers. take is now a real page size with cursor pagination.
+    const limit = Math.min(Number(searchLimit) || 50, 100)
+    const where: Record<string, unknown> = { verified: true }
+    if (specialization) where.specialization = { contains: specialization, mode: 'insensitive' }
+    if (city) where.city = { contains: city, mode: 'insensitive' }
+    if (search) {
+      where.OR = [
+        { specialization: { contains: search, mode: 'insensitive' } },
+        { city: { contains: search, mode: 'insensitive' } },
+        { bio: { contains: search, mode: 'insensitive' } },
+      ]
+    }
+    // A malformed cursor made Prisma throw, which surfaced as an opaque 500.
+    // Reject it as a client error instead.
+    if (cursor && !/^[0-9a-fA-F-]{8,}$/.test(cursor)) {
+      return jsonError('Invalid pagination cursor', 400, 'INVALID_CURSOR')
+    }
     const candidates = await db.doctorProfile.findMany({
-      where: { verified: true, ...(specialization ? { specialization } : {}), ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}) },
-      take: 100,
+      where,
+      take: limit,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: { id: 'asc' },
       include: { user: { select: { name: true } } },
     })
-    const needle = search?.toLocaleLowerCase()
-    const doctors = needle
-      ? candidates.filter((doctor: any) =>
-          [doctor.specialization, doctor.city, doctor.bio]
-            .some((value) => typeof value === 'string' && value.toLocaleLowerCase().includes(needle)),
-        ).slice(0, 100)
-      : candidates.slice(0, 100)
+    const nextCursor = candidates.length === limit ? candidates[candidates.length - 1].id : null
+    const doctors = candidates
 
-    return jsonOk(
+    // PERF: return a header cursor rather than changing the response shape —
+    // existing clients parse this as an array.
+    const res = jsonOk(
       doctors.map((d: any) => ({
         id: d.id,
         userId: d.userId,
@@ -86,8 +106,10 @@ export async function GET(req: NextRequest) {
         avatarColor: d.avatarColor,
         subscriptionTier: d.subscriptionTier,
         available: true,
-      }))
+      })),
     )
+    if (nextCursor) res.headers.set('X-Next-Cursor', nextCursor)
+    return res
   } catch (err: any) {
     return jsonError('Doctor query failed', 500)
   }

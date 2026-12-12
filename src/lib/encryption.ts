@@ -212,19 +212,67 @@ export function encrypt(text: string): string {
 }
 
 /**
- * Legacy decryptValue function  decrypts a string using master key
- * @deprecated Use decryptString instead
+ * All decryption keys, current first. `ENCRYPTION_KEY` is authoritative;
+ * `ENCRYPTION_PREVIOUS_KEY` (comma-separated) exists so a rotation does not
+ * orphan data written under a prior key. ENCRYPTION_TRANSITIONAL was set in the
+ * environment but previously gated only the plaintext-fallback, not the keys.
  */
+export function decryptionKeys(): Buffer[] {
+  const keys = [getKey()]
+  const extra = process.env.ENCRYPTION_PREVIOUS_KEY
+  if (extra && extra.trim()) {
+    for (const candidate of extra.split(',').map((k) => k.trim()).filter(Boolean)) {
+      const isHex = /^[0-9a-fA-F]{64}$/.test(candidate)
+      keys.push(isHex ? Buffer.from(candidate, 'hex') : Buffer.from(candidate.slice(0, 32), 'utf-8'))
+    }
+  }
+  return keys
+}
+
+function decryptWithKey(data: Buffer, key: Buffer): string {
+  const iv = data.subarray(0, 12)
+  const authTag = data.subarray(12, 28)
+  const ciphertext = data.subarray(28)
+  const decipher = createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(authTag)
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8')
+}
+
+/**
+ * Decrypt with the current key, falling back to any previous key. Returns null
+ * when no key can read it so callers can decide rather than throwing.
+ */
+export function tryDecryptValue(encryptedBase64: string): string | null {
+  const data = Buffer.from(encryptedBase64, 'base64')
+  if (data.length <= 28) return null
+  for (const key of decryptionKeys()) {
+    try {
+      return decryptWithKey(data, key)
+    } catch {
+      /* try the next key */
+    }
+  }
+  return null
+}
+
+/** Decrypt with any known key, then re-encrypt under the current key. */
+export function reencryptValue(encryptedBase64: string): string | null {
+  const plain = tryDecryptValue(encryptedBase64)
+  if (plain == null) return null
+  return encryptValue(plain)
+}
+
 export function decryptValue(encryptedBase64: string): string {
-  const data = Buffer.from(encryptedBase64, 'base64');
-  const iv = data.subarray(0, 12);
-  const authTag = data.subarray(12, 28);
-  const ciphertext = data.subarray(28);
-
-  const decipher = createDecipheriv('aes-256-gcm', getKey(), iv);
-  decipher.setAuthTag(authTag);
-
-  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+  const data = Buffer.from(encryptedBase64, 'base64')
+  for (const key of decryptionKeys()) {
+    try {
+      return decryptWithKey(data, key)
+    } catch {
+      /* try the next key */
+    }
+  }
+  // No key worked: surface the real error rather than an empty string.
+  return decryptWithKey(data, getKey())
 }
 
 /**

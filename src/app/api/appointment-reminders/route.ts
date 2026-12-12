@@ -93,14 +93,20 @@ export async function POST(req: NextRequest) {
 
   const now = new Date()
   const reminderWindow = new Date(now.getTime() + 24 * 60 * 60 * 1000) // next 24 hours
+  const soonWindow = new Date(now.getTime() + 20 * 60 * 1000) // next 20 minutes
 
   try {
-    // Find appointments in the next 24 hours that haven't been reminded yet
+    // Two tiers: a 24-hour heads-up for every appointment, and a 15-minute
+    // "starting now" nudge for video consultations so neither party misses the
+    // call. Each tier has its own dedupe key, so both can fire.
     const upcomingAppts = await db.appointment.findMany({
       where: {
         status: { in: ['pending', 'confirmed'] },
-        scheduledAt: { gte: now, lte: reminderWindow },
         deletedAt: null,
+        OR: [
+          { scheduledAt: { gte: now, lte: reminderWindow } },
+          { scheduledAt: { gte: now, lte: soonWindow } },
+        ],
       },
       include: {
         patient: { select: { id: true, name: true, email: true, timezone: true } },
@@ -115,43 +121,84 @@ export async function POST(req: NextRequest) {
       const patientDate = formatNotificationDate(appt.scheduledAt, appt.patient.timezone)
       const doctorDate = formatNotificationDate(appt.scheduledAt, appt.doctor.user.timezone)
       const apptType = appt.type === 'video' ? 'Video consultation' : 'In-person visit'
+      const minutesUntil = Math.round((appt.scheduledAt.getTime() - now.getTime()) / (1000 * 60))
       const hoursUntil = Math.round((appt.scheduledAt.getTime() - now.getTime()) / (1000 * 60 * 60))
 
-      // Notify patient
-      await sendNotification(
-        { userId: appt.patientId, email: appt.patient.email },
-        {
-          title: `Appointment in ${hoursUntil}h`,
-          body: `Your ${apptType} with Dr. ${appt.doctor.user.name} is on ${patientDate}.\n\n` +
-            `Reason: ${appt.reason || 'General consultation'}\n\n` +
-            `Open Kynthai to prepare: ${APP_URL}/patient`,
-          type: 'appointment_reminder',
-          data: { appointmentId: appt.id, hoursUntil: String(hoursUntil), url: '/patient' },
-          dedupeKey: `appointment:${appt.id}:24h:${appt.scheduledAt.toISOString()}:patient`,
-        }
-      ).catch(() => {})
+      // Tier 2 (15–20 min out): a "starting now" nudge. This is the one users
+      // actually need for a video call — 24 hours of notice does not get anyone
+      // to a screen on time.
+      const emitSoon = minutesUntil >= 12 && minutesUntil <= 20
+      if (emitSoon) {
+        const mins = Math.max(minutesUntil, 12)
+        const soonTitle = appt.type === 'video' ? 'Your video call starts soon' : 'Your appointment starts soon'
+        const callLine = appt.type === 'video'
+          ? '\n\nJoin from Kynthai → Appointments → Join call.'
+          : ''
+        await sendNotification(
+          { userId: appt.patientId, email: appt.patient.email },
+          {
+            title: soonTitle,
+            body: `Your ${apptType} with Dr. ${appt.doctor.user.name} starts in about ${mins} minutes (${patientDate}).${callLine}`,
+            type: 'appointment_reminder',
+            data: { appointmentId: appt.id, minutesUntil: String(minutesUntil), url: '/patient' },
+            dedupeKey: `appointment:${appt.id}:soon:${appt.scheduledAt.toISOString()}:patient`,
+          }
+        ).catch(() => {})
+        await sendNotification(
+          { userId: appt.doctor.userId, email: appt.doctor.user.email },
+          {
+            title: appt.type === 'video' ? 'Your video call starts soon' : `${appt.patient.name} arrives soon`,
+            body: appt.type === 'video'
+              ? `Your video consultation with ${appt.patient.name} starts in about ${mins} minutes (${doctorDate}).\n\nJoin from Kynthai → Appointments → Join call.`
+              : `${appt.patient.name}'s visit is in about ${mins} minutes (${doctorDate}).`,
+            type: 'appointment_reminder',
+            data: { appointmentId: appt.id, patientId: appt.patientId, minutesUntil: String(minutesUntil), url: '/doctor' },
+            dedupeKey: `appointment:${appt.id}:soon:${appt.scheduledAt.toISOString()}:doctor`,
+          }
+        ).catch(() => {})
+      }
 
-      // Notify doctor
-      await sendNotification(
-        { userId: appt.doctor.userId, email: appt.doctor.user.email },
-        {
-          title: `Appointment in ${hoursUntil}h`,
-          body: `${appt.patient.name}'s ${apptType} is on ${doctorDate}.\n\n` +
-            `Reason: ${appt.reason || 'General consultation'}\n\n` +
-            `Open Kynthai to prepare: ${APP_URL}/doctor`,
-          type: 'appointment_reminder',
-          data: { appointmentId: appt.id, patientId: appt.patientId, url: '/doctor' },
-          dedupeKey: `appointment:${appt.id}:24h:${appt.scheduledAt.toISOString()}:doctor`,
-        }
-      ).catch(() => {})
+      // Tier 1 (24-hour heads-up) — skipped when it has already fired, which is
+      // what lastReminderSentAt records, so the 24h notice is sent exactly once.
+      const alreadyReminded24h = appt.lastReminderSentAt !== null && appt.lastReminderSentAt !== undefined
+      if (!alreadyReminded24h && minutesUntil > 720) {
+        await sendNotification(
+          { userId: appt.patientId, email: appt.patient.email },
+          {
+            title: `Appointment in ${hoursUntil}h`,
+            body: `Your ${apptType} with Dr. ${appt.doctor.user.name} is on ${patientDate}.\n\n` +
+              `Reason: ${appt.reason || 'General consultation'}\n\n` +
+              `Open Kynthai to prepare: ${APP_URL}/patient`,
+            type: 'appointment_reminder',
+            data: { appointmentId: appt.id, hoursUntil: String(hoursUntil), url: '/patient' },
+            dedupeKey: `appointment:${appt.id}:24h:${appt.scheduledAt.toISOString()}:patient`,
+          }
+        ).catch(() => {})
+        await sendNotification(
+          { userId: appt.doctor.userId, email: appt.doctor.user.email },
+          {
+            title: `Appointment in ${hoursUntil}h`,
+            body: `${appt.patient.name}'s ${apptType} is on ${doctorDate}.\n\n` +
+              `Reason: ${appt.reason || 'General consultation'}\n\n` +
+              `Open Kynthai to prepare: ${APP_URL}/doctor`,
+            type: 'appointment_reminder',
+            data: { appointmentId: appt.id, patientId: appt.patientId, url: '/doctor' },
+            dedupeKey: `appointment:${appt.id}:24h:${appt.scheduledAt.toISOString()}:doctor`,
+          }
+        ).catch(() => {})
+      }
 
-      // Mark reminder as sent
-      await db.appointment.update({
-        where: { id: appt.id },
-        data: { lastReminderSentAt: now },
-      }).catch(() => {})
-
-      sent++
+      // Only the 24-hour tier is "the reminder" for dedupe purposes; the
+      // 15-minute nudge must not suppress it, nor be suppressed by it.
+      if (!alreadyReminded24h && minutesUntil > 720) {
+        await db.appointment.update({
+          where: { id: appt.id },
+          data: { lastReminderSentAt: now },
+        }).catch(() => {})
+        sent++
+      } else if (emitSoon) {
+        sent++
+      }
     }
 
     return jsonOk({ appointmentsChecked: upcomingAppts.length, remindersSent: sent })

@@ -6,7 +6,7 @@ import nppData from './npp-content.json'
 
 export const metadata: Metadata = {
   title: { absolute: 'Privacy Practices | Kynthai' },
-  description: 'How Kynthai collects, uses, and protects your health data.',
+  description: 'How Kynthai puts its privacy promises into daily practice: data minimisation, access controls, retention limits, and how we handle health records end to end.',
 }
 
 export default function PrivacyPracticesPage() {

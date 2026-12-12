@@ -1,17 +1,15 @@
 import { NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
 import { verifyMfaFactor } from '@/lib/mfa'
-import { jsonError, jsonOk, applyStandardHeaders, readJson } from '@/lib/api-helpers'
+import { jsonError, jsonOk, readJson, requireAuth } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
 import { checkCsrf } from '@/lib/csrf'
-import { logAudit } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * POST /api/auth/mfa/verify
- * Verify a TOTP code against an active challenge.
- * Body: { factorId: string, challengeId: string, code: string }
+ * Body: { code: string }  — a 6-digit TOTP code, or a recovery code.
+ * On first success the factor becomes active.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -21,36 +19,22 @@ export async function POST(req: NextRequest) {
     const csrfErr = await checkCsrf(req)
     if (csrfErr) return csrfErr
 
-    const raw = await readJson<{ factorId: string; challengeId: string; code: string }>(req)
-    if (!raw?.factorId || !raw?.challengeId || !raw?.code) {
-      return jsonError('factorId, challengeId, and code are required', 400)
+    const { response, user } = await requireAuth(req)
+    if (response || !user) return response ?? jsonError('Authentication required', 401)
+
+    const raw = await readJson<{ code: string }>(req)
+    if (!raw?.code?.trim()) {
+      return jsonError('code is required', 400)
     }
 
-    // Verify that user is authenticated and get their actual user ID
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() { return req.cookies.getAll() },
-          setAll() {},
-        },
-      }
-    )
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return jsonError('Authentication required', 401)
-    }
-
-    const result = await verifyMfaFactor(req, raw.factorId, raw.challengeId, raw.code)
-
-    // Use the actual authenticated user ID
-    await logAudit(user.id, 'mfa.verify', 'TOTP factor verified')
-
+    const result = await verifyMfaFactor(req, user.id, raw.code)
     return jsonOk(result)
   } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') {
-      return jsonError('Authentication required', 401)
+    if (error?.message === 'MFA is not enrolled') {
+      return jsonError('MFA is not enrolled. Start enrollment from your security settings.', 400)
+    }
+    if (error?.message === 'Invalid authentication code') {
+      return jsonError('Incorrect code. Try the next code from your authenticator app.', 401)
     }
     return jsonError(error?.message || 'MFA verification failed', 400)
   }

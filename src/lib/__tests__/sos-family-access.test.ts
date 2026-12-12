@@ -4,7 +4,7 @@ vi.mock('@/lib/db', () => ({ db: { familyMember: { findMany: m.memberships }, em
 vi.mock('@/lib/supabase-db', () => ({ createRecordsAtomically: vi.fn() }))
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: async () => ({ user: { id: 'u' } }), requireAuthWithCsrf: vi.fn(), jsonOk: (data: unknown) => Response.json(data), jsonError: (error: string, status: number) => Response.json({ error }, { status }), readJson: vi.fn(), isUserMinor: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ logAudit: vi.fn() }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: vi.fn() }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: vi.fn() , rateLimitProduction: async () => null}))
 vi.mock('@/lib/notifications', () => ({ sendNotification: vi.fn() }))
 vi.mock('@/lib/integrations', () => ({ sendSMSReal: vi.fn(), isSMSEnabled: () => false }))
 vi.mock('@/lib/logger', () => ({ logger: { phiSafeError: vi.fn() } }))

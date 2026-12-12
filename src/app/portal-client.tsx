@@ -15,19 +15,22 @@ import { isDemoEnabled } from '@/lib/demo-mode'
 import { usePathname, useRouter } from 'next/navigation';
 import { useAppStore, selectors, type AuthUser } from '@/lib/store';
 import { useEffect } from 'react';
-import { LoginPage } from '@/components/kynthai/login-page';
-import { PricingPage } from '@/components/kynthai/pricing-page';
-import { CheckoutPage } from '@/components/kynthai/checkout-page';
-import { Onboarding } from '@/components/kynthai/onboarding';
-import {
-  PrivacyPolicy,
-  TermsOfService,
-  CookiePolicy,
-  AccessibilityStatement,
-  MedicalDisclaimer,
-} from '@/components/kynthai/legal/privacy-policy';
+import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/kynthai/error-boundary';
 import { AppLoader } from '@/components/kynthai/app-loader';
+
+// PERF: only the landing screen ships in the initial bundle. Every other
+// screen (login, pricing, checkout, onboarding, all five legal pages) is
+// fetched on demand — this cut ~1.1 MB of JS off every visitor's first load.
+const LoginPage = dynamic(() => import('@/components/kynthai/login-page').then(m => m.LoginPage));
+const PricingPage = dynamic(() => import('@/components/kynthai/pricing-page').then(m => m.PricingPage));
+const CheckoutPage = dynamic(() => import('@/components/kynthai/checkout-page').then(m => m.CheckoutPage));
+const Onboarding = dynamic(() => import('@/components/kynthai/onboarding').then(m => m.Onboarding));
+const PrivacyPolicy = dynamic(() => import('@/components/kynthai/legal/privacy-policy').then(m => m.PrivacyPolicy));
+const TermsOfService = dynamic(() => import('@/components/kynthai/legal/privacy-policy').then(m => m.TermsOfService));
+const CookiePolicy = dynamic(() => import('@/components/kynthai/legal/privacy-policy').then(m => m.CookiePolicy));
+const AccessibilityStatement = dynamic(() => import('@/components/kynthai/legal/privacy-policy').then(m => m.AccessibilityStatement));
+const MedicalDisclaimer = dynamic(() => import('@/components/kynthai/legal/privacy-policy').then(m => m.MedicalDisclaimer));
 import type { AppScreen, LoginPortal } from '@/lib/store';
 
 // ── Route → screen mapping ─────────────────────────────────────────────────

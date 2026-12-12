@@ -8,8 +8,15 @@
  */
 function runtimeRequire(name: string): unknown {
   try {
-     
-    return require(name)
+    // Static literals only — bundlers must be able to resolve these.
+    switch (name) {
+      case '@sendgrid/mail':
+        return require('@sendgrid/mail')
+      case 'firebase-admin':
+        return require('firebase-admin')
+      default:
+        return null
+    }
   } catch { /* optional dep not installed */ }
   return null
 }
@@ -47,12 +54,18 @@ import type { NextRequest } from 'next/server'
 
  
 function lazyRequire(name: string): unknown {
-  let mod: unknown = null
   try {
-     
-    mod = require(name)
+    switch (name) {
+      case '@sendgrid/mail':
+        return require('@sendgrid/mail')
+      case 'firebase-admin':
+        return require('firebase-admin')
+      default:
+        // Unknown/optional dep not present in package.json — mock mode.
+        return null
+    }
   } catch { /* optional dep not installed */ }
-  return mod
+  return null
 }
 
 // ---------------------------------------------------------------------------

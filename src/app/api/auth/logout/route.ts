@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (name?.trim() === 'kynthai-csrf') continue;
     if (name && name.trim()) {
       // Use append to add multiple Set-Cookie headers
-      res.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0`);
+      res.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     }
   }
 

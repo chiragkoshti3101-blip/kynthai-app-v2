@@ -6,9 +6,9 @@ import { LandingRoute } from './landing-route'
 // Keep the public landing route fresh without making every request dynamic.
 // Authenticated portals and all health-data APIs remain uncached elsewhere.
 export const metadata: Metadata = {
-  title: 'Kynthai — Family Health Management, Medication Reminders & Doctor Consults (2026)',
+  title: 'Kynthai — Family Health & Medication Reminder App',
   description:
-    'Kynthai is a privacy-first family health management app: smart medication reminders, doctor consultations, lab test booking, and AI-guided health information — all in one connected experience. Free to start.',
+    'Kynthai is a privacy-first family health app: smart medication reminders, doctor consults, lab test booking and AI insights, all in one place. Free to start.',
   keywords: [
     'family health management app',
     'medication reminder app',

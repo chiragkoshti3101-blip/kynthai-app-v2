@@ -12,6 +12,16 @@ export const dynamic = 'force-dynamic'
 // of entropy so guessing is infeasible, but defense-in-depth: we no longer
 // leak the patient's raw email. We return only a masked hint (first 2 chars
 // + domain) sufficient for the recipient to confirm "yes this is for me".
+function maskName(name: string | null | undefined): string | null {
+  if (!name || typeof name !== 'string') return null
+  const trimmed = name.trim()
+  if (!trimmed) return null
+  const parts = trimmed.split(/\s+/)
+  return parts.length > 1
+    ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`
+    : `${parts[0][0].toUpperCase()}${parts[0].slice(1, 2)}***`
+}
+
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req)
   if (limited) return limited
@@ -43,7 +53,8 @@ export async function GET(req: NextRequest) {
       id: prescription.id,
       doctorName: (prescription as any).doctor?.user?.name,
       specialization: (prescription as any).doctor?.specialization,
-      patientName: (prescription as any).patient?.name,
+      // L14: only the first name + initial reaches an unauthenticated holder.
+      patientName: maskName((prescription as any).patient?.name),
       patientEmailMasked: maskedEmail,
       inviteStatus: (prescription as any).inviteStatus,
       // NOTE: `notes` intentionally omitted — may contain prescription

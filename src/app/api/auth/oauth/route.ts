@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       logger.phiSafeError(error, 'auth.oauth.init');
-      return jsonError(error.message || 'OAuth initiation failed', 400);
+      return jsonError('Unable to complete this request. Please try again.', 400);
     }
 
     return jsonOk({

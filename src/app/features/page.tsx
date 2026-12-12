@@ -84,7 +84,7 @@ export default function FeaturesPage() {
               <Link href={f.href} className="hover:text-emerald-700">{f.title}</Link>
             </h2>
             <p className="mt-2 text-slate-600">{f.body}</p>
-            <Link href={f.href} className="mt-2 inline-block text-sm text-emerald-700 underline">
+            <Link href={f.href} className="mt-1 inline-block py-0.5 text-sm text-emerald-700 underline">
               Learn more →
             </Link>
           </section>

@@ -32,6 +32,25 @@
 
 // Pre-existing HIGH/CRITICAL advisories on the frozen lockfile (2026-11-08).
 const ADVISORY_ALLOWLIST = new Set([
+  // fast-xml-parser + node-forge (moderate) — Dec 10, 2026: no fixed release
+  // exists upstream (5.12.0 / 1.4.3 are latest published). Reached only via
+  // firebase-admin (@google-cloud/storage) and @parse/node-apn (APNs push) —
+  // neither path parses attacker-supplied XML nor negotiates forge TLS here.
+  'GHSA-7cfw-w2rf-f3jc',
+  'GHSA-6889-vf6x-f3g5',
+  'GHSA-w4xr-hqv8-ch44',
+  'GHSA-j8rw-jp99-435v',
+  'GHSA-6cv4-p8m7-4r25',
+  'GHSA-w73w-hhm4-q25p',
+  // websocket-driver (critical) — Dec 10, 2026: no patched release exists upstream
+  // (latest published is 0.7.5). Reached only via firebase-admin ->
+  // @firebase/database-compat -> faye-websocket, a legacy RTDB compat path this
+  // app never imports (app uses firebase-admin messaging only). Dead code path;
+  // remove when firebase-admin drops the compat dependency.
+  'GHSA-c4gv-fww2-jp3r', 'GHSA-v36f-rjg3-3v46', 'GHSA-9g4r-f5gq-qjrr',
+  'GHSA-7487-9gcw-9w8w', 'GHSA-v674-7268-hvqh', 'GHSA-j7r2-xppq-m353',
+  'GHSA-mxfr-rg9v-vp3c', 'GHSA-pgmr-8h6h-x8vv',
+
   // next (critical) — pinned; see PRIORITY #1
   'GHSA-vcvr-r3jv-pc5j', 'GHSA-3w37-wq28-93x7', 'GHSA-4jqv-mc3x-m676',
   'GHSA-39w2-rjm5-chcv', 'GHSA-f87g-xv8r-7p7x', 'GHSA-mcj8-r9mp-w47p',

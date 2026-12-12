@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     'doctor' | 'patient' | 'unknown';
 
   const msg = {
-    id: `${Date.now()}-${Math.random()}`,
+    id: crypto.randomUUID(),
     appointmentId: body.appointmentId,
     role,
     userId: user.id,

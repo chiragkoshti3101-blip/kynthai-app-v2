@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 const m = vi.hoisted(() => ({ appointment: vi.fn(), doctor: vi.fn(), memberships: vi.fn(), member: vi.fn(), prescriptions: vi.fn(), prescription: vi.fn(), update: vi.fn(), auth: vi.fn(), audit: vi.fn(), userProfile: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { appointment: { findUnique: m.appointment }, doctorProfile: { findUnique: m.doctor }, familyMember: { findMany: m.memberships, findFirst: m.member }, prescription: { findMany: m.prescriptions, findFirst: m.prescription, update: m.update }, user: { findUnique: m.userProfile } } }))
 vi.mock('@/lib/auth', () => ({ logAudit: m.audit }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (v: string) => v }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (v: string) => v , rateLimitProduction: async () => null}))
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: m.auth, requireAuthWithCsrf: m.auth, checkConsent: () => null, readJson: (r: Request) => r.json(), jsonError: (error: string, status = 400, codeOrExtras?: string | Record<string, unknown>, details?: unknown) => Response.json({ error, ...(typeof codeOrExtras === 'string' ? { code: codeOrExtras } : codeOrExtras ?? {}), ...(details !== undefined ? { details } : {}) }, { status }), jsonOk: (data: unknown) => Response.json(data), parseJsonCol: (v: string) => JSON.parse(v) }))
 import { canJoinAppointment } from '../video-authorization'
 import { POST as token } from '@/app/api/video-call/token/route'

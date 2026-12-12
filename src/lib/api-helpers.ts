@@ -502,6 +502,16 @@ export async function requireAuthWithCsrf(
  * user could trigger cross-tenant reminder creation for ALL users' meds
  * via /api/reminders/schedule.
  */
+/** Constant-time string compare (L18) — no length/timing leak on secrets. */
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const ba = Buffer.from(a)
+  const bb = Buffer.from(b)
+  if (ba.length !== bb.length) return false
+  let diff = 0
+  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i]
+  return diff === 0
+}
+
 export async function requireSystemToken(req: NextRequest) {
   const limited = rateLimit(req, 10, 60000);
   if (limited) {
@@ -512,7 +522,7 @@ export async function requireSystemToken(req: NextRequest) {
   const authHeader = req.headers.get('authorization') || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '';
   const cronSecret = process.env.CRON_SECRET;
-  if (bearer && cronSecret && bearer === cronSecret) {
+  if (bearer && cronSecret && timingSafeEqualStr(bearer, cronSecret)) {
     // Token matches — return a synthetic "system" user for audit logging.
     const systemUser: User = {
       id: 'system',
@@ -563,6 +573,12 @@ export async function requireSystemToken(req: NextRequest) {
       emailVerificationToken: null,
       emailVerificationToken_enc: null,
       emailVerificationToken_hash: null,
+      totpSecret: null,
+      totpSecret_enc: null,
+      mfaEnrolledAt: null,
+      mfaLastUsedAt: null,
+      recoveryCodes: null,
+      recoveryCodes_enc: null,
       emailVerificationExpires: null,
     };
     return { response: null, user: systemUser };

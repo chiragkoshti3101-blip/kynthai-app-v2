@@ -8,7 +8,7 @@ import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit } from '@/lib/api-helpers'
 import { AppointmentStatus } from '@prisma/client'
 import { US_STATES } from '@/lib/patient-verify'
-import { sendInvite, sendFollowUp } from '@/lib/notifications'
+import { sendInvite, sendFollowUp, sendNotification } from '@/lib/notifications'
 import { logger } from '@/lib/logger'
 export const dynamic = 'force-dynamic'
 
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     return jsonError('At least one medication is required', 400)
   }
 
-  const profile = await db.doctorProfile.findUnique({ where: { userId: u.id } })
+  const profile = await db.doctorProfile.findUnique({ where: { userId: u.id }, include: { user: { select: { name: true } } } })
   if (!profile) return jsonError('Doctor profile not found', 404)
   if (!profile.verified) return jsonError('Only verified doctors may prescribe', 403)
 
@@ -247,6 +247,28 @@ export async function POST(req: NextRequest) {
       email: patient.email,
       phone: null,
     }, `prescription:${prescription.id}`)
+  } catch { /* best-effort — sendNotification logs internally */ }
+
+  // Notify the patient in-app and via push. Previously this flow only emailed
+  // an invite, so a patient who never opened the email had no inbox record of
+  // a new prescription at all.
+  try {
+    await sendNotification(
+      { userId: patient.id, email: patient.email },
+      {
+        title: cleanedMeds.length > 1
+          ? `New prescription — ${cleanedMeds.length} medications`
+          : (profile?.user?.name || u.name ? `New prescription from Dr. ${profile?.user?.name ?? u.name}` : 'New prescription from your doctor'),
+        body: `${profile?.user?.name || u.name ? `Dr. ${profile?.user?.name ?? u.name} ` : 'Your doctor '}prescribed ${
+          cleanedMeds.length > 1
+            ? `${cleanedMeds.length} medications`
+            : cleanedMeds[0]?.name || 'a medication'
+        } for you.${followUpAt ? ` Follow-up: ${followUpAt.toLocaleDateString('en-US', { dateStyle: 'medium' })}.` : ''}\n\nOpen Kynthai to view and start reminders:\n${process.env.NEXT_PUBLIC_APP_URL || 'https://kynthai.app'}/patient`,
+        type: 'prescription',
+        data: { prescriptionId: prescription.id, url: '/patient', medicationCount: String(cleanedMeds.length) },
+        dedupeKey: `prescription:${prescription.id}:issued:patient`,
+      },
+    )
   } catch { /* best-effort — sendNotification logs internally */ }
 
   await logAudit(u.id, 'doctor.prescribe', `patient=${patient.id} prescription=${prescription.id} meds=${cleanedMeds.length}`)

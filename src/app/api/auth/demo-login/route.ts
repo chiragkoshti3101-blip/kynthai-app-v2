@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { checkCsrf, isSecureRequest } from '@/lib/csrf';
-import { rateLimit, getIp, isValidEmail } from '@/lib/security';
+import { rateLimitProduction,  rateLimit, getIp, isValidEmail } from '@/lib/security';
 import { jsonError, jsonOk, readJson } from '@/lib/api-helpers';
 import { signSessionToken } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
@@ -16,6 +16,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   try {
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req, 10, 60000);
+    if (distributed) return distributed;
     if (limited) return limited;
 
     const csrfErr = await checkCsrf(req);
@@ -38,6 +41,14 @@ export async function POST(req: NextRequest) {
       }
       return jsonError('Validation failed', 422, 'VALIDATION_ERROR', { fields });
     }
+    // SECURITY (H2): the demo password is public knowledge, and the seeded
+    // demo identities carry real provider roles (doctor, lab, caretaker).
+    // On production this endpoint is disabled entirely; demos run on
+    // preview deployments only.
+    if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+      return jsonError('Demo login is not available on this deployment', 404, 'NOT_FOUND');
+    }
+
     const { email, password } = loginResult.data;
     if (!isValidEmail(email)) return jsonError('Valid email is required', 400);
 

@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({ create: vi.fn(), audit: vi.fn(), auth: vi.fn(), se
 vi.mock('@/lib/db', () => ({ db: { revokedSession: { create: m.create } } }));
 vi.mock('@/lib/auth', () => ({ logAudit: m.audit }));
 vi.mock('@/lib/logger', () => ({ logger: { phiSafeError: vi.fn() } }));
-vi.mock('@/lib/security', () => ({ rateLimit: m.limit }));
+vi.mock('@/lib/security', () => ({ rateLimit: m.limit , rateLimitProduction: async () => null}));
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth: { getSession: m.session, getUser: m.user, admin: { signOut: m.signOut } } }) }));
 vi.mock('@/lib/api-helpers', () => ({
   requireAuthWithCsrf: m.auth,

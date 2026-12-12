@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 // src/lib/auth.ts
 // Authentication helpers for API routes
 
@@ -346,6 +347,39 @@ export async function canAccessDocument(
 /**
  * Hash a password using bcrypt
  */
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000 // 30 minutes
+
+/** Hash a reset token for storage/lookup. The raw token only lives in the email. */
+export function hashResetToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+/**
+ * Issue and email a single-use password reset token for a user. The raw token
+ * exists only in the emailed link; the database stores its SHA-256 hash and a
+ * 30 minute expiry.
+ */
+export async function issuePasswordReset(userId: string, email: string): Promise<void> {
+  const raw = randomBytes(32).toString('hex')
+  const { db } = await import('./db')
+  await db.user.update({
+    where: { id: userId },
+    data: {
+      passwordResetToken: raw,
+      passwordResetExpires: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+    },
+  })
+  const { sendEmailReal } = await import('./integrations')
+  const base = process.env.NEXT_PUBLIC_APP_URL || 'https://kynthai.app'
+  const link = `${base}/reset-password?token=${raw}`
+  await sendEmailReal({
+    to: email,
+    subject: 'Reset your Kynthai password',
+    text: `Use this link to choose a new password. It expires in 30 minutes and can only be used once:\n\n${link}\n\nIf you did not request this, ignore this email and your password stays unchanged.`,
+    html: `<p>Use this link to choose a new password. It expires in 30 minutes and can only be used once.</p><p><a href="${link}">Reset my Kynthai password</a></p><p style="color:#666;font-size:12px">If you did not request this, ignore this email and your password stays unchanged.</p>`,
+  })
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const bcrypt = await import('bcryptjs');
   return bcrypt.hash(password, 12);

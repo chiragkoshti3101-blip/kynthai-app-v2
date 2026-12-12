@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 const m = vi.hoisted(() => ({ find: vi.fn(), create: vi.fn(), sign: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ logAudit: async () => {} }))
 vi.mock('@/lib/db', () => ({ db: { user: { findUnique: m.find, create: m.create } } }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (s: string) => s, isValidEmail: () => true, isValidE164: () => true, validatePasswordStrengthAsync: async () => ({ valid: true }), getIp: () => 'test' }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (s: string) => s, isValidEmail: () => true, isValidE164: () => true, validatePasswordStrengthAsync: async () => ({ valid: true }), getIp: () => 'test', rateLimitProduction: async () => null }))
 vi.mock('@/lib/csrf', () => ({ checkCsrf: async () => null, isSecureRequest: () => false }))
 vi.mock('@/lib/session-signing', () => ({ signSessionToken: m.sign }))
 vi.mock('@/lib/captcha', () => ({ isCaptchaConfigured: () => false }))

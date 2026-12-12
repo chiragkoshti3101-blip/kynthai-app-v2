@@ -4,13 +4,18 @@ import { rateLimit, sanitizeText } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { escapeHtml } from '@/lib/validations/sanitize'
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+
+function truncate(s: string, n: number): string {
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s
+}
 export const dynamic = 'force-dynamic'
 
 /** Alias for backwards-compat — prefer escapeHtml in new code */
 const esc = escapeHtml
 
 // POST /api/doctors/prescription-pdf
-// Returns a printable HTML prescription with Kynthai branding.
+// Returns a real branded PDF prescription (A4).
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req)
   if (limited) return limited
@@ -61,120 +66,73 @@ export async function POST(req: NextRequest) {
       })
     : '—'
 
-  const medRows = meds
-    .map(
-      (m, i) => `
-      <tr>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#6b7280;">${i + 1}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-weight:600;">${esc(m.name)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${esc(m.dosage)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${esc(m.frequency)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;color:#6b7280;">${esc(m.instructions || '—')}</td>
-      </tr>`,
-    )
-    .join('')
+  const pdfDoc = await PDFDocument.create()
+  const page = pdfDoc.addPage([595.28, 841.89]) // A4
+  const { width, height } = page.getSize()
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
+  const emerald = rgb(0.02, 0.5, 0.37)
+  const gray = rgb(0.42, 0.45, 0.48)
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prescription — Kynthai</title>
-  <style>
-    @media print {
-      body { margin: 0; }
-      .no-print { display: none !important; }
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827; background: #fff; padding: 40px; max-width: 800px; margin: 0 auto; }
-  </style>
-</head>
-<body>
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;">
-    <div>
-      <h1 style="font-size:24px;font-weight:700;color:#059669;">Kynthai</h1>
-      <p style="font-size:11px;color:#6b7280;margin-top:2px;">AI Health Management Platform</p>
-    </div>
-    <div style="text-align:right;">
-      <p style="font-size:12px;color:#6b7280;">Date</p>
-      <p style="font-size:14px;font-weight:600;">${dateStr}</p>
-    </div>
-  </div>
+  let y = height - 64
+  page.drawText('KYNTHAI', { x: 48, y, size: 18, font: bold, color: emerald })
+  page.drawText('Prescription', { x: 48, y: y - 22, size: 11, font, color: gray })
+  page.drawText(`Rx#${(prescription.id || '').slice(0, 8).toUpperCase()}`, { x: width - 170, y, size: 11, font: bold, color: emerald })
+  page.drawText(dateStr, { x: width - 170, y: y - 18, size: 9, font, color: gray })
 
-  <hr style="border:none;border-top:2px solid #059669;margin-bottom:24px;" />
+  y -= 56
+  page.drawText('PRESCRIBER', { x: 48, y, size: 8, font: bold, color: gray })
+  y -= 16
+  page.drawText(doctor?.user?.name || 'Licensed provider', { x: 48, y, size: 11, font: bold, color: rgb(0, 0, 0) })
+  y -= 14
+  page.drawText(doctor?.specialization || '', { x: 48, y, size: 9, font, color: gray })
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
-    <div>
-      <p style="font-size:11px;text-transform:uppercase;color:#6b7280;letter-spacing:0.05em;margin-bottom:4px;">Doctor</p>
-      <p style="font-size:15px;font-weight:600;">Dr. ${esc(doctor.user.name)}</p>
-      <p style="font-size:13px;color:#374151;">${esc(doctor.specialization)}</p>
-      <p style="font-size:12px;color:#6b7280;">License: ${esc(doctor.licenseNumber)}</p>
-    </div>
-    <div>
-      <p style="font-size:11px;text-transform:uppercase;color:#6b7280;letter-spacing:0.05em;margin-bottom:4px;">Patient</p>
-      <p style="font-size:15px;font-weight:600;">${esc(patient.name)}</p>
-      <p style="font-size:12px;color:#6b7280;">${esc(patient.email)}</p>
-    </div>
-  </div>
+  y -= 26
+  page.drawText('PATIENT', { x: 48, y, size: 8, font: bold, color: gray })
+  y -= 16
+  page.drawText(patient?.name || 'Patient', { x: 48, y, size: 11, font: bold, color: rgb(0, 0, 0) })
+  if (patient?.email) { y -= 14; page.drawText(patient.email, { x: 48, y, size: 9, font, color: gray }) }
 
-  ${prescription.notes ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:24px;">
-    <p style="font-size:11px;text-transform:uppercase;color:#059669;font-weight:600;margin-bottom:4px;">Notes</p>
-    <p style="font-size:13px;color:#374151;">${esc(prescription.notes)}</p>
-  </div>` : ''}
+  y -= 30
+  page.drawText('MEDICATIONS', { x: 48, y, size: 8, font: bold, color: gray })
+  y -= 10
+  const cols = [48, 300, 390, 480]
+  const headers = ['Medication', 'Dosage', 'Frequency', 'Instructions']
+  page.drawRectangle({ x: 44, y: y - 6, width: width - 88, height: 18, color: rgb(0.95, 0.97, 0.96) })
+  headers.forEach((h, i) => page.drawText(h, { x: cols[i], y, size: 8, font: bold, color: emerald }))
+  y -= 20
+  meds.forEach((m, i) => {
+    if (y < 90) return
+    page.drawText(String(i + 1), { x: 48, y, size: 8, font, color: gray })
+    page.drawText(truncate(String(m.name ?? ''), 34), { x: 66, y, size: 9, font: bold })
+    page.drawText(truncate(String(m.dosage ?? ''), 14), { x: 300, y, size: 9, font })
+    page.drawText(truncate(String(m.frequency ?? ''), 14), { x: 390, y, size: 9, font })
+    page.drawText(truncate(String(m.instructions ?? '—'), 16), { x: 480, y, size: 8, font, color: gray })
+    y -= 18
+  })
 
-  <h2 style="font-size:16px;font-weight:700;margin-bottom:12px;">Medications</h2>
-  <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-    <thead>
-      <tr style="background:#f9fafb;">
-        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb;">#</th>
-        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb;">Name</th>
-        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb;">Dosage</th>
-        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb;">Frequency</th>
-        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb;">Instructions</th>
-      </tr>
-    </thead>
-    <tbody>${medRows}</tbody>
-  </table>
+  y -= 16
+  if (prescription.notes) {
+    page.drawText('NOTES', { x: 48, y, size: 8, font: bold, color: gray })
+    y -= 14
+    prescription.notes.split('\n').slice(0, 6).forEach((line) => {
+      if (y < 60) return
+      page.drawText(truncate(line, 95), { x: 48, y, size: 9, font })
+      y -= 13
+    })
+  }
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:40px;">
-    <div>
-      <p style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px;">Follow-up Date</p>
-      <p style="font-size:14px;font-weight:600;">${followUpStr}</p>
-    </div>
-    ${prescription.followUpNotes ? `<div>
-      <p style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px;">Follow-up Notes</p>
-      <p style="font-size:13px;">${esc(prescription.followUpNotes)}</p>
-    </div>` : ''}
-  </div>
+  page.drawText('Generated by Kynthai · This document is a printable copy of an electronic prescription.',
+    { x: 48, y: 36, size: 7, font, color: gray })
 
-  <div style="margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px;">
-    <div>
-      <div style="border-top:1px solid #d1d5db;width:200px;padding-top:8px;">
-        <p style="font-size:12px;color:#6b7280;">Patient Signature</p>
-      </div>
-    </div>
-    <div style="text-align:right;">
-      <div style="border-top:1px solid #d1d5db;width:200px;padding-top:8px;margin-left:auto;">
-        <p style="font-size:12px;color:#6b7280;">Dr. ${esc(doctor.user.name)}</p>
-        <p style="font-size:11px;color:#9ca3af;">${esc(doctor.specialization)} · ${doctor.licenseNumber}</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="no-print" style="margin-top:32px;text-align:center;">
-    <button onclick="window.print()" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer;">
-      Print / Save as PDF
-    </button>
-  </div>
-
-  <p style="margin-top:24px;text-align:center;font-size:10px;color:#9ca3af;">
-    Generated by Kynthai · ${dateStr} · Rx#${prescription.id.slice(0, 8).toUpperCase()}
-  </p>
-</body>
-</html>`
-
-  return new Response(html, {
+  const pdfBytes = await pdfDoc.save()
+  const rxId = (prescription.id || 'rx').slice(0, 8)
+  return new Response(Buffer.from(pdfBytes), {
     status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="kynthai-prescription-${rxId}.pdf"`,
+      'Cache-Control': 'no-store',
+    },
   })
 }

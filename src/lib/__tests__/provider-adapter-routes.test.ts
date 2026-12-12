@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 const m = vi.hoisted(() => ({ doctors: vi.fn(), labs: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { doctorProfile: { findMany: m.doctors }, labProfile: { findMany: m.labs } } }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 vi.mock('@/lib/csrf', () => ({ checkCsrf: vi.fn() }))
 vi.mock('@/lib/api-helpers', () => ({ jsonOk: (v: unknown) => Response.json(v), jsonError: (error: string, status: number) => Response.json({ error }, { status }), parseJsonCol: (v: string) => JSON.parse(v) }))
 import { GET as doctors } from '@/app/api/doctors/route'

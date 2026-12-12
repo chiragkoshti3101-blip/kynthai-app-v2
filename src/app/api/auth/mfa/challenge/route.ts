@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { createMfaChallenge } from '@/lib/mfa'
-import { jsonError, jsonOk, applyStandardHeaders, readJson } from '@/lib/api-helpers'
+import { jsonError, jsonOk, readJson, requireAuth } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
 import { checkCsrf } from '@/lib/csrf'
 
@@ -8,9 +8,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * POST /api/auth/mfa/challenge
- * Create an MFA challenge for a given factor.
- * Body: { factorId: string }
- * Returns challengeId that must be passed to /api/auth/mfa/verify.
+ * Creates a TOTP challenge for the authenticated user (audit + rate-limit
+ * anchor for the step-up flow).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -20,17 +19,13 @@ export async function POST(req: NextRequest) {
     const csrfErr = await checkCsrf(req)
     if (csrfErr) return csrfErr
 
-    const raw = await readJson<{ factorId: string }>(req)
-    if (!raw?.factorId) {
-      return jsonError('factorId is required', 400)
-    }
+    const { response, user } = await requireAuth(req)
+    if (response || !user) return response ?? jsonError('Authentication required', 401)
 
-    const result = await createMfaChallenge(req, raw.factorId)
+    const raw = await readJson<{ factorId?: string }>(req)
+    const result = await createMfaChallenge(req, user.id)
     return jsonOk(result)
   } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') {
-      return jsonError('Authentication required', 401)
-    }
     return jsonError(error?.message || 'MFA challenge failed', 400)
   }
 }

@@ -274,7 +274,6 @@ function inferResourceId(pathname: string): string | undefined {
 function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('X-Frame-Options', 'DENY');
-  res.headers.set('X-XSS-Protection', '1; mode=block');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-Request-Id', requestId);
   res.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
@@ -340,7 +339,10 @@ function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
         // static.cloudflareinsights.com: Cloudflare Web Analytics beacon (injected as <script data-cf-beacon> by the CDN).
         "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://cdn.mxpnl.com",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://www.google-analytics.com https://fcm.googleapis.com https://*.stripe.com",
+        // Trust badges (SmolLaunch, AppGeoList) are third-party SVGs on the
+        // landing page. Without these hosts the CSP blocks them and the page
+        // logs a console error, which the E2E "clean console" gate catches.
+        "img-src 'self' data: blob: https://smollaunch.com https://www.appgeolist.com https://*.googleapis.com https://*.gstatic.com https://www.google-analytics.com https://fcm.googleapis.com https://*.stripe.com",
         "font-src 'self' data:",
         "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://*.upstash.com https://www.google-analytics.com https://analytics.google.com https://api.mixpanel.com https://fcm.googleapis.com https://*.googleapis.com https://updates.push.services.mozilla.com https://*.push.services.mozilla.com wss://livekit.kynthai.app wss://livekit.io",
         "frame-src 'self' https://js.stripe.com https://checkout.stripe.com https://*.stripe.com https://challenges.cloudflare.com",
@@ -350,6 +352,10 @@ function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
         "object-src 'none'",
         // ponytail: only upgrade when actually served over TLS, else this blocks local HTTP
         ...(isHttps ? ['upgrade-insecure-requests'] : []),
+        // M8 (partial): production violations were previously invisible.
+        // Report them so the remaining 'unsafe-inline' surface can be measured
+        // before the nonce migration.
+        "report-uri /api/csp-report",
       ].join('; ')
     : [
         "default-src 'self'",
@@ -370,6 +376,10 @@ function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
 
   res.headers.set('Content-Security-Policy', csp);
   res.headers.set('X-Frame-Options', 'DENY');
+  // Isolate the browsing context from cross-origin windows (spectre-class
+  // hardening). same-origin-allow-popups keeps our own OAuth popups working.
+  res.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
 
   // ponytail: HSTS only over real TLS. Never over plain HTTP — it bricks the
   // origin in browsers (Safari caches the upgrade and can't fall back).

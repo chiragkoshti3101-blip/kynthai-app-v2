@@ -4,6 +4,11 @@ export const dynamic = 'force-dynamic';
 
 const manifest = {
   id: '/?pwa=kynthai',
+  // Chrome's push service (FCM) looks for this when registering a web push
+  // subscription. Without it, `pushManager.subscribe()` can fail with
+  // "missing applicationServerKey, and gcm_sender_id not found in manifest".
+  // 1039538007 is Firebase's shared web-push sender ID.
+  gcm_sender_id: '1039538007',
   name: 'Kynthai - Your Health Companion',
   short_name: 'Kynthai',
   description:
@@ -47,7 +52,7 @@ const manifest = {
     { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
     { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
-  version: '3d24d76-mx5v45jx',
+  version: '336973b-mxjoje1n',
 };
 
 export async function GET() {

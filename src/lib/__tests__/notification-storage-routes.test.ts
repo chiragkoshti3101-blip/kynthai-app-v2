@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 const m = vi.hoisted(() => ({ upsert: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn(), count: vi.fn(), gate: vi.fn(), auth: vi.fn(), audit: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { pushSubscription: { upsert: m.upsert, deleteMany: m.deleteMany }, user: { findUnique: async () => ({ id: 'session-user' }), updateMany: m.updateMany, count: m.count } } }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 vi.mock('@/lib/auth', () => ({ logAudit: m.audit }))
 vi.mock('@/lib/operator-token', () => ({ requireOperatorToken: m.gate }))
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: m.auth, requireAuthWithCsrf: m.auth, jsonOk: (b: unknown) => Response.json(b), jsonError: (error: string, status: number) => Response.json({ error }, { status }) }))

@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { rateLimitProduction } from '@/lib/security';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { rateLimit } from '@/lib/rate-limit';
@@ -20,6 +21,9 @@ const feedbackSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const limited = rateLimit(req, 5, 60_000, { globalKey: true } as const);
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req, 5, 60_000);
+    if (distributed) return distributed;
     if (limited) return limited;
 
     const rawBody = await readJson(req);

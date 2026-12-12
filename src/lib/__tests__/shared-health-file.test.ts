@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ auth: vi.fn(), booking: vi.fn(), doctor: vi.fn(), load: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { labBooking: { findFirst: m.booking }, doctorProfile: { findUnique: m.doctor } } }))
 vi.mock('@/lib/auth', () => ({ logAudit: vi.fn() }))
-vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
+vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: async () => null}))
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: m.auth, jsonError: (error: string, status: number) => Response.json({ error }, { status }), applyStandardHeaders: (r: Response) => r }))
 vi.mock('@/lib/health-files', () => ({ parseFileToken: () => ({ userPrefix: 'lab', fileId: 'file' }), userPrefixFor: (id: string) => id, loadEncryptedHealthFile: m.load, decryptHealthFile: () => Buffer.from('report'), contentTypeForExt: () => 'application/pdf', HealthFileStorageError: class extends Error {} }))
 import { GET } from '@/app/api/upload/[token]/route'

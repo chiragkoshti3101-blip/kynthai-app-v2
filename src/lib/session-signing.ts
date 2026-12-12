@@ -25,7 +25,9 @@ function getSigningSecret(): string | null {
   if (env.NODE_ENV !== 'production' && env.SUPABASE_SERVICE_ROLE_KEY) {
     return env.SUPABASE_SERVICE_ROLE_KEY;
   }
-  if (env.NODE_ENV !== 'production') return 'kynthai-dev-fallback-secret';
+  // SECURITY (L19): a static fallback secret lets anyone forge a session.
+  // Never sign without an explicit secret.
+  return null;
   // Production: never reuse the Supabase service role as an HMAC session-signing key.
   return null;
 }
@@ -222,6 +224,11 @@ export async function verifySupabaseJwt(
     // 3. Payload checks: shape, expiry, identity.
     const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payloadB64)));
     if (typeof payload !== 'object' || payload === null) return null;
+    // M9: reject tokens minted for a different audience/issuer even when they
+    // carry a valid signature — prevents cross-audience token replay.
+    const projectUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
+    if (payload.aud !== undefined && payload.aud !== 'authenticated') return null;
+    if (projectUrl && payload.iss !== undefined && payload.iss !== `${projectUrl}/auth/v1`) return null;
     // Reject expired tokens (exp is seconds since epoch)
     if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) return null;
     const id =

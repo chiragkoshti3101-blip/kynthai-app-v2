@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { rateLimit } from '@/lib/security';
+import { rateLimitProduction,  rateLimit } from '@/lib/security';
 import { jsonError, jsonOk } from '@/lib/api-helpers';
 import { sanitizeText, isValidEmail } from '@/lib/security';
 import { logAudit } from '@/lib/auth';
@@ -16,6 +16,9 @@ export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
     const limited = await rateLimit(req, 3, 15 * 60_000);
+    if (limited) return limited;
+    const distributed = await rateLimitProduction(req, 3, 15 * 60_000);
+    if (distributed) return distributed;
     if (limited) return limited;
 
     const body = await req.json().catch(() => null);
