@@ -4,16 +4,17 @@
  * Complement Zod validation by stripping control characters, HTML tags,
  * and prompt-injection triggers from free-text before they reach the DB,
  * AI prompts, or downstream consumers.
+ *
+ * sanitizeText is deliberately NOT reimplemented here. It used to do a single
+ * `.replace(/<[^>]*>/g, '')` pass, which is bypassable by nesting the removed
+ * token inside itself (`<<div>div>` collapses to `<div>` and is still a tag).
+ * The hardened, tested version lives in lib/security.ts and is re-exported so
+ * there is exactly one sanitizer to audit.
  */
 
-export function sanitizeText(input: unknown, maxLen = 1000): string {
-  if (typeof input !== 'string') return ''
-  return input
-    .replace(/[\x00-\x1F\x7F]/g, '')
-    .replace(/<[^>]*>/g, '')
-    .trim()
-    .slice(0, maxLen)
-}
+import { sanitizeText } from '@/lib/security'
+
+export { sanitizeText }
 
 export function escapeHtml(input: unknown): string {
   const s = typeof input === 'string' ? input : String(input ?? '')

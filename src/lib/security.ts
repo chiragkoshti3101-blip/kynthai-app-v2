@@ -52,27 +52,49 @@ export function isValidE164(phone: string): boolean {
  * Defense in depth — multiple layers strip dangerous content before
  * truncation. Not a substitute for output encoding; always encode
  * user-controlled data when rendering in HTML contexts.
+ *
+ * Every removal step is applied repeatedly until the string stops changing.
+ * A single pass is bypassable by nesting the removed token inside itself:
+ * `<<div>div>` collapses to `<div>` after one `.replace()` and is still a tag,
+ * and `java` + `javascript:` + `script:`  reassembles into `javascript:` once
+ * the middle match is deleted. Iterating to a fixed point closes both.
+ * Deleting outright (rather than substituting a placeholder token) also keeps
+ * legitimate prose intact — `<b>hello</b>` must sanitize to `hello`.
  */
 export function sanitizeText(input: unknown, maxLen = 1000): string {
   if (typeof input !== 'string') return ''
 
   let text = input
 
+  // Bound the work so a hostile input cannot force an unbounded loop. Each
+  // pass either removes at least one match or stops, so the string is
+  // monotonically non-increasing and this cap is never reached in practice.
+  const MAX_PASSES = 8
+
+  const stripToStable = (re: RegExp) => {
+    for (let pass = 0; pass < MAX_PASSES; pass++) {
+      const next = text.replace(re, '')
+      if (next === text) return
+      text = next
+    }
+  }
+
   // 1. Strip control characters (keep \n \r \t)
   text = text.replace(CONTROL_CHARS_RE, '')
 
   // 2. Remove complete <script> blocks (tag + contents)
-  text = text.replace(SCRIPT_BLOCK_RE, '')
+  stripToStable(SCRIPT_BLOCK_RE)
 
   // 3. Remove HTML comments, which can otherwise hide markup
-  text = text.replace(HTML_COMMENT_RE, '')
+  stripToStable(HTML_COMMENT_RE)
 
   // 4. Remove the javascript: scheme so the value is no longer a navigable
-  //    script URL (the previous replacement was an identical string).
-  text = text.replace(JAVASCRIPT_URL_RE, '')
+  //    script URL. Iterated because a single pass leaves `javascript:` behind
+  //    when the input nests it around the removed match.
+  stripToStable(JAVASCRIPT_URL_RE)
 
   // 5. Strip remaining HTML tags
-  text = text.replace(HTML_TAG_RE, '')
+  stripToStable(HTML_TAG_RE)
 
   // 6. Trim and truncate
   return text.trim().slice(0, maxLen)

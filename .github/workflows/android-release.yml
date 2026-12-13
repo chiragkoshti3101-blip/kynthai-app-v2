@@ -1,5 +1,11 @@
 name: Android Release
 
+# Builds and attaches a release. Needs contents:write to create the
+# release and actions:write for its artifacts.
+permissions:
+  contents: write
+  actions: write
+
 on:
   push:
     branches: [main]

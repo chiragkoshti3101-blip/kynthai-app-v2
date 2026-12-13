@@ -94,12 +94,21 @@ export function denyNonEssentialCookies(): void {
     'li_sugr', 'liap',
   ]
   for (const name of nonEssentialNames) {
-    const prefix = name.replace('*', '')
+    // Encode the wildcard-derived prefix before it is used for comparison and
+    // written back into a cookie header, and refuse an empty prefix — an empty
+    // prefix would make startsWith('') true for every cookie on the page.
+    const rawPrefix = name.replace('*', '')
+    if (!rawPrefix) continue
+    const prefix = encodeURIComponent(rawPrefix)
     document.cookie.split(';').forEach((c) => {
-      const cookieName = c.split('=')[0]?.trim() ?? ''
-      if (cookieName === prefix || (name.endsWith('*') && cookieName.startsWith(prefix))) {
-        document.cookie = cookieName + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'
-        document.cookie = cookieName + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=' + window.location.hostname
+      const rawName = c.split('=')[0]?.trim() ?? ''
+      if (!rawName) return
+      const cookieName = encodeURIComponent(rawName)
+      const matches = cookieName === prefix || (name.endsWith('*') && cookieName.startsWith(prefix))
+      if (matches) {
+        const expired = cookieName + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'
+        document.cookie = expired
+        document.cookie = expired + ';domain=' + window.location.hostname
       }
     })
   }

@@ -38,6 +38,12 @@
 # =============================================================================
 name: DB Schema Sync (additive only)
 
+# Talks to the database with a token held as a secret and reads
+# the repo via checkout. Nothing is written back, so contents is
+# read-only and everything else is explicitly denied.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

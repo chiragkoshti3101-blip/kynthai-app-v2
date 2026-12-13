@@ -28,6 +28,11 @@
 # grained PAT with Actions:write — used ONLY to re-dispatch this workflow).
 name: Reminder push (closed-app)
 
+# Scheduled web-push only. No repository, packages or pages
+# are touched, so deny everything explicitly rather than inheriting
+# the repository default.
+permissions: {}
+
 on:
   schedule:
     - cron: '23 */4 * * *'   # restart anchor: 6/day, single sweep each

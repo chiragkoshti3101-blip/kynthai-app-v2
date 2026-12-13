@@ -312,12 +312,29 @@ export function PatientIdentityConfirmation({
     }
   };
 
+  // Preview URLs are handed straight to <img src>. Only blob: and raster data:
+  // URLs are allowed, so a value that is not one of those is dropped rather than
+  // reaching the DOM. URL.createObjectURL can only ever produce blob:, but this
+  // keeps the invariant explicit and survives future refactors.
+  const SAFE_PREVIEW_SRC = /^(blob:|data:image\/(png|jpe?g|gif|webp);base64,)/i;
+  const isSafePreviewSrc = (src: string | null | undefined): src is string =>
+    typeof src === 'string' && SAFE_PREVIEW_SRC.test(src);
+
+  // createObjectURL is never revoked otherwise, so replacing a preview leaks.
+  const setObjectUrlPreview = (
+    setter: React.Dispatch<React.SetStateAction<string | null>>,
+    previous: string | null,
+    file: File,
+  ) => {
+    if (previous && previous.startsWith('blob:')) URL.revokeObjectURL(previous);
+    setter(URL.createObjectURL(file));
+  };
+
   const handleIdFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setIdFile(file);
-      const url = URL.createObjectURL(file);
-      setIdPreview(url);
+      setObjectUrlPreview(setIdPreview, idPreview, file);
     }
   };
 
@@ -325,10 +342,27 @@ export function PatientIdentityConfirmation({
     const file = e.target.files?.[0];
     if (file) {
       setSelfieFile(file);
-      const url = URL.createObjectURL(file);
-      setSelfiePreview(url);
+      setObjectUrlPreview(setSelfiePreview, selfiePreview, file);
     }
   };
+
+  // Release both previews when the component unmounts. The refs mirror the
+  // current preview URLs (synced in an effect, not during render) so the
+  // unmount cleanup can revoke them without listing them as dependencies.
+  const idPreviewRef = React.useRef<string | null>(idPreview);
+  const selfiePreviewRef = React.useRef<string | null>(selfiePreview);
+
+  React.useEffect(() => {
+    idPreviewRef.current = idPreview;
+    selfiePreviewRef.current = selfiePreview;
+  }, [idPreview, selfiePreview]);
+
+  React.useEffect(() => {
+    return () => {
+      if (idPreviewRef.current?.startsWith('blob:')) URL.revokeObjectURL(idPreviewRef.current);
+      if (selfiePreviewRef.current?.startsWith('blob:')) URL.revokeObjectURL(selfiePreviewRef.current);
+    };
+  }, []);
 
   const steps = [
     { id: 'start', label: 'Start', done: currentLevel !== 'unverified' },
@@ -635,7 +669,7 @@ export function PatientIdentityConfirmation({
                           : 'border-border hover:border-emerald-500/40 hover:bg-emerald-500/5'
                       )}
                     >
-                      {idPreview ? (
+                      {isSafePreviewSrc(idPreview) ? (
                         <img src={idPreview} alt="ID preview" className="max-h-28 rounded-lg object-contain" />
                       ) : (
                         <>
@@ -667,7 +701,7 @@ export function PatientIdentityConfirmation({
                           : 'border-border hover:border-emerald-500/40 hover:bg-emerald-500/5'
                       )}
                     >
-                      {selfiePreview ? (
+                      {isSafePreviewSrc(selfiePreview) ? (
                         <img src={selfiePreview} alt="Selfie preview" className="max-h-28 rounded-full object-cover aspect-square" />
                       ) : (
                         <>

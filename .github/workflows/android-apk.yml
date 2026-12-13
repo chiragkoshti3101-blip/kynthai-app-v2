@@ -1,5 +1,11 @@
 name: Android APK (debug)
 
+# Debug APK build and artifact upload only. Needs actions:write to
+# publish the artifact; nothing else is touched.
+permissions:
+  contents: read
+  actions: write
+
 on:
   workflow_dispatch:
 
