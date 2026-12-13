@@ -29,9 +29,24 @@ try {
   process.exit(2);
 }
 
-if (audit.error || !audit.advisories || !audit.metadata) {
-  console.error('[deps] incomplete ppnpm audit response');
+if (audit?.error || !audit?.advisories || typeof audit.advisories !== 'object' ||
+    Array.isArray(audit.advisories) || !audit.metadata || typeof audit.metadata !== 'object' ||
+    Array.isArray(audit.metadata)) {
+  console.error('[deps] incomplete pnpm audit response');
   process.exit(2);
+}
+const summary = audit.metadata.vulnerabilities;
+const advisories = Object.values(audit.advisories);
+if (advisories.some(a => typeof a?.severity !== 'string' || !a.module_name) ||
+    ['critical', 'high'].some(level => Number(summary?.[level]) > 0 &&
+      !advisories.some(a => a.severity.toLowerCase() === level))) {
+  console.error('[deps] inconsistent pnpm audit results');
+  process.exit(2);
+}
+for (const advisory of advisories) {
+  if (['low', 'moderate'].includes(advisory.severity)) {
+    console.log(`[deps] ${advisory.severity}: ${advisory.module_name} ${advisory.url || ''}`);
+  }
 }
 const vulnerabilities = Object.fromEntries(Object.entries(audit.advisories).map(([id, advisory]) => [
   `${advisory.module_name} (${id})`, {
@@ -97,4 +112,4 @@ if (blockers.length) {
   process.exit(1);
 }
 
-console.log(`[deps] OK — no un-allowlisted high/critical advisories (checked ${Object.keys(vulnerabilities).length} packages)`);
+console.log(`[deps] OK — no un-allowlisted high/critical advisories (reviewed ${advisories.length} advisory records)`);

@@ -16,6 +16,76 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  supabase-integration:
+    name: Supabase integration (isolated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ENCRYPTION_TRANSITIONAL: 'false'
+      DATABASE_URL: postgresql://127.0.0.1:54322/postgres
+      DIRECT_URL: postgresql://127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.84.2
+      - name: Prepare disposable schema and application RPCs
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec prisma generate
+          node scripts/generate-database-models.mjs
+          root="$RUNNER_TEMP/kynthai-ci"
+          mkdir -p "$root"
+          (cd "$root" && supabase init)
+          mkdir -p "$root/supabase/migrations"
+          pnpm exec prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > "$root/supabase/migrations/20261115000000_fixture.sql"
+      - name: Start local PostgREST and private storage
+        run: |
+          cd "$RUNNER_TEMP/kynthai-ci"
+          supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+      - name: Verify encrypted persistence, atomic writes and HTTP isolation
+        run: |
+          set -euo pipefail
+          config=$(cd "$RUNNER_TEMP/kynthai-ci" && supabase status -o json)
+          NEXT_PUBLIC_SUPABASE_URL=$(jq -er '.API_URL' <<< "$config")
+          [[ "$NEXT_PUBLIC_SUPABASE_URL" == 'http://127.0.0.1:54321' ]] || exit 1
+          SUPABASE_SERVICE_ROLE_KEY=$(jq -er '.SERVICE_ROLE_KEY' <<< "$config")
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=$(jq -er '.ANON_KEY' <<< "$config")
+          local_db=$(jq -er '.DB_URL' <<< "$config")
+          [[ "$local_db" == postgresql://*@127.0.0.1:54322/postgres ]] || exit 1
+          unset config
+          # Apply the multi-statement PL/pgSQL files with psql, not a prepared statement.
+          for migration in supabase/migrations/20261116*.sql; do
+            psql -X -v ON_ERROR_STOP=1 "$local_db" -f "$migration" >/dev/null
+          done
+          psql -X -v ON_ERROR_STOP=1 "$local_db" -c "NOTIFY pgrst, 'reload schema';"
+          unset local_db
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
+          echo "::add-mask::$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          export NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_ANON_KEY
+          RUN_LIVE_PERSISTENCE=1 pnpm exec vitest run scripts/persistence-live.test.ts
+          RUN_LIVE_NONPAYMENT_HTTP=1 pnpm exec vitest run scripts/nonpayment-http-live.test.ts
+      - name: Stop temporary services
+        if: always()
+        run: |
+          if [[ -d "$RUNNER_TEMP/kynthai-ci/supabase" ]]; then
+            cd "$RUNNER_TEMP/kynthai-ci"
+            supabase stop --no-backup
+          fi
+
   security-audit:
     name: Security Audit & Supply Chain
     runs-on: ubuntu-latest
@@ -54,12 +124,12 @@ jobs:
           run_install: false
 
       - name: Audit committed pnpm dependency graph (fail on high+)
-        # Blocking gate: high/critical CVEs fail CI, EXCEPT the known
-        # next-bundled sharp/postcss advisories whose only npm fix is
-        # next@16.3.1 (breaks the Vercel prod build). See scripts/check-deps.mjs.
+        run: node scripts/deps-audit-check.mjs
+
+      - name: Restore synthetic PostgreSQL backup and verify encryption
         run: |
-          echo "🔍 Running dependency audit — blocking on un-allowlisted HIGH/CRITICAL..."
-          node scripts/deps-audit-check.mjs
+          export PATH="$(pg_config --bindir):$PATH"
+          bash scripts/backup-restore-test.sh
 
       - name: Generate SBOM (CycloneDX)
         run: |

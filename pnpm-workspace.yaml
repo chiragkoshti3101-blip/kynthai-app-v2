@@ -3,3 +3,10 @@ overrides:
   fast-uri: 3.1.9
   deepmerge-ts: 8.0.2
   js-yaml: 4.3.2
+  tar: 8.1.7
+  glob: 15.0.3
+  minimatch: 11.0.12
+  cross-spawn: 7.1.2
+  effect: 3.22.1
+  node-forge: 1.4.4
+  terser: 5.51.4

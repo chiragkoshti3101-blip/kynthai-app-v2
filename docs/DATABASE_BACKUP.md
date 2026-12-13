@@ -1,177 +1,36 @@
-# Database Backup & Disaster Recovery
+# Database export and recovery
 
-## Overview
+The repository provides an on-demand export and a synthetic recovery drill. Neither one schedules a production backup. The last successful encrypted production export and recovery drill must be recorded separately by operations. Do not infer coverage from a passing build or from settings in an example environment file.
 
-This guide covers backup strategies, recovery procedures, and disaster recovery planning for Kynthai's PostgreSQL database.
+## Coverage and limits
 
-## Backup Strategy
+- The script streams PostgreSQL SQL into gzip, with optional local OpenPGP encryption. It omits owner and grant statements. It does not capture cluster roles, infrastructure settings or project secrets.
+- Supabase Storage objects need their own protected copies. Database metadata alone cannot recover document contents. Check [Supabase backup coverage](https://supabase.com/docs/guides/platform/backups).
+- Retain application encryption key versions and the backup decryption key separately in approved secret storage. A successful SQL restore cannot recover encrypted values without the keys.
+- The local retention default is 30 days. Remote retention, access control, encryption and recovery objectives require separate configuration and verification.
 
-### Automated Backups
+## Run a controlled export
 
-**Frequency:** Daily at 2 AM UTC
-**Retention:** 30 days
-**Location:** AWS S3 (encrypted at rest)
+Use a dedicated trusted runner with Node.js, Bash, gzip and a compatible PostgreSQL client. Supply settings through the runner's secret manager. The script does not source a local environment file.
 
-### Backup Configuration
+1. Set `BACKUP_DATABASE_URL` to a direct PostgreSQL connection with transport verification. The fallbacks are `DIRECT_URL` and then `DATABASE_URL`. Use a role with read access to all required tables. Confirm the selected project before running.
+2. Set `BACKUP_DIR` to a private directory on a protected volume outside the repository. Set `GPG_KEY` to the verified recipient fingerprint for real data. A local export without this key is compressed only. Reserve it for disposable fixtures.
+3. For an approved remote archive, set `BACKUP_S3_BUCKET` and configure the AWS CLI with limited access. The legacy variable `S3_BUCKET` is also recognized. The general-purpose `AWS_S3_BUCKET` is ignored. Remote exports require encryption.
+4. Run `bash scripts/backup.sh`. Check its exit code and confirm the expected artifact in the destination. A failed upload retains the encrypted local file. Only completed exports trigger local retention cleanup. Set `BACKUP_RETENTION_DAYS` to adjust the local period.
+5. Use a monitored external scheduler for production. Alert on job failure or a missing recovery point. Keep real exports, passwords and decrypted output out of CI artifacts, issue trackers and logs.
 
-```bash
-# Enable backups in Vercel/Supabase
-BACKUP_ENABLED=true
-BACKUP_SCHEDULE="0 2 * * *"  # 2 AM UTC daily
-BACKUP_RETENTION_DAYS=30
-BACKUP_S3_BUCKET=kynthai-backups
-```
+## Verify recovery
 
-### Manual Backup
+For synthetic tests, run `bash scripts/backup-restore-test.sh` as a non-root user with PostgreSQL server and client tools, Node.js and GnuPG on the path. The test starts a private temporary cluster with TCP disabled, restores sample rows and checks failed exports, encryption and upload selection. The cloud destination is a local test double.
 
-```bash
-# Create manual backup
-pg_dump $DATABASE_URL > kynthai-backup-$(date +%Y%m%d-%H%M%S).sql
-
-# Upload to S3
-aws s3 cp kynthai-backup-*.sql s3://kynthai-backups/manual/
-```
-
-## Recovery Procedures
-
-### Point-in-Time Recovery (PITR)
+For a production restore exercise, select an approved restricted environment and a fresh empty target. Verify the archive source, integrity, target and trusted GPG identity before processing SQL. Provision matching extensions, roles and required platform services. Use an isolated target with external message delivery disabled. For an encrypted plain SQL archive, supply the recovery connection through a libpq service profile pointing only to that target.
 
 ```bash
-# Restore to specific timestamp
-pg_restore --data-only -d kynthai_recovery backup.dump
-
-# Verify data integrity
-psql -d kynthai_recovery -c "SELECT COUNT(*) FROM users;"
+set -euo pipefail
+: "${RECOVERY_SERVICE:?Set an isolated recovery service}"
+: "${ARCHIVE:?Select the verified .sql.gz.gpg archive}"
+gpg --batch --decrypt "$ARCHIVE" | gzip -dc | \
+  PGSERVICE="$RECOVERY_SERVICE" psql -X --no-password --single-transaction --set ON_ERROR_STOP=1
 ```
 
-### Full Database Recovery
-
-1. **Create temporary database:**
-   ```bash
-   createdb kynthai_restore
-   ```
-
-2. **Restore from backup:**
-   ```bash
-   pg_restore -d kynthai_restore kynthai-backup.dump
-   ```
-
-3. **Verify integrity:**
-   ```bash
-   psql -d kynthai_restore -c "SELECT version();"
-   ```
-
-4. **Switch to restored database:**
-   ```bash
-   # Update DATABASE_URL to point to kynthai_restore
-   # Run migrations
-   npm run db:migrate:deploy
-   ```
-
-## Disaster Recovery Plan
-
-### RTO (Recovery Time Objective): 1 hour
-### RPO (Recovery Point Objective): 24 hours
-
-### Incident Response
-
-1. **Immediate Actions (0-15 min)**
-   - Assess scope of data loss
-   - Notify stakeholders
-   - Gather backup information
-
-2. **Recovery Phase (15-45 min)**
-   - Restore from backup to isolated environment
-   - Run data integrity checks
-   - Verify critical tables
-
-3. **Validation Phase (45-60 min)**
-   - Compare checksums
-   - Test user authentication
-   - Verify payment records
-
-4. **Cutover (60+ min)**
-   - Switch production to restored database
-   - Monitor for errors
-   - Update DNS/connection strings
-
-## Testing Backups
-
-**Monthly Backup Restore Test:**
-
-```bash
-#!/bin/bash
-# test-backup-restore.sh
-
-echo "Testing backup restoration..."
-BACKUP_FILE="s3://kynthai-backups/latest.dump"
-TEST_DB="kynthai_restore_test"
-
-# Download backup
-aws s3 cp $BACKUP_FILE ./backup.dump
-
-# Restore to test database
-createdb $TEST_DB
-pg_restore -d $TEST_DB backup.dump
-
-# Run integrity checks
-psql -d $TEST_DB -c "
-  SELECT 
-    'users' as table_name, COUNT(*) as count FROM users
-  UNION ALL
-  SELECT 'appointments', COUNT(*) FROM appointments
-  UNION ALL
-  SELECT 'payments', COUNT(*) FROM payments;
-"
-
-# Cleanup
-dropdb $TEST_DB
-rm backup.dump
-
-echo "Backup restore test completed successfully!"
-```
-
-## Monitoring
-
-### Backup Verification
-
-- Check backup size trends
-- Monitor backup duration
-- Alert if backup fails
-- Verify S3 upload success
-
-### Key Metrics
-
-```sql
--- Check database size
-SELECT pg_size_pretty(pg_database_size('kynthai'));
-
--- Check table sizes
-SELECT 
-  schemaname,
-  tablename,
-  pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size
-FROM pg_tables
-ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
-
--- Check replication lag
-SELECT 
-  slot_name,
-  slot_type,
-  restart_lsn,
-  EXTRACT(EPOCH FROM (now() - backend_xmin_horizon * '1 second'::interval)) AS lag_seconds
-FROM pg_replication_slots;
-```
-
-## Backup Retention Policy
-
-- **Daily backups:** 30 days
-- **Weekly backups:** 90 days
-- **Monthly backups:** 1 year
-- **Annual backups:** 3 years (compliance)
-
-## Compliance Notes
-
-- ✅ HIPAA: Backups encrypted at rest and in transit
-- ✅ GDPR: Data deletion procedures respect retention policies
-- ✅ SOC 2: Regular backup testing and documentation
+Reapply and verify the intended grants and policies before exposing the restored service. Compare schema versions, record counts and application-level consistency with the export. Verify a synthetic encrypted record, document retrieval from restored object storage and access separation. Record downtime, recovery point, evidence and failures. Do not switch production traffic as part of the drill.
