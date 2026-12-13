@@ -1,3 +1,4 @@
+import { recordReminderDelivery } from '@/lib/reminder-delivery'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSystemToken, jsonOk, jsonError } from '@/lib/api-helpers'
@@ -13,6 +14,7 @@ export const maxDuration = 60
 const FALLBACK_TZ = DEFAULT_TZ
 
 type ReminderWithOwner = {
+  reminderCount: number
   id: string
   date: Date
   time: string
@@ -81,7 +83,7 @@ const PAGE_SIZE = 80
 async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
   let after: string | undefined
   while (true) {
-    const rows: { id: string; medicationId: string; date: Date; time: string }[] =
+    const rows: { reminderCount: number; id: string; medicationId: string; date: Date; time: string }[] =
       await db.reminder.findMany({
         where: {
           ...(after ? { id: { gt: after } } : {}),
@@ -89,7 +91,7 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
           status: 'pending',
           deletedAt: null,
         },
-        select: { id: true, medicationId: true, date: true, time: true },
+        select: { reminderCount: true, id: true, medicationId: true, date: true, time: true },
         orderBy: { id: 'asc' },
         take: PAGE_SIZE,
       })
@@ -249,10 +251,12 @@ async function run(req: NextRequest) {
 
         if (reminderDelivered) {
           sent++
-          await db.reminder.update({
-            where: { id: reminder.id },
-            data: { reminderCount: { increment: 1 } },
-          }).catch(() => {})
+          try {
+            if (!await recordReminderDelivery(reminder.id, reminder.reminderCount)) failed++
+          } catch (error) {
+            failed++
+            logger.phiSafeError(error, 'reminder.recordDelivery')
+          }
         } else if (!recipientAttempted) {
           failed++
         }
