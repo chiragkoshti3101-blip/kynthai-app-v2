@@ -103,13 +103,39 @@ export function LandingFooter() {
             links={[
               { label: 'Download Android app', href: '/download' },
               { label: 'Pricing', href: '/pricing' },
+              { label: 'Features', href: '/features' },
+              { label: 'Medication Reminders', href: '/features/medication-reminders' },
               { label: 'How It Works', href: '/#how-it-works' },
-              { label: 'Features', href: '/#bento-features' },
-              { label: 'FAQ', href: '/#faq' },
+              { label: 'FAQ', href: '/faq' },
               { label: 'Family Portal', href: '/login' },
               { label: 'Doctor Portal', href: '/login' },
               { label: 'Lab Portal', href: '/login' },
               { label: 'Medical disclaimer', href: '/medical-disclaimer' },
+            ]}
+          />
+
+          {/* Learn */}
+          <FooterColumn
+            title="Learn"
+            links={[
+              { label: 'Best Medication Reminder App', href: '/learn/best-medication-reminder-app' },
+              { label: 'For Elderly Parents', href: '/learn/best-medication-reminder-app-for-elderly-parents' },
+              { label: 'Medication Adherence', href: '/learn/how-to-improve-medication-adherence' },
+              { label: 'Drug Interactions', href: '/learn/drug-interactions' },
+              { label: 'Family Health Management', href: '/learn/family-health-management' },
+              { label: 'Free Medication Reminder App', href: '/learn/free-medication-reminder-app' },
+              { label: 'Sharing Care with Siblings', href: '/learn/sharing-medication-care-with-siblings' },
+              { label: 'All articles', href: '/learn' },
+            ]}
+          />
+
+          {/* Compare */}
+          <FooterColumn
+            title="Compare"
+            links={[
+              { label: 'Kynthai vs Medisafe', href: '/vs/medisafe' },
+              { label: 'Kynthai vs MyTherapy', href: '/vs/mytherapy' },
+              { label: 'Kynthai vs Pill Reminder', href: '/vs/pill-reminder' },
             ]}
           />
 

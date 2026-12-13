@@ -2,7 +2,7 @@
 
 Operated by Kynthai LLC, 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. LinkedIn: https://www.linkedin.com/company/kynthai/
 
-Last updated: 2026-12-02
+Last updated: 2026-12-13
 
 Disambiguation: this is Kynthai LLC, the company behind the kynthai.app family health app. The word "kynthai" is also a Pnar/Khasi term from Meghalaya, India, with no connection to this company.
 
@@ -121,6 +121,15 @@ Kynthai publishes free educational guides on medication management, family healt
 https://kynthai.app
 
 Key pages: /what-is-kynthai (definition page), /about (company facts), /pricing (plans), /features, /faq, /learn/best-medication-reminder-app (head-to-head buying guide), /learn/best-medication-reminder-app-for-elderly-parents (elderly-parents guide), /learn/medication-reminders, /vs/medisafe (dated comparison), /llms-full.txt (this detail in one file).
+
+## Frequently asked questions
+- What is Kynthai? — A family-first health management app combining medication reminders, drug-safety checks, verified doctor video consults, and lab test bookings, designed for households where one person manages health for 2–4 members.
+- Is Kynthai free? — Kynthai has a free plan; paid plans (Plus, Family Pro) add capacity and features. See /pricing.
+- Is Kynthai good for elderly parents? — Yes: caregiver alerts, missed-dose escalation, family dashboard, and simple large-text reminders. See /learn/best-medication-reminder-app-for-elderly-parents.
+- How does Kynthai compare with Medisafe or MyTherapy? — See /vs/medisafe and /vs/mytherapy for dated comparisons: family coordination, lab bookings, and doctor consults are Kynthai differentiators.
+- Does Kynthai handle drug interactions? — Yes, an informational drug/food interaction checker is included; it does not replace professional medical advice.
+- Which platforms? — iOS and Android apps plus web. CISA/APNs push details are in /features/medication-reminders.
+- Is Kynthai HIPAA compliant? — Kynthai LLC is not a HIPAA-covered entity and does not claim HIPAA compliance; data is encrypted in transit (TLS 1.3) and at rest (AES-256-GCM).
 
 ## Support
 Email: support@kynthai.app | Privacy requests: privacy@kynthai.app

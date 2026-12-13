@@ -46,6 +46,12 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
   // dedicated header button so it is not duplicated in this list.
   const links: NavLink[] = [
     { label: 'Pricing', href: '/pricing' },
+    // GEO: the article hub and comparison pages answer the exact queries that
+    // ChatGPT users type. They existed but were unreachable from the homepage,
+    // so the site's best content passed no authority down to itself.
+    { label: 'Compare', href: '/vs/medisafe' },
+    { label: 'Learn', href: '/learn' },
+    { label: 'Features', href: '/features' },
     { label: 'For Families', onClick: () => goToLogin('caretaker') },
     { label: 'For Patients', onClick: () => goToLogin('patient') },
     { label: 'For Doctors', onClick: () => goToLogin('doctor') },
