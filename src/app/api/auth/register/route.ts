@@ -126,11 +126,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Seed demo users
+    // Seed demo users. ensureDemoUsers() already refuses to run in production,
+    // so a stray ENABLE_DEMO=true on a deployed host must not take registration
+    // down with it — the previous version threw here, which turned every
+    // sign-up into an unhandled 500 rather than just skipping the seed.
     if (process.env.ENABLE_DEMO === 'true') {
-      if (process.env.NODE_ENV === 'production') {
-        throw new Error('ENABLE_DEMO=true forbidden in production');
-      }
       await ensureDemoUsers();
     }
 
