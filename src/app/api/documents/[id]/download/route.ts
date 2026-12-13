@@ -78,7 +78,7 @@ export async function GET(
         httpPath: `/api/documents/${id}/download`,
         statusCode: 200,
         outcome: 'success',
-        details: `Downloaded ${document.type}: ${document.title}`,
+        details: 'Medical document downloaded',
       },
     });
 

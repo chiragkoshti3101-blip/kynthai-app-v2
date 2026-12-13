@@ -22,6 +22,10 @@ describe('encrypted document downloads', () => {
     expect(Buffer.from(await res.arrayBuffer())).toEqual(original)
     expect(res.headers.get('cache-control')).toBe('no-store, private')
     expect(res.headers.get('location')).toBeNull()
+    expect(mocks.audit).toHaveBeenCalledWith({ data: expect.objectContaining({
+      userId: 'u', action: 'document.download', resourceId: 'd',
+      details: 'Medical document downloaded',
+    }) })
   })
   it('does not fetch storage bytes when the requester is unauthorized', async () => {
     mocks.find.mockResolvedValue({ id: 'd' }); mocks.canAccess.mockResolvedValue(false)
