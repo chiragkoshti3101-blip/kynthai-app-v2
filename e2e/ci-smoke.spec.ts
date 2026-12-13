@@ -102,11 +102,19 @@ test.describe('API endpoints', () => {
 
 // ── Landing page structure (requires browser — only runs in full E2E) ───────
 test.describe('Landing page structure', () => {
-  test('footer has all three nav columns', async ({ page }) => {
+  test('footer has a single visible navigation for each group', async ({ page }) => {
     await page.goto(BASE);
-    await expect(page.locator('nav[aria-label="Product"]')).toBeVisible();
-    await expect(page.locator('nav[aria-label="AI Features"]')).toBeVisible();
-    await expect(page.locator('nav[aria-label="Company"]')).toBeVisible();
+    // A streaming transition can briefly mount two copies. Wait for uniqueness
+    // and still fail if any group stays duplicated, missing or inaccessible.
+    const footer = page.locator('footer');
+    await expect(footer).toHaveCount(1);
+    const groups = ['Product', 'Learn', 'Compare', 'AI Features', 'Company'];
+    await expect(footer.getByRole('navigation')).toHaveCount(groups.length);
+    for (const name of groups) {
+      const group = footer.getByRole('navigation', { name, exact: true });
+      await expect(group).toHaveCount(1);
+      await expect(group).toBeVisible();
+    }
   });
 
   test('login page has input fields', async ({ page }) => {

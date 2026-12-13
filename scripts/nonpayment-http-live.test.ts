@@ -13,13 +13,14 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
   }
   process.env.SESSION_SIGNING_SECRET = randomBytes(32).toString('hex')
   process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex')
+  const cronSecret = randomBytes(32).toString('hex')
   const socket = createServer()
   await new Promise<void>(resolve => socket.listen(0, '127.0.0.1', resolve))
   const port = (socket.address() as { port: number }).port
   await new Promise<void>(resolve => socket.close(() => resolve()))
   const origin = `http://127.0.0.1:${port}`
   const server = spawn('node', ['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
-    env: { ...process.env, NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'ignore',
+    env: { ...process.env, CRON_SECRET: cronSecret, NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'ignore',
   })
   const ids = [ `http-probe-${randomUUID()}`, `http-probe-${randomUUID()}` ]
   let familyId: string | undefined
@@ -31,6 +32,23 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
     expect(ready, 'isolated Next server ready').toBe(true)
+    // Only the disposable Actions stack may exercise the system-wide backfill.
+    // It runs before the synthetic users and never calls the delivery endpoint.
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
+      expect(await db.medication.count({})).toBe(0)
+      const scheduled = await fetch(origin + '/api/reminders/schedule', {
+        method: 'GET', headers: { authorization: 'Bearer ' + cronSecret }, redirect: 'manual',
+      })
+      expect(scheduled.status, 'system scheduler with empty local database').toBe(200)
+      const audits = await db.auditLog.findMany({ where: { action: 'reminder.schedule' } })
+      expect(audits).toHaveLength(1)
+      expect(audits[0]).toMatchObject({ userId: null, outcome: 'success', category: 'system' })
+      expect(JSON.parse(audits[0].metadata)).toMatchObject({
+        actor: 'scheduler', medicationsScanned: 0, remindersCreated: 0,
+      })
+      milestones.push('system scheduler audit stored without a fictitious user')
+    }
     for (const id of ids) await db.user.create({ data: { id, email: `${id}@example.invalid`, name: 'Synthetic HTTP QA', role: 'caretaker', consentAccepted: true, dataProcessingConsent: true, timezone: 'UTC' } })
     async function client(id: string) {
       const token = await signSessionToken(id)
@@ -79,8 +97,7 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     const family = await (await a('/api/family', 'POST', { name: 'Synthetic HTTP family' })).json()
     familyId = family.id
     expect(familyId).toBeTruthy()
-    // Family relation expansion currently fails in the shared adapter. Keep
-    // exercising independent modules and fail the overall run at the end.
+    // Retain both family and SOS results for the final assertions.
     const familyRead = await fetch(`${origin}/api/family`, { headers: { cookie: `kynthai-session=${await signSessionToken(ids[0])}` } })
     const familyReadStatus = familyRead.status
     if (familyReadStatus === 200) expect((await familyRead.json()).family.id).toBe(familyId)
@@ -116,7 +133,7 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     await a(`/api/medications/${med.id}`, 'DELETE')
     await a(`/api/medications/${med.id}`, 'GET', undefined, 404)
     milestones.push('medication delete verified')
-    expect(familyReadStatus, 'family read must succeed (shared adapter relation blocker)').toBe(200)
+    expect(familyReadStatus, 'family read must succeed').toBe(200)
     expect(sosResponse.status, 'SOS persistence must succeed').toBe(200)
   } finally {
     server.kill('SIGTERM')
