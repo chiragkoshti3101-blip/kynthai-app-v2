@@ -1,3 +1,4 @@
+import { sendFcmMessage } from './fcm-http-v1'
 import { db } from '@/lib/db'
 import { logger } from '@/lib/logger'
 import { Notification } from '@parse/node-apn'
@@ -21,50 +22,6 @@ export type PushPayload = {
   clinical?: boolean
 }
 
-/**
- * Send via Firebase Cloud Messaging to a native device token.
- * firebase-admin is lazy-loaded; absent credentials are reported as a failed
- * FCM delivery while any configured Web Push subscriptions continue normally.
- */
-let _fcmMessaging: unknown = null
-let _fcmChecked = false
-function getFcmMessaging(): { send: (m: unknown) => Promise<{ messageId?: string }> } | null {
-  if (_fcmChecked) return _fcmMessaging as never
-  _fcmChecked = true
-  try {
-    if (typeof window !== 'undefined') return null
-    const projectId = process.env.FIREBASE_PROJECT_ID
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY
-    if (!projectId || !clientEmail || !privateKey) return null
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const admin = require('firebase-admin')
-    // firebase-admin v14 API: top-level `cert` + `getApps()`; messaging resolves
-    // from the `firebase-admin/messaging` submodule's getMessaging(app).
-    const cert = admin.cert
-    const apps = admin.getApps || (() => admin.apps ?? [])
-    if (!apps().length) {
-      admin.initializeApp({
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey: privateKey.replace(/\\n/g, '\n'),
-        }),
-      })
-    }
-    const app = (admin.getApps()[0] || admin.getApp()) as unknown as ReturnType<
-      typeof admin.initializeApp
-    >
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const m = require('firebase-admin/messaging')
-    const getMessaging = m.getMessaging || m.default?.getMessaging
-    _fcmMessaging = getMessaging ? getMessaging(app) : null
-  } catch {
-    _fcmMessaging = null
-  }
-  return _fcmMessaging as never
-}
-
 type StringData = Record<string, string>
 
 function stringData(value: unknown): StringData {
@@ -77,23 +34,21 @@ function stringData(value: unknown): StringData {
 }
 
 async function sendFcm(token: string, message: string, isClinical: boolean): Promise<string> {
-  const messaging = getFcmMessaging()
-  if (!messaging) throw new Error('FCM is not configured')
   let parsed: { title?: string; body?: string; data?: Record<string, unknown> }
   try {
     parsed = JSON.parse(message)
   } catch {
     parsed = { title: 'Kynthai', body: message }
   }
-  const result = await messaging.send({
+  return sendFcmMessage({
     token,
     notification: { title: parsed.title || 'Kynthai', body: parsed.body || '' },
     android: {
-      priority: isClinical ? 'high' : 'normal',
+      priority: isClinical ? 'HIGH' : 'NORMAL',
       notification: {
-        channelId: 'kynthai_dose_alarm',
+        channel_id: 'kynthai_dose_alarm',
         sound: isClinical ? 'med_chime' : 'default',
-        priority: isClinical ? 'high' : 'default',
+        notification_priority: isClinical ? 'PRIORITY_HIGH' : 'PRIORITY_DEFAULT',
       },
     },
     apns: {
@@ -104,7 +59,6 @@ async function sendFcm(token: string, message: string, isClinical: boolean): Pro
     // optional fields, so strip those values before sending.
     data: stringData(parsed.data),
   })
-  return result.messageId || 'fcm:accepted'
 }
 
 type ApnsProvider = {

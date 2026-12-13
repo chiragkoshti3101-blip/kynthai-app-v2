@@ -143,3 +143,8 @@ public/downloads/*.apk
 public/downloads/*.aab
 .reticle/sessions/
 .npm-tmp/
+
+# Local database exports and working files
+/backups/
+kynthai_backup_*.sql.gz*
+.kynthai-backup.*

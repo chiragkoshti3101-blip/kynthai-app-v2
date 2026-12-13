@@ -40,46 +40,46 @@ const faq = [
 
 export default function BestAppForElderlyParentsPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16 text-slate-800">
+    <main className="mx-auto max-w-3xl px-4 py-16 text-foreground">
       <StructuredData includeSiteIdentity={false} pathname={path} pageType="Article" faqEntries={faq} />
-      <p className="text-sm font-medium text-emerald-700">
+      <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
         <Link href="/">Kynthai</Link> · <Link href="/learn">Learn</Link>
       </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
-      <p className="mt-3 text-sm text-slate-600">Kynthai product guide · Updated December 13, 2026</p>
-      <p className="mt-4 text-lg leading-relaxed text-slate-700">
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
+      <p className="mt-3 text-sm text-muted-foreground">Kynthai product guide · Updated December 13, 2026</p>
+      <p className="mt-4 text-lg leading-relaxed text-foreground">
         There’s no single best app for every family. {faq[0].a} If you live apart, test the caregiver alert before you pay.
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold text-slate-900">Four checks to run before choosing</h2>
+      <h2 className="mt-10 text-xl font-semibold text-foreground">Four checks to run before choosing</h2>
       <ol className="mt-4 list-decimal space-y-3 pl-5">
         <li><strong>Read and respond.</strong> Ask your parent to read a test reminder and mark it using their usual text size and sound settings.</li>
         <li><strong>Check a closed app.</strong> Try a test reminder with the screen locked and the browser closed. Check what the app documents about background delivery.</li>
         <li><strong>Test remote follow-up.</strong> With your parent’s permission, confirm who gets an unconfirmed-dose alert and who can see their medication list.</li>
         <li><strong>Check the plan.</strong> Confirm how many profiles and caregivers are supported, and whether remote alerts require a paid plan.</li>
       </ol>
-      <p className="mt-5 leading-relaxed text-slate-700">
+      <p className="mt-5 leading-relaxed text-foreground">
         Use a dummy reminder for testing; don’t skip a real dose to test a feature. Keep a current medication list and discuss questions about timing or interactions with a pharmacist or clinician. See the <a className="underline" href="https://www.fda.gov/consumers/consumer-updates/5-medication-safety-tips-older-adults">FDA’s medication safety tips for older adults</a>.
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold text-slate-900">Where Kynthai fits</h2>
-      <p className="mt-4 leading-relaxed text-slate-700">
+      <h2 className="mt-10 text-xl font-semibold text-foreground">Where Kynthai fits</h2>
+      <p className="mt-4 leading-relaxed text-foreground">
         Kynthai’s Free plan supports one profile. Family Pro supports up to four profiles and <Link className="underline" href="/features/caregiver-alerts">alerts for unconfirmed doses</Link>. Alerts depend on device settings and connectivity; they’re not a substitute for checking directly with your parent when you’re concerned.
       </p>
 
-      <h2 className="mt-10 text-xl font-semibold text-slate-900">Common caregiver questions</h2>
+      <h2 className="mt-10 text-xl font-semibold text-foreground">Common caregiver questions</h2>
       <dl className="mt-4 space-y-5">
         {faq.map(({ q, a }) => (
           <div key={q}>
-            <dt className="font-semibold text-slate-900">{q}</dt>
-            <dd className="mt-1 leading-relaxed text-slate-700">{a}</dd>
+            <dt className="font-semibold text-foreground">{q}</dt>
+            <dd className="mt-1 leading-relaxed text-foreground">{a}</dd>
           </div>
         ))}
       </dl>
       <p className="mt-8">
-        <Link className="text-emerald-800 underline" href="/pricing">Compare plans</Link>
+        <Link className="text-emerald-800 dark:text-emerald-300 underline" href="/pricing">Compare plans</Link>
         {' · '}
-        <Link className="text-emerald-800 underline" href="/download">Check device availability</Link>
+        <Link className="text-emerald-800 dark:text-emerald-300 underline" href="/download">Check device availability</Link>
       </p>
     </main>
   )

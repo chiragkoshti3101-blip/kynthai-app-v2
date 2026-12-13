@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+import { sendFcmMessage } from './fcm-http-v1'
 
 /**
  * Runtime-only require — module names are NOT string literals so
@@ -12,8 +13,6 @@ function runtimeRequire(name: string): unknown {
     switch (name) {
       case '@sendgrid/mail':
         return require('@sendgrid/mail')
-      case 'firebase-admin':
-        return require('firebase-admin')
       default:
         return null
     }
@@ -37,7 +36,7 @@ function runtimeRequire(name: string): unknown {
  * are made. If the key is absent, the function mocks the call (logs to
  * console) so the app keeps working in development and demo mode.
  *
- * Optional dependencies (sendgrid, firebase-admin, posthog-node) are loaded
+ * Optional dependencies (sendgrid, posthog-node) are loaded
  * lazily via a dynamic helper so Turbopack/Webpack do not fail when they are
  * not installed. The app falls back to mock mode automatically.
  *
@@ -58,8 +57,6 @@ function lazyRequire(name: string): unknown {
     switch (name) {
       case '@sendgrid/mail':
         return require('@sendgrid/mail')
-      case 'firebase-admin':
-        return require('firebase-admin')
       default:
         // Unknown/optional dep not present in package.json — mock mode.
         return null
@@ -456,46 +453,9 @@ export async function sendWhatsAppReal(p: WhatsAppPayload): Promise<SendResult> 
 // Firebase (FCM Push)
 // ---------------------------------------------------------------------------
 
-let _firebase: unknown = null
-let _fbLoaded = false
-
-export function getFirebase(): unknown | null {
-  if (!isPushEnabled()) return null
-  if (!_fbLoaded) {
-    try {
-      // Hide from static bundlers so missing package does not fail the build.
-      if (typeof window === 'undefined') {
-        let admin: any = null
-        try {
-          // Use dynamic require via Function to avoid static module resolution.
-           
-          const dynamicRequire = new Function('mod', 'return require(mod)')
-          admin = dynamicRequire('firebase-admin')
-        } catch {
-          admin = null
-        }
-        if (admin && admin.apps && admin.apps.length === 0) {
-          try {
-            admin.initializeApp({
-              credential: admin.credential.cert({
-                projectId: env('FIREBASE_PROJECT_ID'),
-                clientEmail: env('FIREBASE_CLIENT_EMAIL'),
-                privateKey: env('FIREBASE_PRIVATE_KEY')?.replace(/\\n/g, '\n'),
-              }),
-            })
-          } catch {
-            // ignore init issues in environments without valid FCM config
-          }
-        }
-        _firebase = admin ? admin.messaging() : null
-      }
-    } catch (e) {
-      console.warn('[integrations] Failed to load firebase-admin', e)
-      _firebase = null
-    }
-    _fbLoaded = true
-  }
-  return _firebase
+export function getFirebase() {
+  if (!isPushEnabled() || typeof window !== 'undefined') return null
+  return { send: sendFcmMessage }
 }
 
 export function isPushEnabled(): boolean {
@@ -515,13 +475,8 @@ export async function sendPushReal(p: PushPayload): Promise<SendResult> {
     return { ok: true, provider: 'mock-push', messageId: `mock_${Date.now()}`, mock: true }
   }
   try {
-    const messaging = getFirebase() as {
-      send: (m: {
-        token: string
-        notification: { title: string; body: string }
-        data?: Record<string, string>
-      }) => Promise<string>
-    }
+    const messaging = getFirebase()
+    if (!messaging) return { ok: false, provider: 'firebase', error: 'FCM is not configured' }
     const id = await messaging.send({
       token: p.token,
       notification: { title: p.title, body: p.body },

@@ -1,73 +1,78 @@
 #!/usr/bin/env bash
-# Kynthai US — Database Backup Script
-# Creates a compressed PostgreSQL dump with 30-day retention.
-# Requires: pg_dump (PostgreSQL client tools), gzip, curl (for optional upload)
-#
-# Usage:
-#   ./scripts/backup.sh                          # local backup only
-#   S3_BUCKET=my-backups ./scripts/backup.sh    # upload to S3
-#   GPG_KEY=ABCD1234 ./scripts/backup.sh        # encrypt with GPG
-
+# Export to a private directory. Configure credentials in the job environment.
+# See docs/DATABASE_BACKUP.md for prerequisites and the restore drill.
 set -euo pipefail
+umask 077
 
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
-RETENTION_DAYS=30
-TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
-FILENAME="kynthai_backup_${TIMESTAMP}.sql.gz"
-
-# Load environment if present (bash 3.2 kills the shell on a failing `source`
-# under `set -e`, so guard with an explicit existence check — do not use `|| true`)
-if [ -f ./.env ]; then source ./.env; fi
-
-if [[ -z "${DATABASE_URL:-}" ]]; then
-  echo "ERROR: DATABASE_URL not set. Export it or create a .env file."
+RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+DATABASE_URL="${BACKUP_DATABASE_URL:-${DIRECT_URL:-${DATABASE_URL:-}}}"
+# Never treat a general-purpose application bucket as a database archive.
+DESTINATION="${BACKUP_S3_BUCKET:-${S3_BUCKET:-}}"
+if [[ -z "$DATABASE_URL" || ! "$RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  echo '[backup] Set a database connection and positive retention days.' >&2
+  exit 1
+fi
+if [[ -n "$DESTINATION" && -z "${GPG_KEY:-}" ]]; then
+  echo '[backup] Remote archives require a trusted GPG_KEY.' >&2
   exit 1
 fi
 
-mkdir -p "$BACKUP_DIR"
+mkdir -p -- "$BACKUP_DIR"
+stage=$(mktemp -d "$BACKUP_DIR/.kynthai-backup.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+trap 'exit 1' HUP INT TERM
+filename="kynthai_backup_$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+if [[ -n "${GPG_KEY:-}" ]]; then filename="$filename.gpg"; fi
 
-echo "[backup] Starting database backup at ${TIMESTAMP}..."
+dump_sql() {
+  # Preserve libpq TLS options. Strip Prisma-only options and keep the
+  # password out of command-line arguments and error output.
+  DATABASE_URL="$DATABASE_URL" node <<'NODE'
+const { spawnSync } = require('node:child_process');
+let url;
+try {
+  url = new URL(process.env.DATABASE_URL);
+  if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error();
+  for (const key of ['schema', 'pgbouncer', 'connection_limit', 'pool_timeout',
+    'statement_cache_size', 'socket_timeout']) url.searchParams.delete(key);
+  const password = url.searchParams.get('password') ?? decodeURIComponent(url.password);
+  if (password) process.env.PGPASSWORD = password;
+  url.password = '';
+  url.searchParams.delete('password');
+} catch {
+  console.error('[backup] Expected a PostgreSQL connection URL.');
+  process.exit(1);
+}
+const dump = spawnSync('pg_dump', [
+  '--no-password', '--format=plain', '--no-owner', '--no-acl', '--dbname', url.href
+], { stdio: ['ignore', 'inherit', 'inherit'] });
+if (dump.status !== 0) {
+  console.error('[backup] pg_dump failed. No archive was published.');
+  process.exit(1);
+}
+NODE
+}
 
-# Extract connection details from DATABASE_URL
-# Format: postgresql://user:pass@host:port/dbname
-DB_URL="${DATABASE_URL%%\?*}" # strip query params
-
-pg_dump "$DB_URL" \
-  --format=plain \
-  --no-owner \
-  --no-acl \
-  --clean \
-  --if-exists \
-  --verbose \
-  2>&1 | gzip > "${BACKUP_DIR}/${FILENAME}"
-
-BACKUP_SIZE=$(du -h "${BACKUP_DIR}/${FILENAME}" | cut -f1)
-echo "[backup] Backup complete: ${FILENAME} (${BACKUP_SIZE})"
-
-# Optional: GPG encryption
+# Only SQL goes to gzip. A failed stage cannot publish a partial archive.
 if [[ -n "${GPG_KEY:-}" ]]; then
-  echo "[backup] Encrypting with GPG..."
-  gpg --recipient "$GPG_KEY" --encrypt --output "${BACKUP_DIR}/${FILENAME}.gpg" "${BACKUP_DIR}/${FILENAME}"
-  rm "${BACKUP_DIR}/${FILENAME}"
-  echo "[backup] Encrypted: ${FILENAME}.gpg"
+  dump_sql | gzip -c | gpg --batch --encrypt --recipient "$GPG_KEY" --output "$stage/archive"
+else
+  dump_sql | gzip -c > "$stage/archive"
+  gzip -t "$stage/archive"
+fi
+test -s "$stage/archive"
+# The temporary file is on the same volume. Never replace a prior export.
+ln "$stage/archive" "$BACKUP_DIR/$filename"
+echo "[backup] Local archive created: $filename"
+
+if [[ -n "$DESTINATION" ]]; then
+  export AWS_DEFAULT_REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
+  aws s3 cp "$BACKUP_DIR/$filename" "s3://$DESTINATION/backups/$filename" --only-show-errors
+  echo '[backup] Encrypted archive uploaded.'
 fi
 
-# Optional: S3 upload
-# Accepts the project convention (BACKUP_S3_BUCKET / AWS_S3_BUCKET) plus the
-# legacy S3_BUCKET name. Region falls back to AWS_REGION, then us-east-1.
-S3_BUCKET="${BACKUP_S3_BUCKET:-${AWS_S3_BUCKET:-${S3_BUCKET:-}}}"
-AWS_DEFAULT_REGION="${AWS_REGION:-us-east-1}"
-export AWS_DEFAULT_REGION
-if [[ -n "${S3_BUCKET:-}" ]]; then
-  echo "[backup] Uploading to s3://${S3_BUCKET}/backups/..."
-  aws s3 cp "${BACKUP_DIR}/${FILENAME}" "s3://${S3_BUCKET}/backups/${FILENAME}" --storage-class STANDARD_IA
-  echo "[backup] Upload complete."
-fi
-
-# Retention: delete backups older than RETENTION_DAYS
-echo "[backup] Pruning backups older than ${RETENTION_DAYS} days..."
-find "$BACKUP_DIR" -name "kynthai_backup_*.sql.gz*" -mtime +${RETENTION_DAYS} -delete
-REMAINING=$(find "$BACKUP_DIR" -name "kynthai_backup_*.sql.gz*" | wc -l)
-echo "[backup] Retention complete. ${REMAINING} backup(s) remaining."
-
-echo "[backup] Done."
+# Retain older copies on any failure, including a remote upload failure.
+find "$BACKUP_DIR" -type f \( -name 'kynthai_backup_*.sql.gz' -o -name 'kynthai_backup_*.sql.gz.gpg' \) \
+  -mtime "+$RETENTION_DAYS" -delete
+echo '[backup] Done.'
