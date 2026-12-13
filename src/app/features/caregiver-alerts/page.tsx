@@ -5,7 +5,7 @@ import { StructuredData } from '@/components/structured-data'
 export const metadata: Metadata = {
   title: 'Caregiver Alerts — Keep Family in the Loop on Missed Doses',
   description:
-    'Kynthai caregiver alerts: escalate missed doses, share adherence data, and coordinate care across family members. Family Pro plan.',
+    'See how Family Pro sends caregiver alerts for unconfirmed doses and what US families should know about setup, device limits, and delivery.',
   alternates: { canonical: 'https://kynthai.app/features/caregiver-alerts' },
   openGraph: {
     title: 'Kynthai Caregiver Alerts',
@@ -25,20 +25,25 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-const STATUS = [
-  { feature: 'Missed-dose escalation alerts', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Caretaker dashboard', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Family adherence leaderboard', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'SOS emergency alerts', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Shared lab reports with doctors', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Role-based caretaker access', status: 'Live', note: 'All plans with family profiles' },
-  { feature: 'Push notifications to caretakers (closed app)', status: 'Unavailable on web', note: 'Native Android build required. Check /download for availability.' },
-] as const
+const FAQ = [
+  {
+    q: 'Can Kynthai notify me when my parent misses a medication dose?',
+    a: 'Family Pro can notify a linked caregiver when a scheduled dose remains unconfirmed after the escalation window. An unconfirmed dose does not prove that medication was missed. Check with the person directly.',
+  },
+  {
+    q: 'Can I help a parent who lives in another state?',
+    a: 'Caregivers in the United States do not need to live with the person they support. Family Pro supports up to four profiles. Set up the profiles and caregiver access, then test the alert on the devices you will actually use.',
+  },
+  {
+    q: 'Will I always get an alert if the app is closed?',
+    a: 'No. Delivery depends on device settings, permissions and connectivity. Do not rely on a closed web app for alerts or use Kynthai as an emergency monitoring service.',
+  },
+]
 
 export default function CaregiverAlertsPage() {
   return (
     <>
-      <StructuredData includeSiteIdentity={false} pathname="/features/caregiver-alerts" />
+      <StructuredData includeSiteIdentity={false} pathname="/features/caregiver-alerts" faqEntries={FAQ} />
       <main className="mx-auto max-w-3xl px-4 py-16 text-slate-800">
         <p className="text-sm font-medium text-emerald-600">
           <Link href="/">Kynthai</Link> · <Link href="/features">Features</Link> · Caregiver Alerts
@@ -58,39 +63,27 @@ export default function CaregiverAlertsPage() {
           <li>SOS alerts can help notify linked contacts. For an emergency, call local emergency services directly.</li>
         </ol>
 
-        <h2 className="mt-10 text-xl font-semibold text-slate-900">Feature status</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left">
-                <th className="py-2 pr-4 font-semibold text-slate-900">Capability</th>
-                <th className="py-2 pr-4 font-semibold text-slate-900">Status</th>
-                <th className="py-2 font-semibold text-slate-900">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATUS.map((s) => (
-                <tr key={s.feature} className="border-b border-slate-100">
-                  <td className="py-2 pr-4 text-slate-700">{s.feature}</td>
-                  <td className="py-2 pr-4 font-medium text-emerald-700">{s.status}</td>
-                  <td className="py-2 text-slate-500">{s.note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <h2 className="mt-10 text-xl font-semibold text-slate-900">Questions about caregiver alerts</h2>
+        <dl className="mt-4 space-y-5">
+          {FAQ.map(({ q, a }) => (
+            <div key={q}>
+              <dt className="font-semibold text-slate-900">{q}</dt>
+              <dd className="mt-1 leading-relaxed text-slate-700">{a}</dd>
+            </div>
+          ))}
+        </dl>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> 1 member profile. No caretaker escalation.</li>
-          <li><strong>Plus ($19.99/mo or $119/yr):</strong> 1 member profile. No caretaker escalation. AI features unlimited.</li>
-          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Up to 4 member profiles, caretaker dashboard, missed-dose escalation, SOS alerts, family adherence leaderboard.</li>
+          <li><strong>Plus ($19.99/mo or $119/yr):</strong> 1 member profile. No caretaker escalation.</li>
+          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Up to 4 member profiles, caregiver dashboard and escalation alerts for unconfirmed doses.</li>
         </ul>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
-          Caregiver access is role-based. Caretakers see only the data necessary for care coordination
-          (adherence, missed doses, upcoming medications). Traffic uses TLS; uploaded documents and prescription images are additionally encrypted at rest. You can revoke caretaker access at any time from your account settings.
+          Give access only to people involved in care. For details about how Kynthai handles data,
+          see the <Link className="underline" href="/privacy">privacy policy</Link>.
         </p>
 
         <div className="mt-10 flex flex-wrap gap-3">
