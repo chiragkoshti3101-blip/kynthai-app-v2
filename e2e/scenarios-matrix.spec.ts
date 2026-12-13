@@ -312,3 +312,74 @@ test('S10 third-party outage: blocking external CDNs still lets the app render c
   );
   expect(pageErrors, `no uncaught page errors from aborted third parties:\n${pageErrors.join('\n')}`).toEqual([]);
 });
+
+/** Synthetic database workload only. Never contact patient services or send reminders. */
+if (BASE === 'http://localhost:3000' && process.env.DATABASE_BACKEND === 'ci-prisma') {
+  test('10,000 synthetic accounts each retrieve their own active schedule', async () => {
+    test.setTimeout(180_000);
+    const { isCiFixture } = await import('../src/lib/ci-fixture');
+    expect(isCiFixture()).toBe(true);
+    const { PrismaClient } = await import('@prisma/client');
+    const { randomUUID } = await import('node:crypto');
+    const { parseTimes } = await import('../src/lib/parse-times');
+    const { clockParts, isDueNow } = await import('../src/lib/reminder-clock');
+    const prisma = new PrismaClient();
+    const prefix = 'capacity-' + randomUUID() + '-';
+    const size = 10_000;
+    const concurrency = 25;
+    const ids = Array.from({ length: size }, (_, i) => prefix + i);
+    const times = ['08:00', '17:30'];
+    const now = new Date('2026-12-13T12:00:00Z');
+    const zones = ['Europe/London', 'Asia/Kolkata'];
+    const ms: number[] = [];
+    let next = 0;
+    let errors = 0;
+    try {
+      for (let offset = 0; offset < size; offset += 500) {
+        const batch = ids.slice(offset, offset + 500);
+        await prisma.user.createMany({ data: batch.map(id => ({ id, email: id + '@example.invalid' })) });
+        await prisma.medication.createMany({ data: batch.map((userId, i) => ({
+          userId, frequency: 'daily', times: JSON.stringify([times[i % 2]]), active: true,
+        })) });
+      }
+      const start = performance.now();
+      async function readSchedules() {
+        while (next < size) {
+          const i = next++;
+          const t = performance.now();
+          try {
+            const rows = await prisma.medication.findMany({
+              where: { userId: ids[i], active: true }, select: { userId: true, times: true },
+            });
+            const clock = clockParts(zones[i % 2], now);
+            const schedule = rows.length === 1 ? parseTimes(rows[0].times) : [];
+            if (rows.length !== 1 || rows[0].userId !== ids[i] || schedule.length !== 1 ||
+                schedule[0] !== times[i % 2] || isDueNow(schedule[0], clock) !== (i % 2 === 1)) errors++;
+          } catch (error) {
+            if (!errors) console.error('First fixture query failed', error instanceof Error ? error.name : 'unknown');
+            errors++;
+          }
+          ms.push(performance.now() - t);
+        }
+      }
+      await Promise.all(Array.from({ length: concurrency }, readSchedules));
+      const duration = performance.now() - start;
+      ms.sort((a, b) => a - b);
+      const p95 = ms[Math.ceil(size * 0.95) - 1];
+      const p99 = ms[Math.ceil(size * 0.99) - 1];
+      console.log('Fixture schedule reads', JSON.stringify({
+        samples: ms.length, concurrency, errors, p95, p99, duration,
+      }));
+      expect(ms).toHaveLength(size);
+      expect(errors).toBe(0);
+      expect(p95).toBeLessThan(1500);
+      expect(p99).toBeLessThan(3000);
+    } finally {
+      try {
+        await prisma.user.deleteMany({ where: { id: { startsWith: prefix } } });
+      } finally {
+        await prisma.$disconnect();
+      }
+    }
+  });
+}

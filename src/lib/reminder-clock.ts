@@ -17,7 +17,13 @@ export interface ClockParts {
   isoDate: string
 }
 
-function partsInZone(now: Date, timeZone: string) {
+// Reuse expensive ICU formatters across reminders without retaining unbounded input.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+const MAX_FORMATTERS = 64
+
+function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  const cached = formatters.get(timeZone)
+  if (cached) return cached
   const fmt = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -27,6 +33,16 @@ function partsInZone(now: Date, timeZone: string) {
     minute: '2-digit',
     hourCycle: 'h23',
   })
+  if (formatters.size >= MAX_FORMATTERS) {
+    const oldest = formatters.keys().next()
+    if (!oldest.done) formatters.delete(oldest.value)
+  }
+  formatters.set(timeZone, fmt)
+  return fmt
+}
+
+function partsInZone(now: Date, timeZone: string) {
+  const fmt = formatterFor(timeZone)
   const bag = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]))
   const dateStr = `${bag.year}-${bag.month}-${bag.day}`
   const hour = String(bag.hour ?? '00').padStart(2, '0')
