@@ -1,3 +1,4 @@
+import { recordReminderDelivery } from '@/lib/reminder-delivery'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSystemToken, jsonOk, jsonError } from '@/lib/api-helpers'
@@ -12,13 +13,8 @@ export const maxDuration = 60
 
 const FALLBACK_TZ = DEFAULT_TZ
 
-type DirectFamily = {
-  id: string
-  ownerId: string
-  members: { userId: string | null; role: string }[]
-}
-
 type ReminderWithOwner = {
+  reminderCount: number
   id: string
   date: Date
   time: string
@@ -30,7 +26,6 @@ type ReminderWithOwner = {
     user: {
       id: string
       timezone: string | null
-      memberships: { familyId: string }[]
     } | null
     familyMember: {
       userId: string | null
@@ -61,7 +56,6 @@ function utcDayOffset(now: Date, days: number): Date {
 
 function recipientsFor(
   medication: NonNullable<ReminderWithOwner['medication']>,
-  directFamilies: Map<string, DirectFamily>,
 ): string[] {
   const recipients = new Set<string>()
   const family = medication.familyMember?.family
@@ -79,19 +73,74 @@ function recipientsFor(
     recipients.add(medication.user.id)
   }
 
-  // Keep the argument useful for direct-family lookups when a legacy row has
-  // no FamilyMember relation but its user is linked to a family.
-  if (!family && medication.user?.id) {
-    for (const membership of medication.user.memberships) {
-      const linked = directFamilies.get(membership.familyId)
-      if (!linked) continue
-      // Only add an explicitly linked caretaker/owner for legacy rows; never
-      // broadcast a direct patient dose to unrelated family members.
-      if (linked.ownerId === medication.user.id) continue
-    }
-  }
-
   return [...recipients]
+}
+
+// Bound the size of PostgREST IN filters. A relation filter over every active
+// medication would expand into one URL containing every active ID.
+const PAGE_SIZE = 80
+
+async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
+  let after: string | undefined
+  while (true) {
+    const rows: { reminderCount: number; id: string; medicationId: string; date: Date; time: string }[] =
+      await db.reminder.findMany({
+        where: {
+          ...(after ? { id: { gt: after } } : {}),
+          date: { gte: utcDayOffset(now, -1), lte: utcDayOffset(now, 1) },
+          status: 'pending',
+          deletedAt: null,
+        },
+        select: { reminderCount: true, id: true, medicationId: true, date: true, time: true },
+        orderBy: { id: 'asc' },
+        take: PAGE_SIZE,
+      })
+    if (!rows.length) break
+    const last = rows[rows.length - 1].id
+    if (last === after) throw new Error('Reminder page did not advance')
+    after = last
+    const medicationIds = [...new Set(rows.map(r => r.medicationId))]
+    const meds: { id: string; userId: string | null; familyMemberId: string | null;
+      name: string | null; dosage: string | null; active: boolean }[] = await db.medication.findMany({
+      where: { id: { in: medicationIds }, active: true, deletedAt: null },
+      select: { id: true, userId: true, familyMemberId: true, name: true, dosage: true, active: true },
+    })
+    const ids = [...new Set(meds.flatMap(m => m.userId ? [m.userId] : []))]
+    const memberIds = [...new Set(meds.flatMap(m => m.familyMemberId ? [m.familyMemberId] : []))]
+    type Medication = NonNullable<ReminderWithOwner['medication']>
+    type Member = NonNullable<Medication['familyMember']> & { id: string }
+    const users: NonNullable<Medication['user']>[] = ids.length
+      ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, timezone: true } })
+      : []
+    const members: Member[] = memberIds.length ? await db.familyMember.findMany({
+      where: { id: { in: memberIds } },
+      select: { id: true, userId: true, family: {
+        select: {
+          ownerId: true,
+          owner: { select: { timezone: true } },
+          members: {
+            where: { inviteStatus: 'accepted', userId: { not: null } },
+            select: { userId: true, role: true },
+          },
+        },
+      } },
+    }) : []
+    const byUser = new Map(users.map(u => [u.id, u]))
+    const byMember = new Map(members.map(m => [m.id, m]))
+    const byMedication = new Map(meds.map(m => [m.id, m]))
+    const batch: ReminderWithOwner[] = []
+    for (const row of rows) {
+      const med = byMedication.get(row.medicationId)
+      if (!med) continue
+      const user = med.userId ? byUser.get(med.userId) || null : null
+      const familyMember = med.familyMemberId ? byMember.get(med.familyMemberId) || null : null
+      // Never fall back to a different recipient if a linked family disappeared.
+      if (med.familyMemberId && !familyMember?.family?.owner) continue
+      batch.push({ ...row, medication: { ...med, user, familyMember } })
+    }
+    yield batch
+    if (rows.length < PAGE_SIZE) break
+  }
 }
 
 /**
@@ -112,162 +161,112 @@ async function run(req: NextRequest) {
 
   try {
     const ensured = await ensureTodayRemindersForAllActive()
-    const candidates = (await db.reminder.findMany({
-      where: {
-        date: { gte: utcDayOffset(now, -2), lte: utcDayOffset(now, 2) },
-        status: 'pending',
-        medication: { is: { active: true } },
-      },
-      include: {
-        medication: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                timezone: true,
-                memberships: { select: { familyId: true } },
-              },
-            },
-            familyMember: {
-              include: {
-                family: {
-                  select: {
-                    ownerId: true,
-                    owner: { select: { timezone: true } },
-                    members: {
-                      where: { inviteStatus: 'accepted', userId: { not: null } },
-                      select: { userId: true, role: true },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: 'asc' },
-      take: 2000,
-    })) as ReminderWithOwner[]
-
-    const familyIds = [...new Set(
-      candidates.flatMap((r) => r.medication?.user?.memberships.map((m) => m.familyId) || []),
-    )]
-    const directFamilies = familyIds.length
-      ? await db.family.findMany({
-          where: { id: { in: familyIds } },
-          select: {
-            id: true,
-            ownerId: true,
-            members: {
-              where: { inviteStatus: 'accepted', userId: { not: null } },
-              select: { userId: true, role: true },
-            },
-          },
-        })
-      : []
-    const directFamilyMap = new Map<string, DirectFamily>()
-    for (const family of directFamilies) directFamilyMap.set(family.id, family)
-
+    let scanned = 0
     let sent = 0
     let skipped = 0
     let failed = 0
     const channels: Record<string, number> = {}
 
-    for (const reminder of candidates) {
-      const medication = reminder.medication
-      if (!medication) {
-        failed++
-        continue
-      }
-
-      const family = medication.familyMember?.family
-      const ownerTimezone = family?.owner.timezone || medication.user?.timezone
-      const ownerClock = safeClock(ownerTimezone, now)
-      const rowDate = reminder.date.toISOString().slice(0, 10)
-
-      // A reminder belongs to the owner-local calendar date. Never fire a
-      // yesterday/tomorrow row merely because the HH:MM matches server time.
-      if (rowDate !== ownerClock.dateStr) {
-        skipped++
-        continue
-      }
-
-      const due = mode === 'tick'
-        ? isDueNow(reminder.time, ownerClock, 8)
-        : reminder.time <= ownerClock.timeStr
-      if (!due) {
-        skipped++
-        continue
-      }
-
-      const recipients = recipientsFor(medication, directFamilyMap)
-      if (recipients.length === 0) {
-        failed++
-        continue
-      }
-
-      let reminderDelivered = false
-      let recipientAttempted = false
-      for (const recipientId of recipients) {
-        const dedupeKey = `dose:${reminder.id}:${recipientId}`
-        recipientAttempted = true
-        try {
-          const already = await db.notificationLog.findFirst({
-            where: {
-              userId: recipientId,
-              channel: 'push',
-              type: 'reminder',
-              status: 'sent',
-              // `body` is encrypted at rest and cannot support substring
-              // matching; dedupeKey is the stable indexed event identifier.
-              dedupeKey,
-              createdAt: { gte: new Date(now.getTime() - 20 * 60 * 60 * 1000) },
-            },
-            select: { id: true },
-          })
-          if (already) {
-            skipped++
-            continue
-          }
-        } catch {
-          // The central claim below remains the final concurrency guard.
-        }
-
-        try {
-          const route = await sendReminder(
-            recipientId,
-            medication.name || 'your medication',
-            medication.dosage || '',
-            reminder.time,
-            {},
-            dedupeKey,
-            { reminderId: reminder.id, medicationId: medication.id },
-          )
-          const channel = route.channel || 'none'
-          channels[channel] = (channels[channel] || 0) + 1
-          if (route.delivered) reminderDelivered = true
-          else if (!route.notificationLogId) failed++
-        } catch (error) {
+    for await (const candidates of pendingBatches(now)) {
+      scanned += candidates.length
+      for (const reminder of candidates) {
+        const medication = reminder.medication
+        if (!medication) {
           failed++
-          logger.phiSafeError(error, 'reminder.multiChannel')
+          continue
         }
-      }
 
-      if (reminderDelivered) {
-        sent++
-        await db.reminder.update({
-          where: { id: reminder.id },
-          data: { reminderCount: { increment: 1 } },
-        }).catch(() => {})
-      } else if (!recipientAttempted) {
-        failed++
+        const family = medication.familyMember?.family
+        const ownerTimezone = family?.owner.timezone || medication.user?.timezone
+        const ownerClock = safeClock(ownerTimezone, now)
+        const rowDate = reminder.date.toISOString().slice(0, 10)
+
+        // A reminder belongs to the owner-local calendar date. Never fire a
+        // yesterday/tomorrow row merely because the HH:MM matches server time.
+        if (rowDate !== ownerClock.dateStr) {
+          skipped++
+          continue
+        }
+
+        const due = mode === 'tick'
+          ? isDueNow(reminder.time, ownerClock, 8)
+          : reminder.time <= ownerClock.timeStr
+        if (!due) {
+          skipped++
+          continue
+        }
+
+        const recipients = recipientsFor(medication)
+        if (recipients.length === 0) {
+          failed++
+          continue
+        }
+
+        let reminderDelivered = false
+        let recipientAttempted = false
+        for (const recipientId of recipients) {
+          const dedupeKey = `dose:${reminder.id}:${recipientId}`
+          recipientAttempted = true
+          try {
+            const already = await db.notificationLog.findFirst({
+              where: {
+                userId: recipientId,
+                channel: 'push',
+                type: 'reminder',
+                status: 'sent',
+                // `body` is encrypted at rest and cannot support substring
+                // matching; dedupeKey is the stable indexed event identifier.
+                dedupeKey,
+                createdAt: { gte: new Date(now.getTime() - 20 * 60 * 60 * 1000) },
+              },
+              select: { id: true },
+            })
+            if (already) {
+              skipped++
+              continue
+            }
+          } catch {
+            // The central claim below remains the final concurrency guard.
+          }
+
+          try {
+            const route = await sendReminder(
+              recipientId,
+              medication.name || 'your medication',
+              medication.dosage || '',
+              reminder.time,
+              {},
+              dedupeKey,
+              { reminderId: reminder.id, medicationId: medication.id },
+            )
+            const channel = route.channel || 'none'
+            channels[channel] = (channels[channel] || 0) + 1
+            if (route.delivered) reminderDelivered = true
+            else if (!route.notificationLogId) failed++
+          } catch (error) {
+            failed++
+            logger.phiSafeError(error, 'reminder.multiChannel')
+          }
+        }
+
+        if (reminderDelivered) {
+          sent++
+          try {
+            if (!await recordReminderDelivery(reminder.id, reminder.reminderCount)) failed++
+          } catch (error) {
+            failed++
+            logger.phiSafeError(error, 'reminder.recordDelivery')
+          }
+        } else if (!recipientAttempted) {
+          failed++
+        }
       }
     }
 
     return jsonOk({
       checked: true,
       mode,
-      due: candidates.length,
+      due: scanned,
       sent,
       skipped,
       failed,
