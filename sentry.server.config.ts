@@ -2,10 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 
 const sentryDsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-if (!sentryDsn && process.env.NODE_ENV === 'production') {
-  console.warn('Sentry DSN is not configured. Error reporting is disabled.');
-}
-
+// With no DSN, the Next.js request error hook still reports to runtime logs.
 Sentry.init({
   dsn: sentryDsn,
   environment: process.env.NODE_ENV || 'production',
