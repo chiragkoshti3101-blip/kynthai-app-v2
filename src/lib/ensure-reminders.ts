@@ -92,9 +92,14 @@ export async function ensureTodayRemindersForAllActive(): Promise<number> {
       } catch (error) {
         // Some PostgREST deployments only ignore primary-key conflicts.
         // Recheck individual slots only on a concurrent compound-key insert.
-        if ((error as { code?: string })?.code !== '23505') throw error
+        if ((error as { code?: string })?.code !== 'P2002') throw error
         for (const slot of data) {
-          created += await ensureTodayRemindersForMed(slot.medicationId, [slot.time], slot.date)
+          try {
+            await db.reminder.create({ data: slot })
+            created++
+          } catch (duplicate) {
+            if ((duplicate as { code?: string })?.code !== 'P2002') throw duplicate
+          }
         }
       }
     }
