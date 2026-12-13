@@ -20,9 +20,9 @@ export const metadata: Metadata = {
 }
 
 const FAQS = [
-  { q: 'What is Kynthai?', a: 'Kynthai is a privacy-first family health management app that combines medication reminders, drug interaction checking, doctor consultations, lab test bookings, and family health coordination in one platform.' },
+  { q: 'What is Kynthai?', a: 'Kynthai is a web app for US households to organize medication reminders and coordinate family care. Consultations and lab bookings depend on partner availability.' },
   { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Koshti, based in Harrisonville, Missouri.' },
-  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free tier with medication reminders, drug interaction checks, and up to 10 medications. Paid plans start at $19.99/month.' },
+  { q: 'Is Kynthai free?', a: 'Yes. The Free plan includes one member profile, personal reminders, and up to 10 medications. Linked caregiver alerts require Family Pro.' },
 ]
 
 export default function PressPage() {
@@ -38,7 +38,7 @@ export default function PressPage() {
         </h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          <span>Last updated: December 2, 2026</span>
+          <span>Product information and availability</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -54,34 +54,25 @@ export default function PressPage() {
           <p><strong>Founder &amp; CEO:</strong> Chirag Koshti</p>
           <p><strong>Website:</strong> <a href="https://kynthai.app" className="text-emerald-700 underline" target="_blank" rel="noopener noreferrer">kynthai.app</a></p>
           <p><strong>Category:</strong> Family Health Management / Medication Adherence / Digital Health</p>
-          <p><strong>Platforms:</strong> iOS, Android, Web</p>
+          <p><strong>Platform:</strong> Web. Check the <Link href="/download" className="text-emerald-800 underline dark:text-emerald-300">download page</Link> for current mobile availability.</p>
         </div>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Product Description</h2>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          Kynthai is a privacy-first family health management app designed for households where one
-          person often manages health for 2-4 family members. It combines smart medication reminders
-          with snooze, streaks, and caretaker alerts; AI-powered drug interaction checking; video
-          consultations with verified licensed doctors; lab test bookings with sample pickup; pill
-          identification via camera; prescription scanning; family care coordination; health insights
-          and weekly AI reports; and emergency SOS alerts to family members.
+          Kynthai helps US households organize medication schedules. Family Pro supports up to four
+          profiles, a caregiver dashboard and alerts for unconfirmed doses. An unconfirmed dose
+          does not prove medication was missed, and alert delivery is not guaranteed.
         </p>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          Unlike single-patient medication apps, Kynthai was built from day one for multi-member
-          households. Parents&apos; medications, children&apos;s schedules, and elderly care all live in the
-          same dashboard with caregiver alerts and missed-dose escalation.
+          AI-assisted tools are informational and may be incomplete. Confirm medication details
+          with a pharmacist or clinician. Consultations and lab bookings depend on partner availability.
         </p>
 
-        <h2 className="mt-10 text-2xl font-semibold text-slate-900">Key Statistics</h2>
+        <h2 className="mt-10 text-2xl font-semibold text-slate-900">Plan overview</h2>
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
-          <li>Up to 4 family member profiles per account</li>
-          <li>Free tier: 1 member, up to 10 medications, 3 AI chats/day, all reminders</li>
-          <li>Plus plan: $19.99/month or $119/year (unlimited medications, AI chat, interaction checks)</li>
-          <li>Family Pro: $39.99/month or $249/year (up to 4 members, caretaker dashboard, missed-dose escalation)</li>
-          <li>Launch pricing: $9.99/month Plus, $19.99/month Family Pro for first 3 months</li>
-          <li>Medication adherence improves by up to 50% with reminder apps (WHO)</li>
-          <li>50% of patients do not take medications as prescribed (CDC)</li>
-          <li>$290 billion annual cost of medication non-adherence in the US (NEHI)</li>
+          <li>Free: one member profile and personal medication reminders.</li>
+          <li>Family Pro: up to four member profiles and linked caregiver alerts.</li>
+          <li><Link href="/pricing" className="text-emerald-800 underline dark:text-emerald-300">See current plans and prices</Link>.</li>
         </ul>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Founder Bio</h2>
@@ -104,21 +95,12 @@ export default function PressPage() {
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Suggested Angles for Coverage</h2>
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
-          <li><strong>The medication adherence crisis:</strong> 50% of patients don&apos;t take medications as prescribed. Kynthai addresses this with family-centered reminders and caregiver alerts.</li>
+          <li><strong>The medication adherence crisis:</strong> How families coordinate reminders and follow up when a dose remains unconfirmed.</li>
           <li><strong>Family caregiving technology:</strong> How digital tools help adult children manage aging parents&apos; medications remotely.</li>
           <li><strong>Privacy-first health tech:</strong> Kynthai&apos;s approach to health data privacy without HIPAA claims — transparent, user-controlled data.</li>
           <li><strong>AI in medication management:</strong> Drug interaction checking, prescription scanning, and pill identification powered by AI.</li>
           <li><strong>Multi-generational health coordination:</strong> One dashboard for the whole family&apos;s medications, appointments, and health records.</li>
         </ul>
-
-        <h2 className="mt-10 text-2xl font-semibold text-slate-900">Quotes</h2>
-        <blockquote className="mt-4 border-l-4 border-emerald-500 pl-4 italic text-slate-600">
-          &quot;We built Kynthai because medication management isn&apos;t a solo activity — it&apos;s a family
-          responsibility. When your parent misses a dose, you should know. When your child&apos;s
-          prescription interacts with something else, you should be warned. Kynthai makes that
-          possible.&quot;
-          <footer className="mt-2 text-sm not-italic text-slate-500">— Chirag Koshti, Founder &amp; CEO, Kynthai</footer>
-        </blockquote>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Media Contact</h2>
         <div className="mt-4 space-y-2 text-slate-600">
