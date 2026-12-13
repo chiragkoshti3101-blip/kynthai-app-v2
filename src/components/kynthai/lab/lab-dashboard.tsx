@@ -116,8 +116,11 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
   const [bookings, setBookings] = React.useState<BookingRow[]>([])
   const [loading, setLoading] = React.useState(true)
 
-  const [notes, setNotes] = React.useState('')
-  const [resultFile, setResultFile] = React.useState<File|null>(null)
+  // Per-booking drafts. The results list renders one uploader per pending
+  // booking, so file + notes must be keyed by booking id — a single shared
+  // value leaks one patient's file into another patient's row and upload.
+  const [notesMap, setNotesMap] = React.useState<Record<string,string>>({})
+  const [resultFiles, setResultFiles] = React.useState<Record<string, File|null>>({})
   const [uploadingFor, setUploadingFor] = React.useState<string|null>(null)
   const [travelQuoteDollars, setTravelQuoteDollars] = React.useState(
     profile.longDistanceTravelFeeCents ? (profile.longDistanceTravelFeeCents / 100).toFixed(2) : '',
@@ -233,24 +236,27 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
   }
 
   const uploadResults = async (bookingId: string) => {
-    if (!resultFile) { toast({title: 'Select a file first', variant: 'destructive'}); return }
+    const file = resultFiles[bookingId]
+    if (!file) { toast({title: 'Select a file first', variant: 'destructive'}); return }
     try {
       setUploadingFor(bookingId)
-      const fd = new FormData(); fd.append('file', resultFile)
+      const fd = new FormData(); fd.append('file', file)
       const ur = await fetch('/api/upload', {method: 'POST', body: fd})
       if (!ur.ok) throw new Error('File upload failed')
       const {fileToken} = await ur.json()
       const pr = await fetch('/api/lab-bookings/' + bookingId + '/results', {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({resultsFile: fileToken, resultsNote: notes, status: 'completed'}),
+        body: JSON.stringify({resultsFile: fileToken, resultsNote: notesMap[bookingId] ?? '', status: 'completed'}),
       })
       if (!pr.ok) {
         const err = await pr.json().catch(() => ({}))
         throw new Error(err.error || 'Submit failed')
       }
       toast({title: 'Results uploaded — patient notified'})
-      setNotes(''); setResultFile(null)
+      // Clear only the draft for the booking that was just submitted.
+      setNotesMap(m => { const n = {...m}; delete n[bookingId]; return n })
+      setResultFiles(m => { const n = {...m}; delete n[bookingId]; return n })
       fetchData()
       setTab('bookings')
     } catch(e: any) { toast({title: e.message, variant: 'destructive'}) }
@@ -577,29 +583,29 @@ export function LabDashboard({ user, profile, onLogout }: LabDashboardProps) {
                       <div className="space-y-2">
                         <textarea
                           placeholder="Add results notes..."
-                          value={notes}
-                          onChange={e => setNotes(e.target.value)}
+                          value={notesMap[b.id] ?? ''}
+                          onChange={e => setNotesMap(m => ({...m, [b.id]: e.target.value}))}
                           disabled={uploadingFor !== null}
                           rows={3}
                           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60 resize-none"
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           <label className={cn('flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs cursor-pointer transition-colors',
-                            resultFile ? 'border-emerald-500/50 bg-emerald-500/5 text-emerald-600' : 'border-border hover:border-emerald-500/40 text-muted-foreground',
+                            resultFiles[b.id] ? 'border-emerald-500/50 bg-emerald-500/5 text-emerald-600' : 'border-border hover:border-emerald-500/40 text-muted-foreground',
                             uploadingFor !== null && 'opacity-50 pointer-events-none'
                           )}>
                             <Upload className="h-4 w-4" />
-                            {resultFile ? resultFile.name : 'Attach PDF/JPG/PNG'}
+                            {resultFiles[b.id] ? resultFiles[b.id]!.name : 'Attach PDF/JPG/PNG'}
                             <input id={inputId} type="file"
                               accept="application/pdf,image/jpeg,image/png"
                               disabled={uploadingFor !== null}
                               className="hidden"
-                              onChange={e => setResultFile(e.target.files?.[0] ?? null)}
+                              onChange={e => setResultFiles(m => ({...m, [b.id]: e.target.files?.[0] ?? null}))}
                             />
                           </label>
                           <button
                             onClick={() => uploadResults(b.id)}
-                            disabled={uploadingFor !== null || !resultFile}
+                            disabled={uploadingFor !== null || !resultFiles[b.id]}
                             className="ml-auto inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
                           >
                             {uploadingFor === b.id ? 'Uploading...' : 'Upload results'}
