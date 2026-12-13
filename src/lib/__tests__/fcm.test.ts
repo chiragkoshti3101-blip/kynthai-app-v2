@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { sendFcmMessage } from '../fcm'
+import { sendFcmMessage } from '../fcm-http-v1'
 
 const mocks = vi.hoisted(() => ({ authorize: vi.fn(), request: vi.fn() }))
 vi.mock('google-auth-library', () => ({

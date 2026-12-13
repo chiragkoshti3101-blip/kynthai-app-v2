@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-import { sendFcmMessage } from './fcm'
+import { sendFcmMessage } from './fcm-http-v1'
 
 /**
  * Runtime-only require — module names are NOT string literals so

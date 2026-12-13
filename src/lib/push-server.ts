@@ -1,4 +1,4 @@
-import { sendFcmMessage } from './fcm'
+import { sendFcmMessage } from './fcm-http-v1'
 import { db } from '@/lib/db'
 import { logger } from '@/lib/logger'
 import { Notification } from '@parse/node-apn'
