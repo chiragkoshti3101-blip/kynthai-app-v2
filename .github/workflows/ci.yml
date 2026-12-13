@@ -52,7 +52,6 @@ jobs:
           (cd "$root" && supabase init)
           mkdir -p "$root/supabase/migrations"
           pnpm exec prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > "$root/supabase/migrations/20261115000000_fixture.sql"
-          cp supabase/migrations/20261116*.sql "$root/supabase/migrations/"
       - name: Start local PostgREST and private storage
         run: |
           cd "$RUNNER_TEMP/kynthai-ci"
@@ -65,7 +64,15 @@ jobs:
           [[ "$NEXT_PUBLIC_SUPABASE_URL" == 'http://127.0.0.1:54321' ]] || exit 1
           SUPABASE_SERVICE_ROLE_KEY=$(jq -er '.SERVICE_ROLE_KEY' <<< "$config")
           NEXT_PUBLIC_SUPABASE_ANON_KEY=$(jq -er '.ANON_KEY' <<< "$config")
+          local_db=$(jq -er '.DB_URL' <<< "$config")
+          [[ "$local_db" == postgresql://*@127.0.0.1:54322/postgres ]] || exit 1
           unset config
+          # Apply the multi-statement PL/pgSQL files with psql, not a prepared statement.
+          for migration in supabase/migrations/20261116*.sql; do
+            psql -X -v ON_ERROR_STOP=1 "$local_db" -f "$migration" >/dev/null
+          done
+          psql -X -v ON_ERROR_STOP=1 "$local_db" -c "NOTIFY pgrst, 'reload schema';"
+          unset local_db
           echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
           echo "::add-mask::$NEXT_PUBLIC_SUPABASE_ANON_KEY"
           export NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_ANON_KEY
