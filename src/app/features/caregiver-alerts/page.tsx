@@ -45,7 +45,7 @@ export default function CaregiverAlertsPage() {
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Caregiver Alerts</h1>
         <p className="mt-4 text-lg text-slate-600">
-          Keep family in the loop. When a dose is missed, caretakers are alerted automatically.
+          Keep family in the loop. On Family Pro, an unconfirmed dose can trigger a caregiver alert; delivery is not guaranteed.
           Coordinate care across up to 4 family members from one dashboard.
         </p>
 
@@ -55,7 +55,7 @@ export default function CaregiverAlertsPage() {
           <li>Assign a caretaker role to family members who should receive alerts.</li>
           <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Caretakers can view adherence history, upcoming doses, and missed-dose trends on the dashboard.</li>
-          <li>SOS emergency alerts can be triggered manually to notify all linked caretakers and doctors.</li>
+          <li>SOS alerts can help notify linked contacts. For an emergency, call local emergency services directly.</li>
         </ol>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Feature status</h2>
@@ -90,8 +90,7 @@ export default function CaregiverAlertsPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
           Caregiver access is role-based. Caretakers see only the data necessary for care coordination
-          (adherence, missed doses, upcoming medications). Health data is encrypted in transit (TLS 1.3)
-          and at rest (AES-256-GCM). You can revoke caretaker access at any time from your account settings.
+          (adherence, missed doses, upcoming medications). Traffic uses TLS; uploaded documents and prescription images are additionally encrypted at rest. You can revoke caretaker access at any time from your account settings.
         </p>
 
         <div className="mt-10 flex flex-wrap gap-3">
