@@ -17,17 +17,20 @@ export type DemoRole = 'patient' | 'doctor' | 'caretaker' | 'lab' | 'admin'
 // (created by ensureDemoUsers / prisma/seed.js). The prod-domain addresses
 // (e.g. admin@kynthai.app) are real staff accounts and must never be the
 // target of a known-password demo login.
-const DEMO_ACCOUNTS: Record<DemoRole, string> = {
+// Admin is intentionally absent: `DEMO_LOGIN_EMAILS` in demo-accounts.ts
+// excludes it because an admin demo identity could read every account, and
+// the login route refuses to provision it in production anyway. Keeping it
+// here only produced a #admin demo link that dead-ends on a deployed host.
+const DEMO_ACCOUNTS: Record<Exclude<DemoRole, 'admin'>, string> = {
   patient: 'patient@demo.kynthai.app',
   doctor: 'priya@demo.kynthai.app',
   caretaker: 'caretaker@demo.kynthai.app',
   lab: 'pathlabs@demo.kynthai.app',
-  admin: 'admin@demo.kynthai.app',
 }
 
-export const DEMO_ROLES: DemoRole[] = ['patient', 'doctor', 'caretaker', 'lab', 'admin']
+export const DEMO_ROLES: DemoRole[] = ['patient', 'doctor', 'caretaker', 'lab']
 
-export async function runDemoLogin(role: DemoRole): Promise<boolean> {
+export async function runDemoLogin(role: Exclude<DemoRole, 'admin'>): Promise<boolean> {
   // Targets below are the seeded read-only demo identities, which keep their
   // demo password on deployed hosts; the login route allowlists exactly these
   // addresses (and rejects the demo password for any other account).

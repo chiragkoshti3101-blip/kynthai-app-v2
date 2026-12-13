@@ -305,7 +305,7 @@ export function LoginPage({
     } catch { /* history may be unavailable; ignore */ }
 
     const role = (DEMO_ROLES as string[]).includes(hashRole)
-      ? (hashRole as DemoRole)
+      ? (hashRole as Exclude<DemoRole, 'admin'>)
       : 'caretaker';
     setDemoBusy(true);
     void (async () => {
@@ -814,7 +814,7 @@ export function LoginPage({
                         // reload. Pick a portal above (Family/Patient/Doctor/Lab)
                         // then one tap enters that demo.
                         setDemoBusy(true);
-                        const role = loginPortal as DemoRole;
+                        const role = loginPortal as Exclude<DemoRole, 'admin'>;
                         const ok = await runDemoLogin(role);
                         if (ok) {
                           router.push(demoRolePath(role));
