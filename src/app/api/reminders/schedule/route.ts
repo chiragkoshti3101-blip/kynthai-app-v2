@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { logAudit } from '@/lib/auth'
 import { rateLimit } from '@/lib/security'
 import { ensureTodayRemindersForAllActive } from '@/lib/ensure-reminders'
 import { requireSystemToken, jsonOk, jsonError } from '@/lib/api-helpers'
@@ -30,11 +29,21 @@ export async function POST(req: NextRequest) {
   try {
     const medicationsScanned = await db.medication.count({ where: { active: true } })
     const remindersCreated = await ensureTodayRemindersForAllActive()
-    await logAudit(
-      user.id,
-      'reminder.schedule',
-      `created=${remindersCreated} meds=${medicationsScanned}`,
-    )
+    // Scheduled requests have a synthetic actor, not a row in users.
+    const scheduled = user.id === 'system'
+    await db.auditLog.create({
+      data: {
+        userId: scheduled ? null : user.id,
+        action: 'reminder.schedule',
+        category: 'system',
+        outcome: 'success',
+        metadata: JSON.stringify({
+          actor: scheduled ? 'scheduler' : 'administrator',
+          medicationsScanned,
+          remindersCreated,
+        }),
+      },
+    })
     return jsonOk({
       medicationsScanned,
       remindersCreated,

@@ -28,7 +28,6 @@ import { cn } from '@/lib/utils'
 import { isNativeShell, isStandaloneDisplay } from '@/lib/native-shell';
 import { getCsrfToken } from '@/lib/client-fetch';
 import { KynthaiBrand } from './logo';
-import { FadeIn } from './animations';
 import { TurnstileWidget, type TurnstileWidgetHandle } from './turnstile-widget';
 import { runDemoLogin, demoRolePath, type DemoRole, DEMO_ROLES } from '@/lib/demo-login';
 import { AppLoader } from '@/components/kynthai/app-loader';
@@ -679,7 +678,7 @@ export function LoginPage({
             </div>
           </div>
 
-          <FadeIn delay={0.1} className="order-1 min-w-0 lg:order-2">
+          <div className="order-1 min-w-0 lg:order-2">
             <Card className="overflow-hidden border-emerald-500/20 shadow-xl shadow-emerald-900/5">
               <CardContent className="p-5 sm:p-8">
                 {/* Mobile-only: clear sign-in title + compact role chips */}
@@ -1040,7 +1039,7 @@ export function LoginPage({
                 </div>
               </CardContent>
             </Card>
-          </FadeIn>
+          </div>
         </div>
       </div>
     </div>
