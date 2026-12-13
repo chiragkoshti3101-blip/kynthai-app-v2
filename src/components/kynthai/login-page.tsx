@@ -624,7 +624,7 @@ export function LoginPage({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
           >
             <Download className="h-3.5 w-3.5" />
-            Get app
+            Install guide
           </button>
           )}
         </div>
@@ -647,7 +647,7 @@ export function LoginPage({
               className="mt-4 hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3 py-2.5 text-sm font-medium text-emerald-800 hover:bg-emerald-500/10 dark:text-emerald-200 lg:inline-flex"
             >
               <Download className="h-4 w-4 shrink-0" />
-              Download Android app for reliable notifications
+              Get Kynthai on your phone
             </a>
             )}
             {/* Desktop: full role cards. Mobile chips live above the form. */}

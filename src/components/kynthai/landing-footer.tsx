@@ -101,7 +101,7 @@ export function LandingFooter() {
           <FooterColumn
             title="Product"
             links={[
-              { label: 'Download Android app', href: '/download' },
+              { label: 'Install guide', href: '/download' },
               { label: 'Pricing', href: '/pricing' },
               { label: 'Features', href: '/features' },
               { label: 'Medication Reminders', href: '/features/medication-reminders' },

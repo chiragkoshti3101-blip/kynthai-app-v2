@@ -5,6 +5,7 @@ import { LegalLayout } from '@/components/kynthai/legal/privacy-policy'
 import nppData from './npp-content.json'
 
 export const metadata: Metadata = {
+  alternates: { canonical: 'https://kynthai.app/privacy-practices' },
   title: { absolute: 'Privacy Practices | Kynthai' },
   description: 'How Kynthai puts its privacy promises into daily practice: data minimisation, access controls, retention limits, and how we handle health records end to end.',
 }
@@ -38,7 +39,7 @@ export default function PrivacyPracticesPage() {
               return <div key={i} className="h-2" />
             }
             if (trimmed.startsWith('# ')) {
-              return <h1 key={i} className="text-2xl font-bold mt-6 mb-3">{trimmed.slice(2)}</h1>
+              return <h2 key={i} className="text-2xl font-bold mt-6 mb-3">{trimmed.slice(2)}</h2>
             }
             if (trimmed.startsWith('## ')) {
               return <h2 key={i} className="text-xl font-semibold mt-5 mb-2">{trimmed.slice(3)}</h2>

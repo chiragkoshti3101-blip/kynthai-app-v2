@@ -29,7 +29,7 @@ const ROWS: { label: string; kynthai: string; medisafe: string }[] = [
   {
     label: "Profiles in one account",
     kynthai: "Up to 4 (Family Pro)",
-    medisafe: "One profile per account",
+    medisafe: "Dependent profiles supported",
   },
   {
     label: "Caregiver alerts",
@@ -58,7 +58,7 @@ const ROWS: { label: string; kynthai: string; medisafe: string }[] = [
   },
   {
     label: "Platforms",
-    kynthai: "Web app plus Android build",
+    kynthai: "Web app",
     medisafe: "iOS and Android apps",
   },
   {
@@ -80,7 +80,7 @@ const FAQ = [
   },
   {
     q: "Does Medisafe support caregivers?",
-    a: "Yes. Medisafe offers caregiver alerts through its Medfriend feature. The difference is scope: Medisafe connects a helper to one person, while Kynthai manages up to four member profiles in one account with a single caregiver dashboard.",
+    a: "Yes. Medisafe offers caregiver alerts through its Medfriend feature. Dependent profiles also let a caregiver manage medication schedules.",
   },
   {
     q: "Can I use both apps?",
@@ -100,9 +100,7 @@ export default function VsMedisafePage() {
       <p className="mt-2 text-sm text-slate-500">Last verified: 2026-12-01</p>
 
       <p className="mt-6 text-lg leading-relaxed text-slate-700">
-        Medisafe is the better choice for one person managing their own medicines. Kynthai is the
-        better choice when an adult child is coordinating care for a parent, because the family
-        dashboard, caretaker escalation and in-app consults are the product rather than an add-on.
+        Both apps support families. <a className="underline" href="https://help-center.medisafe.com/en/articles/9708717-what-is-the-difference-between-medfriend-and-dependent-profiles">Medisafe distinguishes Medfriends from Dependents</a>. Choose based on whether you need to follow reminders, manage a schedule directly or coordinate up to four profiles in the Kynthai Family Pro dashboard.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">Side by side</h2>
@@ -132,8 +130,8 @@ export default function VsMedisafePage() {
       <h2 className="mt-10 text-xl font-semibold text-slate-900">Where Medisafe wins</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-700">
         <li>It has a longer track record and a larger install base, which helps if store reviews are your main reassurance.</li>
-        <li>It is a focused single-user experience, with no family setup to configure first.</li>
-        <li>It ships native iOS and Android apps; Kynthai currently offers the web app plus an Android build.</li>
+        <li>Medfriends can monitor reminders while a caregiver can manage a Dependent profile directly.</li>
+        <li>It ships native iOS and Android apps; Kynthai currently offers the web app.</li>
       </ul>
 
       <h2 className="mt-8 text-xl font-semibold text-slate-900">Where Kynthai wins</h2>

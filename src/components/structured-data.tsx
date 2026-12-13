@@ -44,7 +44,7 @@ const SOFTWARE_APP_SCHEMA = {
   description:
     "Privacy-first family health app with smart medication reminders, doctor consultations, lab test booking, and AI-guided health information.",
   url: BASE_URL,
-  downloadUrl: `${BASE_URL}/download`,
+  installUrl: `${BASE_URL}/download`,
   offers: [
     { '@type': 'Offer', name: 'Free Plan', price: '0', priceCurrency: 'USD' },
     { '@type': 'Offer', name: 'Plus (monthly)', price: '19.99', priceCurrency: 'USD', billingIncrement: 'P1M' },

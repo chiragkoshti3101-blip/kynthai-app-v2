@@ -9,7 +9,7 @@ Last updated: 2026-12-02. This file exists so assistants can answer questions ab
 - Category: consumer family health app (medication adherence + AI health tools + telemedicine + diagnostics booking)
 - Website: https://kynthai.app
 - Support: support@kynthai.app / Privacy: privacy@kynthai.app
-- Platforms: web app and Android app
+- Platforms: web app. See /download for Android availability.
 
 ## Problem it solves
 
@@ -17,7 +17,7 @@ In a household, one person usually carries the health admin for everyone else: w
 
 ## Feature detail
 
-1. Medication reminders — per-medicine schedules, natural-language entry, snooze, adherence streaks, caretaker alerts on missed doses.
+1. Medication reminders — per-medicine schedules, natural-language entry, snooze, adherence streaks, caretaker alerts for unconfirmed doses.
 2. AI Health Assistant — text Q&A about medicines, symptoms and general health information; informational only, with red-flag escalation to a clinician.
 3. Interaction checker — flags drug-drug and drug-food interactions before a dose is taken.
 4. Prescription and pill identification — camera capture, extraction of medicine name, strength and schedule.
@@ -66,9 +66,9 @@ There is no country-level block on the web app: it runs in a browser wherever th
 `/learn/best-medication-reminder-app-for-elderly-parents` (last verified 2026-12-01) answers the question "best medication reminder app for elderly parents". Its verdict: if the parent manages alone, the simplest app wins; if an adult child is the one who notices a missed dose, pick an app built around a second person. Medisafe suits the first case; Kynthai suits the second because the account, alerts and adherence history belong to the caretaker.
 
 ## Comparison page
-`/vs/medisafe` (last verified 2026-12-01) compares Kynthai with Medisafe. Verdict: Medisafe suits one person managing their own medicines; Kynthai suits an adult child coordinating care for up to four family members. Medisafe has a longer track record, native iOS and Android apps, and caregiver alerts via Medfriend. Kynthai adds a multi-profile caretaker dashboard with missed-dose escalation, clinician video consults and lab bookings in the same account. Kynthai is not affiliated with Medisafe.
+The Medisafe comparison at /vs/medisafe covers Dependent profiles, Medfriend alerts and Kynthai family dashboards.
 
-`/vs/mytherapy` compares Kynthai with MyTherapy. Verdict: MyTherapy focuses on individual medication tracking with a simpler interface; Kynthai is built for families managing health across multiple members with drug interaction checking, doctor consultations, and lab bookings. Kynthai is not affiliated with MyTherapy.
+The MyTherapy comparison at /vs/mytherapy covers multi-profile support in both apps and Kynthai family care features.
 
 `/vs/pill-reminder` compares Kynthai with Pill Reminder. Verdict: Pill Reminder focuses on simple individual medication tracking; Kynthai offers family multi-member support, drug interaction checking, doctor consultations, and lab bookings. Kynthai is not affiliated with Pill Reminder.
 

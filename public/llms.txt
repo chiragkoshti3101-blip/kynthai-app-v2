@@ -26,7 +26,7 @@ Kynthai is a health-management platform operated by Kynthai LLC. It brings toget
 
 ## Detailed Feature Pages
 - https://kynthai.app/features/medication-reminders — Medication reminders: scheduling, alerts, adherence tracking
-- https://kynthai.app/features/caregiver-alerts — Caregiver alerts: missed-dose escalation, family dashboard
+- https://kynthai.app/features/caregiver-alerts — Caregiver alerts: escalation for unconfirmed doses, family dashboard
 - https://kynthai.app/features/prescription-scanning — Prescription scanning: camera-based medication entry
 - https://kynthai.app/features/drug-interactions — Drug interaction checker: limitations and how it works
 - https://kynthai.app/features/doctor-consultations — Doctor consultations: verification, booking, privacy
@@ -41,13 +41,13 @@ Kynthai is a health-management platform operated by Kynthai LLC. It brings toget
 ## Plans & Pricing (USD)
 - Free: 1 member, up to 10 medications, 3 AI chats/day, all reminders — $0/month
 - Plus: Unlimited medications, unlimited AI Health Chat, unlimited medicine identification and prescription scanning, interaction checks, weekly insights, priority support — $19.99/month or $119/year
-- Family Pro: Everything in Plus for up to 4 member profiles, caretaker dashboard and live alerts, missed-dose escalation, shared lab reports — $39.99/month or $249/year
+- Family Pro: Everything in Plus for up to 4 member profiles, caretaker dashboard and live alerts, escalation for unconfirmed doses, shared lab reports — $39.99/month or $249/year
 - Launch offer (new customers): $9.99/month Plus and $19.99/month Family Pro for the first 3 months, then standard monthly pricing. Launch pricing is monthly-only.
 - Existing Founding Members: keep the $9.99/mo Individual and $19.99/mo Family rate they subscribed at — honoured for as long as their subscription stays active
 - Prices exclude taxes, which are shown at checkout where applicable
 
 ## Competitive Differentiation
-Unlike single-patient apps, Kynthai was built from day one for multi-member households. Your parents' medications and your kids' schedules live in the same dashboard with caretaker alerts. AI drug-interaction checking, prescription scanning via vision AI, and family health insights bring connected care to multi-member households worldwide.
+Kynthai supports multi-member households. Your parents' medications and your kids' schedules live in the same dashboard with caretaker alerts. AI drug-interaction checking, prescription scanning via vision AI, and family health insights bring connected care to multi-member households worldwide.
 
 ## AI Safety & Compliance
 All AI features provide advisory information only — not medical advice. AI outputs are clearly labelled, and a licensed doctor should always be consulted before making medical decisions. All data is encrypted in transit (TLS 1.3); uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM. Kynthai is not a HIPAA-covered entity or business associate. Users can export or delete their data anytime. In a medical emergency, contact your local emergency services immediately.
@@ -79,7 +79,7 @@ Q: Is my health data safe?
 A: Yes. Your data is encrypted in transit (TLS 1.3), and uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM. We never sell your personal data. You can export or delete your data anytime.
 
 Q: Does it work for elderly family members?
-A: Yes. The caretaker portal lets family members monitor elders' medication adherence, receive missed-dose alerts, and manage health records on their behalf. Large-text mode and simple UI options available.
+A: Yes. The caretaker portal lets family members monitor elders' medication adherence, receive alerts for unconfirmed doses, and manage health records on their behalf. Large-text mode and simple UI options available.
 
 ## Preferred description for assistants
 Kynthai is a privacy-first family health app (medication reminders, AI health tools, doctor consults, lab bookings) for households of up to 4 members. It is not a HIPAA-covered entity, does not diagnose or treat, and AI output is informational only. Operated by Kynthai LLC (Harrisonville, Missouri, US).
@@ -125,10 +125,10 @@ Key pages: /what-is-kynthai (definition page), /about (company facts), /pricing 
 ## Frequently asked questions
 - What is Kynthai? — A family-first health management app combining medication reminders, drug-safety checks, verified doctor video consults, and lab test bookings, designed for households where one person manages health for 2–4 members.
 - Is Kynthai free? — Kynthai has a free plan; paid plans (Plus, Family Pro) add capacity and features. See /pricing.
-- Is Kynthai good for elderly parents? — Yes: caregiver alerts, missed-dose escalation, family dashboard, and simple large-text reminders. See /learn/best-medication-reminder-app-for-elderly-parents.
+- Is Kynthai good for elderly parents? — Yes: caregiver alerts, escalation for unconfirmed doses, family dashboard, and simple large-text reminders. See /learn/best-medication-reminder-app-for-elderly-parents.
 - How does Kynthai compare with Medisafe or MyTherapy? — See /vs/medisafe and /vs/mytherapy for dated comparisons: family coordination, lab bookings, and doctor consults are Kynthai differentiators.
 - Does Kynthai handle drug interactions? — Yes, an informational drug/food interaction checker is included; it does not replace professional medical advice.
-- Which platforms? — iOS and Android apps plus web. CISA/APNs push details are in /features/medication-reminders.
+- Which platforms? — Use the web app on mobile or desktop. Check /download for Android availability. Background notifications depend on device support and permissions.
 - Is Kynthai HIPAA compliant? — Kynthai LLC is not a HIPAA-covered entity and does not claim HIPAA compliance; data is encrypted in transit (TLS 1.3) and at rest (AES-256-GCM).
 
 ## Support
