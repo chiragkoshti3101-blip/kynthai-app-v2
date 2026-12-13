@@ -1,8 +1,8 @@
-const { chromium } = require('@playwright/test')
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const base = 'http://127.0.0.1:3344'
 async function main() {
+  const { chromium } = await import('@playwright/test')
+  const assert = await import('node:assert/strict')
+  const fs = await import('node:fs')
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {})
   try {
     const page = await browser.newPage({serviceWorkers:'block'})
