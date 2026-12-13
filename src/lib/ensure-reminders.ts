@@ -40,21 +40,65 @@ export async function ensureTodayRemindersForMed(
 
 /** Ensure every active medication has reminder rows for its owner’s local date. */
 export async function ensureTodayRemindersForAllActive(): Promise<number> {
-  const meds = await db.medication.findMany({
-    where: { active: true },
-    select: {
-      id: true,
-      times: true,
-      user: { select: { timezone: true } },
-      familyMember: {
-        select: { family: { select: { owner: { select: { timezone: true } } } } },
-      },
-    },
-  })
-  let n = 0
-  for (const med of meds) {
-    const timezone = med.familyMember?.family.owner.timezone || med.user?.timezone || DEFAULT_TZ
-    n += await ensureTodayRemindersForMed(med.id, med.times, localReminderDate(timezone))
+  const now = new Date()
+  const size = 80
+  let after: string | undefined
+  let created = 0
+  while (true) {
+    const meds: { id: string; times: string; userId: string | null; familyMemberId: string | null }[] =
+      await db.medication.findMany({
+        where: { active: true, deletedAt: null, ...(after ? { id: { gt: after } } : {}) },
+        select: { id: true, times: true, userId: true, familyMemberId: true },
+        orderBy: { id: 'asc' }, take: size,
+      })
+    if (!meds.length) break
+    const last = meds[meds.length - 1].id
+    if (last === after) throw new Error('Medication page did not advance')
+    after = last
+    const ids = [...new Set(meds.flatMap(m => m.userId ? [m.userId] : []))]
+    const familyIds = [...new Set(meds.flatMap(m => m.familyMemberId ? [m.familyMemberId] : []))]
+    const users: { id: string; timezone: string | null }[] = ids.length
+      ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, timezone: true } }) : []
+    const members: { id: string; family: { owner: { timezone: string | null } } }[] = familyIds.length
+      ? await db.familyMember.findMany({
+        where: { id: { in: familyIds } },
+        select: { id: true, family: { select: { owner: { select: { timezone: true } } } } },
+      }) : []
+    const zones = new Map(users.map(u => [u.id, u.timezone]))
+    const ownerZones = new Map(members.map(m => [m.id, m.family?.owner?.timezone]))
+    const planned = meds.map(m => {
+      const zone = (m.familyMemberId && ownerZones.get(m.familyMemberId)) ||
+        (m.userId && zones.get(m.userId)) || DEFAULT_TZ
+      let date: string
+      try { date = clockParts(zone, now).isoDate } catch { date = clockParts(DEFAULT_TZ, now).isoDate }
+      return { id: m.id, date, times: [...new Set(parseTimes(m.times))] }
+    })
+    // Include all statuses so a taken or skipped dose is never scheduled again.
+    const dates = [...new Set(planned.map(p => p.date))]
+    const existing: { medicationId: string; date: Date; time: string }[] = await db.reminder.findMany({
+      where: { medicationId: { in: meds.map(m => m.id) }, date: { in: dates } },
+      select: { medicationId: true, date: true, time: true },
+      orderBy: { id: 'asc' },
+    })
+    const seen = new Set(existing.map(r => JSON.stringify([r.medicationId, r.date.toISOString(), r.time])))
+    const missing = planned.flatMap(p => p.times
+      .filter(time => !seen.has(JSON.stringify([p.id, p.date, time])))
+      .map(time => ({ medicationId: p.id, date: p.date, time, status: 'pending' })))
+    for (let i = 0; i < missing.length; i += 250) {
+      const data = missing.slice(i, i + 250)
+      try {
+        const result = await db.reminder.createMany({ data, skipDuplicates: true })
+        created += result.count
+      } catch (error) {
+        // Some PostgREST deployments only ignore primary-key conflicts.
+        // Recheck individual slots only on a concurrent compound-key insert.
+        if ((error as { code?: string })?.code !== '23505') throw error
+        for (const slot of data) {
+          created += await ensureTodayRemindersForMed(slot.medicationId, [slot.time], slot.date)
+        }
+      }
+    }
+    if (meds.length < size) break
   }
-  return n
+  return created
 }
