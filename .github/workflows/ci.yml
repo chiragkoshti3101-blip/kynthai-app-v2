@@ -54,12 +54,12 @@ jobs:
           run_install: false
 
       - name: Audit committed pnpm dependency graph (fail on high+)
-        # Blocking gate: high/critical CVEs fail CI, EXCEPT the known
-        # next-bundled sharp/postcss advisories whose only npm fix is
-        # next@16.3.1 (breaks the Vercel prod build). See scripts/check-deps.mjs.
+        run: node scripts/deps-audit-check.mjs
+
+      - name: Restore synthetic PostgreSQL backup and verify encryption
         run: |
-          echo "🔍 Running dependency audit — blocking on un-allowlisted HIGH/CRITICAL..."
-          node scripts/deps-audit-check.mjs
+          export PATH="$(pg_config --bindir):$PATH"
+          bash scripts/backup-restore-test.sh
 
       - name: Generate SBOM (CycloneDX)
         run: |
