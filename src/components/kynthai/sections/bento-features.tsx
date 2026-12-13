@@ -98,8 +98,7 @@ export function BentoFeatures() {
           <span className="text-emerald-600">{AI_FEATURE_COUNT} AI features</span>, zero clutter.
         </h2>
         <p className="mt-3 text-muted-foreground">
-          Ask, snap, type — Kynthai turns everyday moments into safer, better-coordinated care for
-          the people you love.
+          Organize everyday medication routines and stay connected with the people you care for. Some AI tools are in preview; availability varies.
         </p>
         </div>
       </ScrollReveal>
@@ -181,12 +180,12 @@ export function BentoFeatures() {
             <SmallFeature
               icon={Camera}
               title="Identify Meds"
-              body="Snap a pill — AI suggests what it might be (informational only, not a diagnosis)."
+              body="AI may suggest possible matches. Never take an unidentified pill based on AI; confirm with a pharmacist."
               accent="from-emerald-500 to-teal-600"
             />
             <SmallFeature
               icon={ShoppingBag}
-              title="Order Medicines"
+              title="Medication & Refill Tracking"
               body="Track medicines and refills in one place."
               accent="from-teal-500 to-emerald-600"
             />
@@ -210,16 +209,14 @@ export function BentoFeatures() {
               <div className="flex-1">
                 <h3 className="text-lg font-semibold sm:text-xl">Drug & Food Interactions</h3>
                 <p className="mt-1 text-xs text-muted-foreground sm:mt-1.5 sm:text-sm">
-                  Kynthai cross-checks every active medication for drug-drug, drug-food and timing
-                  conflicts — with severity tags and suggested alternatives (informational only, not
-                  medical advice).
+                  When available, interaction tools can flag possible drug or food conflicts for discussion with a pharmacist. They are not comprehensive; do not change medication based on AI output.
                 </p>
               </div>
               <Badge
                 variant="outline"
                 className="border-amber-500/30 text-amber-700 dark:text-amber-300"
               >
-                Auto-checked
+                Informational
               </Badge>
             </CardContent>
           </Card>
@@ -235,8 +232,7 @@ export function BentoFeatures() {
                 <h3 className="text-base font-semibold sm:text-lg">Family Care Hub</h3>
               </div>
               <p className="mt-2 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
-                Manage up to 4 family members from a single dashboard. Caretakers get live adherence
-                updates, missed-dose alerts and weekly AI insights.
+                Family Pro supports up to four profiles and caregiver alerts for unconfirmed doses. Delivery depends on device settings and connectivity; weekly AI insights are in preview.
               </p>
                 <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3">
                 {['Alex', 'Jordan', 'You', 'Sam'].map((m, i) => (
@@ -291,8 +287,7 @@ export function BentoFeatures() {
                 <h3 className="text-base font-semibold sm:text-lg">Prescription Scanner</h3>
               </div>
               <p className="mt-2 text-xs text-muted-foreground sm:mt-3 sm:text-sm">
-                Scan a prescription — AI extracts every medication, dose, frequency, and
-                instructions.
+                When scanning is available, AI can suggest medication details. Verify every name, strength, dose and instruction against the original prescription before saving.
               </p>
             </CardContent>
           </Card>
