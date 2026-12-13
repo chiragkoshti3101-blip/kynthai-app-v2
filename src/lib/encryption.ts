@@ -4,7 +4,7 @@
  * Fixes:
  * 1. Encryption key now derived from hex (proper 32-byte key from 64-char hex string)
  * 2. Key versioning support for rotation (stores key version alongside ciphertext)
- * 3. Backward compatible  detects legacy UTF-8-slice keys and re-encrypts
+ * 3. Reads authenticated legacy UTF-8-slice ciphertext without changing stored data
  * 4. Backward compatibility layer for legacy API (encrypt, decryptValue, etc.)
  */
 
@@ -219,12 +219,20 @@ export function encrypt(text: string): string {
  */
 export function decryptionKeys(): Buffer[] {
   const keys = [getKey()]
-  const extra = process.env.ENCRYPTION_PREVIOUS_KEY
-  if (extra && extra.trim()) {
-    for (const candidate of extra.split(',').map((k) => k.trim()).filter(Boolean)) {
-      const isHex = /^[0-9a-fA-F]{64}$/.test(candidate)
-      keys.push(isHex ? Buffer.from(candidate, 'hex') : Buffer.from(candidate.slice(0, 32), 'utf-8'))
-    }
+  const previous = (process.env.ENCRYPTION_PREVIOUS_KEY || '')
+    .split(',').map(value => value.trim()).filter(Boolean)
+  const current = (process.env.ENCRYPTION_KEY || process.env.MASTER_ENCRYPTION_KEY || '').trim()
+  const addKey = (key: Buffer) => {
+    if (key.length === 32 && !keys.some(existing => existing.equals(key))) keys.push(key)
+  }
+
+  for (const key of previous) {
+    if (/^[0-9a-f]{64}$/i.test(key)) addKey(Buffer.from(key, 'hex'))
+  }
+  // Earlier field writers used the first 32 UTF-8 bytes even for hex keys.
+  // Only authenticated GCM decryptions can succeed. Writes always use getKey().
+  for (const key of [current, ...previous]) {
+    if (key) addKey(Buffer.from(key.slice(0, 32), 'utf8'))
   }
   return keys
 }
