@@ -111,7 +111,7 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
             onClick={() => router.push('/download')}
             className="rounded-full px-4 border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
           >
-            Download app
+            Install guide
           </Button>
           <Button
             variant="ghost"
@@ -193,7 +193,7 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
                 size="cta"
                 className="mt-2 w-full border-emerald-500/40"
               >
-                Download Android app
+                Install guide
               </Button>
             </Link>
             <Link href="/login" onClick={() => setOpen(false)}>

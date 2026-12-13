@@ -6,14 +6,14 @@ import { KynthaiBrand } from '@/components/kynthai/logo'
 import { StructuredData } from '@/components/structured-data'
 
 export const metadata: Metadata = {
-  title: 'Download Kynthai for Android',
+  title: 'Get Kynthai on your phone',
   description:
-    'Kynthai runs in the browser today. The Android build is in progress; add Kynthai to your Home Screen for dose alerts in the meantime.',
+    'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
   alternates: { canonical: 'https://kynthai.app/download' },
   openGraph: {
-    title: 'Download Kynthai for Android',
+    title: 'Get Kynthai on your phone',
     description:
-      'Current production Android APK — reliable medication reminders and notifications when the app is closed.',
+      'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
     url: 'https://kynthai.app/download',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Download Kynthai' }],
@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Download Kynthai for Android',
+    title: 'Get Kynthai on your phone',
     description:
-      'Current production Android APK — reliable medication reminders and notifications when the app is closed.',
+      'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
@@ -59,10 +59,9 @@ export default function DownloadPage() {
               className="h-full w-full object-cover"
             />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Download Kynthai</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Get Kynthai on your phone</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Official Android app for medication reminders, family care, doctor and lab alerts —
-            built so notifications work more reliably when the phone is locked.
+            Use the web app today. Check this page for Android download availability.
           </p>
         </div>
 
@@ -79,19 +78,17 @@ export default function DownloadPage() {
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 leading-relaxed">
             <p className="font-semibold">No Android download yet</p>
             <p className="mt-1">
-              An Android build exists internally but is not signed or published, so there is no
-              installable file to hand out. Kynthai works in the browser today: open{' '}
-              <Link href="/app" className="underline font-medium">the app</Link>, then use your
-              browser menu and <strong>Add to Home Screen</strong> to get an icon and dose alerts.
+            Open <Link href="/login" className="underline font-medium">Kynthai in your browser</Link>. On Android, choose Add to Home screen from the browser menu if available. A shortcut does not guarantee reminders when the browser is closed.
             </p>
           </div>
         )}
 
+        {HAS_APK && <>
         <ul className="space-y-3 text-sm text-slate-700">
           <li className="flex gap-3 rounded-xl border border-emerald-100 bg-white p-3">
             <Bell className="h-5 w-5 shrink-0 text-emerald-600" />
             <span>
-              <strong>Better closed-app alerts</strong> — allow notifications after install for dose,
+              <strong>Notification settings</strong> — allow notifications after install for dose,
               doctor, and lab updates.
             </span>
           </li>
@@ -143,13 +140,9 @@ export default function DownloadPage() {
             </a>
           </p>
         </div>
-
+        </> }
         <p className="text-center text-xs text-slate-500 leading-relaxed">
-          This is the current production <strong>APK</strong> (sideload). Play Store <strong>AAB</strong> builds
-          are produced by CI when release signing secrets are configured.
-        </p>
-        <p className="text-center text-xs text-slate-500 leading-relaxed">
-          iPhone: Safari → Share → Add to Home Screen. App Store build comes later.
+          iPhone: Safari → Share → Add to Home Screen.
         </p>
 
         <div className="text-center">

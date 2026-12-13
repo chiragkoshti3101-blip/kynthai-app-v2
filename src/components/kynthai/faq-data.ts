@@ -55,7 +55,7 @@ export const FAQ_PAGE_ENTRIES: readonly FaqEntry[] = [
   },
   {
     q: 'Android app vs website?',
-    a: 'The website works in the browser. The Android APK from /download adds stronger OS-level reminder support. Install it, then allow notifications.',
+    a: 'Use the web app today. Check /download for Android availability. A home screen shortcut does not guarantee closed-app alerts.',
   },
   {
     q: 'How do I sign in?',

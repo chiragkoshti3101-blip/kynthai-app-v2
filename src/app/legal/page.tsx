@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ErrorBoundary } from '@/components/kynthai/error-boundary'
 
 export const metadata: Metadata = {
+  alternates: { canonical: 'https://kynthai.app/legal' },
   title: 'Legal & Privacy',
   description: 'All Kynthai legal documents — privacy policy, terms, CCPA rights, and more.',
 }

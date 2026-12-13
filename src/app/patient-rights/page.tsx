@@ -3,6 +3,7 @@ import { TextWithEmails, ContactEmail, ContactEmailText } from '@/components/kyn
 import { LegalLayout } from '@/components/kynthai/legal/privacy-policy'
 
 export const metadata: Metadata = {
+  alternates: { canonical: 'https://kynthai.app/patient-rights' },
   title: { absolute: 'Patient Rights Statement | Kynthai' },
   description: 'Your rights as a Kynthai platform user — patients, family members, caretakers, and designees.',
 }

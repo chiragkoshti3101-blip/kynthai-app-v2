@@ -26,9 +26,9 @@ export const metadata: Metadata = {
 }
 
 const STATUS = [
-  { feature: 'Scheduled dose reminders', status: 'Live', note: 'Web + Android push notifications' },
+  { feature: 'Scheduled dose reminders', status: 'Live', note: 'In the open web app' },
   { feature: 'Full-screen Taken/Skip prompt (web)', status: 'Live', note: 'When the app is open in browser' },
-  { feature: 'OS-level closed-app alerts', status: 'Live (Android only)', note: 'Requires APK from /download' },
+  { feature: 'OS-level closed-app alerts', status: 'Unavailable on web', note: 'Native Android build required. Check /download for availability.' },
   { feature: 'Caretaker escalation on missed dose', status: 'Live', note: 'Family Pro plan' },
   { feature: 'Adherence streaks & weekly summary', status: 'Live', note: 'All plans' },
   { feature: 'Snooze & reschedule', status: 'Live', note: 'All plans' },
@@ -53,9 +53,9 @@ export default function MedicationRemindersPage() {
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-slate-700">
           <li>Add a medication with name, dose, and schedule (daily, weekly, custom, or as-needed).</li>
           <li>Kynthai creates reminder events for each scheduled dose.</li>
-          <li>When a dose is due, you receive a notification — full-screen Taken/Skip prompt in the browser, or an OS-level alert on Android.</li>
+          <li>When a dose is due, you receive a notification in the open browser with a Taken/Skip prompt.</li>
           <li>Mark the dose as Taken or Skipped. Adherence is tracked automatically.</li>
-          <li>If a dose is missed past the escalation window, caretakers on Family Pro receive an alert.</li>
+          <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Weekly adherence summaries are generated and can be shared with clinicians.</li>
         </ol>
 

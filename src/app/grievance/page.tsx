@@ -5,6 +5,7 @@ import { ContactEmail, ContactEmailText } from '@/components/kynthai/contact-ema
 const GRIEVANCE_EMAIL = 'privacy@kynthai.app'
 
 export const metadata: Metadata = {
+  alternates: { canonical: 'https://kynthai.app/grievance' },
   title: 'Grievance',
   description: 'Submit a grievance, complaint, or escalation to Kynthai support.',
 }

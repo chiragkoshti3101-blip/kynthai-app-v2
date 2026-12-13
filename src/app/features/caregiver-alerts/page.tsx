@@ -32,7 +32,7 @@ const STATUS = [
   { feature: 'SOS emergency alerts', status: 'Live', note: 'Family Pro plan' },
   { feature: 'Shared lab reports with doctors', status: 'Live', note: 'Family Pro plan' },
   { feature: 'Role-based caretaker access', status: 'Live', note: 'All plans with family profiles' },
-  { feature: 'Push notifications to caretakers (closed app)', status: 'Live (Android)', note: 'Requires APK + notification permission' },
+  { feature: 'Push notifications to caretakers (closed app)', status: 'Unavailable on web', note: 'Native Android build required. Check /download for availability.' },
 ] as const
 
 export default function CaregiverAlertsPage() {
@@ -53,7 +53,7 @@ export default function CaregiverAlertsPage() {
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-slate-700">
           <li>Create up to 4 family member profiles under one account.</li>
           <li>Assign a caretaker role to family members who should receive alerts.</li>
-          <li>When a scheduled dose is missed past the escalation window, caretakers receive a notification.</li>
+          <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Caretakers can view adherence history, upcoming doses, and missed-dose trends on the dashboard.</li>
           <li>SOS emergency alerts can be triggered manually to notify all linked caretakers and doctors.</li>
         </ol>

@@ -119,9 +119,9 @@ export function InstallAppBanner({ className }: { className?: string }) {
           <p className="text-xs text-muted-foreground leading-relaxed">
             {android
               ? (HAS_APK
-                  ? 'Official APK for reliable dose alerts, sound, and notifications when the app is closed.'
-                  : 'The Android build is not published yet. Add Kynthai to your Home Screen to get dose alerts today.')
-              : 'Best experience for dose alerts — install on your home screen and enable notifications.'}
+                  ? 'Allow notifications after installation. Delivery depends on your device settings.'
+                  : 'Use Kynthai in your browser or add it to your home screen. Android downloads are currently unavailable.')
+              : 'Add a shortcut for quick access. Notification availability varies by device.'}
           </p>
 
           {ios ? (
@@ -141,7 +141,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
             </>
           ) : (
             <div className="flex flex-wrap gap-2 pt-1">
-              {HAS_APK && (
+              {android && HAS_APK && (
                 <Button size="sm" className="min-h-11 gap-1.5" asChild>
                   <a href={APK_URL} download="Kynthai.apk">
                     <Download className="h-3.5 w-3.5" />

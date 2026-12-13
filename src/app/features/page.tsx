@@ -59,8 +59,8 @@ const FEATURES = [
     href: '/features/lab-booking',
   },
   {
-    title: 'Android app',
-    body: 'Install from kynthai.app/download for stronger closed-app notification support.',
+    title: 'Use Kynthai on your phone',
+    body: 'Use your browser or check the install guide for Android availability.',
     href: '/download',
   },
 ]

@@ -3,10 +3,8 @@ import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
 const FAQS = [
-  { q: 'Is Kynthai better than MyTherapy?', a: 'Kynthai offers family multi-member support (up to 4 profiles), drug interaction checking, doctor consultations, and lab bookings — features MyTherapy does not have. MyTherapy focuses on individual medication tracking with a simpler interface.' },
-  { q: 'Does MyTherapy support family sharing?', a: 'MyTherapy has limited family sharing features. Kynthai was built from day one for multi-member households with shared dashboards and caregiver alerts.' },
-  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free tier with 1 member, up to 10 medications, and all reminders. MyTherapy is also free with ads.' },
-  { q: 'Which app has drug interaction checking?', a: 'Kynthai includes built-in AI drug interaction checking. MyTherapy does not offer drug interaction checking.' },
+  { q: 'Does MyTherapy support family profiles?', a: 'Yes. Its US iOS listing describes multiple profiles in one account.' },
+  { q: 'How many profiles does Kynthai include?', a: 'Free and Plus include one profile. Family Pro supports up to four.' },
 ]
 
 export const metadata: Metadata = {
@@ -45,9 +43,7 @@ export default function VsMyTherapyPage() {
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
-          Both Kynthai and MyTherapy help with medication management, but they serve different needs.
-          MyTherapy focuses on individual medication tracking, while Kynthai is built for families
-          managing health across multiple members.
+          Both apps offer family profiles. The <a className="underline" href="https://apps.apple.com/us/app/pill-reminder-mytherapy/id662170995">MyTherapy iOS listing</a> describes managing several profiles in one account. Kynthai Family Pro combines four profiles with a caretaker dashboard. Check notification support on each phone before choosing.
         </p>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Feature Comparison</h2>
@@ -60,18 +56,8 @@ export default function VsMyTherapyPage() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-slate-200"><td className="py-2">Multi-member family profiles</td><td className="py-2">✅ Up to 4</td><td className="py-2">❌ Limited</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Drug interaction checking</td><td className="py-2">✅ AI-powered</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Caregiver alerts</td><td className="py-2">✅ Real-time</td><td className="py-2">⚠️ Basic</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Doctor consultations</td><td className="py-2">✅ Video</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Lab test booking</td><td className="py-2">✅ Yes</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Prescription scanning</td><td className="py-2">✅ Vision AI</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Pill identification</td><td className="py-2">✅ Camera</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Missed-dose escalation</td><td className="py-2">✅ Yes</td><td className="py-2">❌ No</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Health insights/reports</td><td className="py-2">✅ Weekly AI</td><td className="py-2">⚠️ Basic</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Free tier</td><td className="py-2">✅ 10 meds</td><td className="py-2">✅ Unlimited (with ads)</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Paid plans</td><td className="py-2">$19.99-39.99/mo</td><td className="py-2">Free (ad-supported)</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Privacy (no ads)</td><td className="py-2">✅ Yes</td><td className="py-2">❌ Has ads</td></tr>
+            <tr><td>Family profiles</td><td>Up to four with Family Pro</td><td>Multiple profiles per account</td></tr>
+            <tr><td>Medication reminders</td><td>Yes, in the open web app</td><td>Yes, including on iOS</td></tr>
           </tbody>
         </table>
 
@@ -87,9 +73,7 @@ export default function VsMyTherapyPage() {
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Who Should Choose MyTherapy?</h2>
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
           <li>Individuals managing their own medications</li>
-          <li>Users who want a free, ad-supported app</li>
-          <li>Those who prefer a simpler interface</li>
-          <li>Users who don't need family coordination features</li>
+          <li>Families managing several profiles in one account on iOS</li>
         </ul>
 
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">

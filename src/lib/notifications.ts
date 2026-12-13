@@ -6,7 +6,7 @@
  *   - Email ONLY for:
  *       1) Prescription from doctor (type: invite / prescription*)
  *       2) Invitation flows (family_invite / invite)
- *     Prescription emails include a short “Download the Android app” CTA.
+ *     Prescription emails include a short “Install guide” CTA.
  *
  * Channels:
  *   Push ($0) → Email ($0.001, invite/prescription only)
@@ -16,7 +16,7 @@
  * Higher-level helpers:
  *   - sendNotification()  generic routing
  *   - sendReminder()      medication due reminders
- *   - sendEscalation()    missed-dose escalations to caretakers
+ *   - sendEscalation()    escalation for unconfirmed dosess to caretakers
  *   - sendNudge()         doctor → patient nudge
  *   - sendInvite()        prescription invite (email + push + in-app)
  *   - sendFollowUp()      follow-up appointment reminder
@@ -435,10 +435,10 @@ export async function sendNotification(
 
     const extraCta = isPrescription
       ? `<p style="color:#374151;font-size:14px;line-height:1.5;margin:16px 0 8px">
-            For reliable reminders on your phone, install the Kynthai Android app.
+            Use Kynthai in your browser or check the guide for Android availability.
          </p>
          <div style="text-align:center;padding:8px 0 16px">
-           <a href="${downloadUrl}" style="display:inline-block;background:#0f766e;color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px">Download Android app</a>
+           <a href="${downloadUrl}" style="display:inline-block;background:#0f766e;color:white;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px">View install guide</a>
          </div>`
       : ''
 
@@ -448,7 +448,7 @@ export async function sendNotification(
       text:
         payload.body +
         (isPrescription
-          ? `\n\nDownload the Android app for reliable reminders: ${downloadUrl}\nOpen: ${openUrl}`
+          ? `\n\nPhone setup and Android availability: ${downloadUrl}\nOpen: ${openUrl}`
           : `\n\nOpen Kynthai: ${openUrl}`),
       html: `<div style="font-family:sans-serif;max-width:560px;margin:auto;padding:24px;background:#f9fafb">
         <div style="text-align:center;padding:16px 0">
@@ -669,7 +669,7 @@ export async function sendInvite(
   const target = { ...(await loadUserTarget(patientId)), ...overrides }
   const r = await sendNotification(target, {
     title: `Prescription from Dr. ${doctorName}`,
-    body: `You have a new prescription with ${medCount} medication(s). Review and accept: ${inviteLink}\n\nFor reliable phone reminders, download the Kynthai Android app: ${APP_URL}/download`,
+    body: `You have a new prescription with ${medCount} medication(s). Review and accept: ${inviteLink}\n\nPhone setup and Android availability: ${APP_URL}/download`,
     type: 'invite',
     data: { inviteLink, doctorName },
     ...(dedupeKey ? { dedupeKey: `${dedupeKey}:patient` } : {}),
