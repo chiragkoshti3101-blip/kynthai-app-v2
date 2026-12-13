@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+import { recordReminderDelivery } from '@/lib/reminder-delivery'
 import { GET } from '@/app/api/reminders/send/route'
 import { ensureTodayRemindersForAllActive } from '@/lib/ensure-reminders'
 
 const mocks = vi.hoisted(() => ({
   meds: vi.fn(), users: vi.fn(), members: vi.fn(), rows: vi.fn(), insert: vi.fn(),
-  send: vi.fn(), log: vi.fn(), update: vi.fn(),
+  send: vi.fn(), log: vi.fn(), update: vi.fn(), current: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({ db: {
   medication: { findMany: mocks.meds }, user: { findMany: mocks.users },
   familyMember: { findMany: mocks.members },
-  reminder: { findMany: mocks.rows, createMany: mocks.insert, update: mocks.update },
+  reminder: { findMany: mocks.rows, createMany: mocks.insert, updateMany: mocks.update, findUnique: mocks.current },
   notificationLog: { findFirst: mocks.log },
 } }))
 vi.mock('@/lib/security', () => ({ rateLimit: () => null }))
@@ -51,11 +52,11 @@ describe('synthetic schedule batches', () => {
       } }])
       mocks.rows.mockImplementation(({ where, take }) => {
         const ids: string[] = where.medicationId?.in ?? batch(where.id?.gt, take)
-        return ids.map(key => ({ id: key, medicationId: key, date, time: '12:00' }))
+        return ids.map(key => ({ id: key, reminderCount: 0, medicationId: key, date, time: '12:00' }))
       })
       mocks.log.mockResolvedValue(null)
       mocks.send.mockResolvedValue({ delivered: true, channel: 'push' })
-      mocks.update.mockResolvedValue({})
+      mocks.update.mockResolvedValue({ count: 1 })
       const res = await GET(new NextRequest('http://localhost/api/reminders/send?mode=tick'))
       expect(res.status).toBe(200)
       expect(await res.json()).toMatchObject({ due: size, sent: size, failed: 0, ensured: 0 })
@@ -68,6 +69,15 @@ describe('synthetic schedule batches', () => {
       vi.useRealTimers()
     }
   }, 30000)
+
+  it('retries a delivery count on conflict without overwriting a newer count', async () => {
+    mocks.update.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 })
+    mocks.current.mockResolvedValueOnce({ reminderCount: 3 })
+    expect(await recordReminderDelivery('sample', 2)).toBe(true)
+    expect(mocks.update).toHaveBeenLastCalledWith({
+      where: { id: 'sample', reminderCount: 3 }, data: { reminderCount: 4 },
+    })
+  })
 
   it('keeps taken doses intact and only inserts distinct missing times', async () => {
     mocks.meds.mockResolvedValue([{ id: 'a', userId: 'one', times: '08:00,14:00,14:00' }])
