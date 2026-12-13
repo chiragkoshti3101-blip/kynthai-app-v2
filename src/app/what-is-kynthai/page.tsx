@@ -3,9 +3,9 @@ import Link from "next/link"
 import { StructuredData } from "@/components/structured-data"
 
 export const metadata: Metadata = {
-  title: "What is Kynthai? The family health app, explained (2026)",
+  title: "What is Kynthai? The US family medication reminder app",
   description:
-    "Kynthai is a family health app from Kynthai LLC that keeps medication reminders, prescription scanning, interaction checks, doctor consults and lab bookings in one account for up to four family members.",
+    "Kynthai is a US family medication reminder app. Track one profile on Free or coordinate care for up to four profiles with caregiver alerts on Family Pro.",
   alternates: { canonical: "https://kynthai.app/what-is-kynthai" },
 }
 
@@ -13,7 +13,7 @@ const FAQ = [
   {
     q: "What is Kynthai?",
     a:
-      "Kynthai is a family health app operated by Kynthai LLC, a Missouri company. One account holds up to four family profiles with medication reminders, prescription scanning, drug and food interaction checks, doctor consults and lab bookings where partners operate. It is free to start; Plus is $19.99/month or $119/year, Family Pro $39.99/month or $249/year.",
+      "Kynthai is a web app for US households to organize medication schedules and coordinate care. The Free plan includes one profile. Family Pro supports up to four profiles and caregiver alerts for unconfirmed doses.",
   },
   {
     q: "Is Kynthai the same as the word kynthai in Khasi or Pnar?",
@@ -28,7 +28,7 @@ const FAQ = [
   {
     q: "Is Kynthai available outside the United States?",
     a:
-      "The web app can be used from any country and is billed in US dollars. Doctor consults and lab bookings depend on partner availability in your area, so those two features may not be offered everywhere.",
+      "Kynthai is intended for households in the United States. Pricing is in US dollars. Consultations and lab bookings depend on partner availability.",
   },
 ]
 
@@ -54,10 +54,7 @@ export default function Page() {
       </h1>
 
       <p className="mt-4 text-lg leading-relaxed text-slate-700">
-        Kynthai is a family health app from Kynthai LLC, a Missouri company. One account holds up
-        to four family profiles, with medication reminders, prescription scanning, drug and food
-        interaction checks, doctor consults and lab bookings where partners operate. The free tier
-        covers one person and up to 10 medications; paid plans start at $19.99 a month.
+        {FAQ[0].a}
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">The short version</h2>
@@ -74,12 +71,12 @@ export default function Page() {
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">What it does</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-700">
-        <li>Medication reminders that alert a family member when a dose is missed.</li>
-        <li>Prescription label scanning, so medicines are added by camera instead of typing.</li>
-        <li>Drug and food interaction checks before a new medicine is taken.</li>
-        <li>A pill identifier for tablets whose name is unknown.</li>
+        <li>Medication reminders and optional Family Pro caregiver alerts when a scheduled dose remains unconfirmed. Delivery depends on device settings and connectivity.</li>
+        <li>AI-assisted label scanning that suggests details for you to verify before saving.</li>
+        <li>Informational checks for possible interactions. Confirm questions with a pharmacist or clinician.</li>
+        <li>AI pill suggestions are not confirmation of a pill’s identity. Ask a pharmacist.</li>
         <li>Doctor consults and at-home lab bookings where partner services exist.</li>
-        <li>Weekly adherence summaries a clinician can read.</li>
+        <li>Family care information you can discuss with a clinician.</li>
       </ul>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">What Kynthai is not</h2>
@@ -106,7 +103,7 @@ export default function Page() {
       <p className="mt-8 text-sm text-slate-500">
         Related: <Link className="text-emerald-700 underline" href="/pricing">pricing</Link>
         {" · "}
-        <Link className="text-emerald-700 underline" href="/about">about the company</Link>
+        <Link className="text-emerald-700 underline" href="/features/caregiver-alerts">how caregiver alerts work</Link>
         {" · "}
         <Link className="text-emerald-700 underline" href="/vs/medisafe">Kynthai vs Medisafe</Link>
       </p>
