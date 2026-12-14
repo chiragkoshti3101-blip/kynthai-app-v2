@@ -19,7 +19,9 @@ export async function POST(req: NextRequest) {
   if (response || !user) return response || jsonError('Unauthorized', 401)
   if (system && user.id !== 'system') return jsonError('Forbidden', 403)
   try {
-    const result = await runFollowUps(system ? { background: true } : { userId: user.id })
+    const offset = system ? req.headers.get('x-follow-up-offset') ?? '0' : '0'
+    if (!/^(0|[1-9]\d{0,7})$/.test(offset)) return jsonError('Invalid offset', 400)
+    const result = await runFollowUps(system ? { background: true, offset: Number(offset) } : { userId: user.id })
     if (system || result.escalated || result.failed) {
       await logAudit({
         ...(system ? {} : { userId: user.id }), category: 'system',

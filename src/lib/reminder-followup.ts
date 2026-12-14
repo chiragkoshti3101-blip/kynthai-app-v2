@@ -165,10 +165,15 @@ async function processDose(dose: Dose, med: Medicine, background: boolean, now: 
   return await recordAcceptedFollowUp(dose) ? 'escalated' : 'skipped'
 }
 
-export async function runFollowUps(scope: { userId: string } | { background: true }) {
+export async function runFollowUps(scope: { userId: string } | { background: true; offset?: number }) {
   const background = 'background' in scope
   const stats = { checked: 0, escalated: 0, skipped: 0, failed: 0 }
   const now = new Date()
+  // Finish a whole account page before yielding. An offset counts opted-in
+  // accounts, not pending rows, so successful writes never shrink the cursor.
+  // A fresh tick starts at zero to recover from consent changes mid-sweep.
+  const deadline = now.getTime() + 30_000
+  let offset = background ? scope.offset ?? 0 : 0
   let after: string | undefined
   for (;;) {
     const owners: Account[] = await db.user.findMany({
@@ -177,6 +182,7 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
           : { id: scope.userId }),
         ...(after ? { id: { gt: after } } : {}),
       },
+      ...(!after && offset ? { skip: offset } : {}),
       orderBy: { id: 'asc' }, take: GROUP, select: ACCOUNT_FIELDS,
     })
     const eligible = owners.filter(u => settings(u) && (!background || allowsFollowUp(u, now.getTime(), false)))
@@ -216,6 +222,8 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
       }
     }
     if (!background || owners.length < GROUP) break
+    offset += owners.length
+    if (Date.now() >= deadline) return { ...stats, nextOffset: offset }
     const last = owners[owners.length - 1].id
     if (last === after) throw new Error('Follow-up page did not advance')
     after = last

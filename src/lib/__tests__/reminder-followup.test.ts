@@ -136,3 +136,18 @@ it('keeps the signed-in owner scope and never treats a stale write as a success'
   expect(m.medication.findMany.mock.calls[0][0].where.userId).toEqual({ in: ['one'] })
   expect(await recordAcceptedFollowUp({ ...dose, reminderCount: -1 })).toBe(false)
 })
+
+it('yields after a complete account page and resumes without leaking account identifiers', async () => {
+  const page = Array.from({ length: 50 }, (_, i) => user('fixture-' + i))
+  m.user.findMany.mockResolvedValueOnce(page).mockResolvedValueOnce([])
+  m.medication.findMany.mockImplementation(async () => {
+    vi.setSystemTime(new Date(now.getTime() + 31_000))
+    return []
+  })
+  const first = await run()
+  expect(first).toEqual({ checked: 0, failed: 0, escalated: 0, skipped: 0, nextOffset: 50 })
+  const second = await runFollowUps({ background: true, offset: 50 })
+  expect(m.user.findMany.mock.calls[1][0]).toMatchObject({ skip: 50, orderBy: { id: 'asc' } })
+  expect(second).not.toHaveProperty('nextOffset')
+  expect(m.send).not.toHaveBeenCalled()
+})
