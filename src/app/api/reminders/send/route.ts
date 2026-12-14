@@ -1,5 +1,6 @@
 import { recordReminderDelivery } from '@/lib/reminder-delivery'
-import { NextRequest } from 'next/server'
+import { NextRequest, after } from 'next/server'
+import { followUpAfterTick } from '@/lib/followup-scheduler'
 import { db } from '@/lib/db'
 import { requireSystemToken, jsonOk, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
@@ -265,6 +266,16 @@ async function run(req: NextRequest) {
 
     // One compact, PHI-free line per tick: the operational heartbeat for dose delivery.
     console.log(`[reminders.send] mode=${mode} scanned=${scanned} sent=${sent} skipped=${skipped} failed=${failed} channels=${JSON.stringify(channels)}`)
+    if (mode === 'tick' && user.id === 'system') {
+      // Keep this outside user-facing requests and manual catch-up runs.
+      // The response goes out before any secondary notification work.
+      try {
+        const startedAt = now.getTime()
+        after(() => followUpAfterTick(startedAt))
+      } catch {
+        console.error('[reminders.escalate] unable to schedule check')
+      }
+    }
     return jsonOk({
       checked: true,
       mode,
