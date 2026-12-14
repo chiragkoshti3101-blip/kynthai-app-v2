@@ -41,6 +41,8 @@ export function errorOptions(site: Site) {
       return {
         ...(event.event_id && /^[a-f0-9]{32}$/i.test(event.event_id) ? { event_id: event.event_id } : {}),
         ...(Number.isFinite(event.timestamp) ? { timestamp: event.timestamp } : {}),
+        // Sentry represents exception events with an undefined discriminator.
+        type: undefined,
         message: `Kynthai ${site} ${category}`,
         level: 'error' as const,
         environment: 'production',
