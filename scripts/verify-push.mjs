@@ -10,7 +10,7 @@
  *   CRON_SECRET                                       (system token for /push)
  *   PUSH_CAPTURE_TOKEN                                (receiver authorisation)
  *   BASE_URL (default https://kynthai.app)
- *   TEST_EMAIL / TEST_PASSWORD                        (a real account)
+ *   TEST_EMAIL / TEST_PASSWORD                        (an isolated test-only account with no other devices)
  *
  * Run: npm run verify:push
  */
@@ -71,11 +71,7 @@ async function main() {
   if (!userId) { fail('no user id from /api/auth/me'); return }
   ok('user id resolved')
 
-  // 3) clear any earlier subscription for this account so the captured push can
-  //    only come from the device registered below.
-  await req('/api/notifications/subscribe', { method: 'DELETE', headers: { 'x-csrf-token': csrf.token } })
-
-  // 4) register the device subscription with the app
+  // Only register the synthetic endpoint. Never clear other registrations.
   const endpoint = BASE + '/push-capture?run=' + RUN
   const sub = await req('/api/notifications/subscribe', {
     method: 'POST', headers: { 'x-csrf-token': csrf.token },
@@ -84,60 +80,64 @@ async function main() {
   if (sub.status !== 200) { fail('subscribe ' + sub.status); return }
   ok('subscription registered with the app')
 
-  // 5) tell the app to push — this runs the app's own sendNotification code
-  const marker = 'verify-push-' + Date.now()
-  const push = await req('/api/notifications/push', {
-    method: 'POST',
-    headers: { 'x-csrf-token': csrf.token, Authorization: 'Bearer ' + CRON },
-    body: JSON.stringify({ title: marker, body: 'end-to-end payload check', type: 'test', userId }),
-  })
-  const pushBody = await push.json().catch(() => ({}))
-  console.log('  push api: ' + push.status + ' ' + JSON.stringify(pushBody).slice(0, 80))
-
-  await new Promise((r) => setTimeout(r, 3000))
-
-  // 6) read the encrypted bytes the app actually delivered
-  const capRes = await fetch(BASE + '/push-capture?run=' + RUN, {
-    headers: { 'x-capture-token': CAPTURE }, cache: 'no-store',
-  })
-  const cap = (await capRes.json()).capture
-  if (!cap || !cap.body) { fail('nothing captured for this run — the app never delivered a push'); return }
-  const ageMs = Date.now() - cap.at
-  if (ageMs > 30_000) { fail('capture is ' + Math.round(ageMs / 1000) + 's old — stale, not this run'); return }
-  ok('fresh capture ' + Math.round(ageMs / 1000) + 's old')
-  if (!cap.vapid) fail('no VAPID authorization header on the delivery')
-  else ok('VAPID-signed delivery received')
-  ok('content-encoding: ' + cap.encoding + ', ' + cap.len + ' bytes')
-
-  // 7) decrypt it as a push service would
-  const privJwk = dev.privateKey.export({ format: 'jwk' })
-  const pubJwk = crypto.createPublicKey({ key: privJwk, format: 'jwk' }).export({ format: 'jwk' })
-  const recipientPub = Buffer.concat([
-    Buffer.from([0x04]), Buffer.from(pubJwk.x, 'base64url'), Buffer.from(pubJwk.y, 'base64url'),
-  ])
-  const authSecret = Buffer.from(auth, 'base64url')
-  const ecdh = crypto.createECDH('prime256v1')
-  ecdh.setPrivateKey(Buffer.from(privJwk.d, 'base64url'))
-  const privateKey = {
-    getPublicKey: () => recipientPub,
-    computeSecret: (peer) => ecdh.computeSecret(peer),
-    exportKey: () => recipientPub,
-  }
-  let plain
   try {
-    plain = decrypt(Buffer.from(cap.body, 'base64'), { authSecret, privateKey, rs: 4096 }).toString('utf8')
-  } catch (e) {
-    fail('decrypt failed: ' + String(e.message).slice(0, 120)); return
+    // 5) tell the app to push — this runs the app's own sendNotification code
+    const marker = 'verify-push-' + Date.now()
+    const push = await req('/api/notifications/push', {
+      method: 'POST',
+      headers: { 'x-csrf-token': csrf.token, Authorization: 'Bearer ' + CRON },
+      body: JSON.stringify({ title: marker, body: 'end-to-end payload check', type: 'test', userId }),
+    })
+    const pushBody = await push.json().catch(() => ({}))
+    console.log('  push api: ' + push.status + ' ' + JSON.stringify(pushBody).slice(0, 80))
+
+    await new Promise((r) => setTimeout(r, 3000))
+
+    // 6) read the encrypted bytes the app actually delivered
+    const capRes = await fetch(BASE + '/push-capture?run=' + RUN, {
+      headers: { 'x-capture-token': CAPTURE }, cache: 'no-store',
+    })
+    const cap = (await capRes.json()).capture
+    if (!cap || !cap.body) { fail('nothing captured for this run — the app never delivered a push'); return }
+    const ageMs = Date.now() - cap.at
+    if (ageMs > 30_000) { fail('capture is ' + Math.round(ageMs / 1000) + 's old — stale, not this run'); return }
+    ok('fresh capture ' + Math.round(ageMs / 1000) + 's old')
+    if (!cap.vapid) fail('no VAPID authorization header on the delivery')
+    else ok('VAPID-signed delivery received')
+    ok('content-encoding: ' + cap.encoding + ', ' + cap.len + ' bytes')
+
+    // 7) decrypt it as a push service would
+    const privJwk = dev.privateKey.export({ format: 'jwk' })
+    const pubJwk = crypto.createPublicKey({ key: privJwk, format: 'jwk' }).export({ format: 'jwk' })
+    const recipientPub = Buffer.concat([
+      Buffer.from([0x04]), Buffer.from(pubJwk.x, 'base64url'), Buffer.from(pubJwk.y, 'base64url'),
+    ])
+    const authSecret = Buffer.from(auth, 'base64url')
+    const ecdh = crypto.createECDH('prime256v1')
+    ecdh.setPrivateKey(Buffer.from(privJwk.d, 'base64url'))
+    const privateKey = {
+      getPublicKey: () => recipientPub,
+      computeSecret: (peer) => ecdh.computeSecret(peer),
+      exportKey: () => recipientPub,
+    }
+    let plain
+    try {
+      plain = decrypt(Buffer.from(cap.body, 'base64'), { authSecret, privateKey, rs: 4096 }).toString('utf8')
+    } catch (e) {
+      fail('decrypt failed: ' + String(e.message).slice(0, 120)); return
+    }
+    if (!plain.includes(marker)) { fail('payload does not contain the sent title'); return }
+    ok('decrypted payload matches what the app sent')
+
+    console.log('\n  RESULT: Synthetic capture verified. Handset receipt still needs a device test.\n')
+  } finally {
+    const cleanup = await req('/api/notifications/subscribe', {
+      method: 'DELETE', headers: { 'x-csrf-token': csrf.token },
+      body: JSON.stringify({ endpoint }),
+    })
+    if (!cleanup.ok || (await cleanup.json()).removed !== 1) fail('could not confirm test registration cleanup')
+    else ok('test subscription removed')
   }
-  console.log('  decrypted payload: ' + plain.slice(0, 120))
-  if (!plain.includes(marker)) { fail('payload does not contain the sent title'); return }
-  ok('decrypted payload matches what the app sent')
-
-  // 8) leave no test device behind
-  await req('/api/notifications/subscribe', { method: 'DELETE', headers: { 'x-csrf-token': csrf.token } })
-  ok('test subscription removed')
-
-  console.log('\n  RESULT: Web Push is proven end to end.\n')
 }
 
 main().catch((e) => { console.log('  ERROR: ' + e.message.slice(0, 200)); process.exitCode = 1 })
