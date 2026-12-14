@@ -173,8 +173,33 @@ async function shape(model: string, row: Args, args: Args) {
   if (args.select) return Object.fromEntries(Object.keys(args.select).filter(k => args.select[k]).map(k => [k, result[k]]))
   return result
 }
+/**
+ * Limit data at the database boundary for scalar directory reads. Filtering
+ * columns only after hydration would decrypt every private field on a profile,
+ * including obsolete demo ciphertext. Keep relation and raw lookups intact.
+ */
+function directoryColumns(model: string, args: Args): string | undefined {
+  if (!args.select || args.include || args.distinct) return
+  const profile = model === 'DoctorProfile' && args.where?.verified === true
+  const account = model === 'User' && typeof args.where?.isDemo === 'boolean' &&
+    Array.isArray(args.where?.id?.in)
+  if (!profile && !account) return
+  const fields = metadata.get(model).fields
+  const columns = new Set<string>()
+  for (const [key, selected] of Object.entries(args.select)) {
+    if (!selected) continue
+    const field = fields.find((f: any) => f.name === key)
+    if (selected !== true || !field || field.kind === 'object') return
+    columns.add(column(model, key))
+    if (fields.some((f: any) => f.name === key + '_enc')) columns.add(column(model, key + '_enc'))
+  }
+  return columns.size ? [...columns].join(',') : undefined
+}
+
 async function find(model: string, args: Args = {}, raw = false): Promise<any[]> {
   const params = await paramsFor(model, args)
+  const selected = !raw && directoryColumns(model, args)
+  if (selected) params.set('select', selected)
   // PostgREST caps results; never silently truncate relation/authorization queries.
   const rows: any[] = []
   const size = 500
