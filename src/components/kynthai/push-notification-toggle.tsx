@@ -18,7 +18,7 @@ import { useAppStore, selectors } from '@/lib/store'
 import { rememberBrowserPushChoice } from '@/lib/browser-push-choice'
 import { cn } from '@/lib/utils'
 import { isNativeShell } from '@/lib/native-shell'
-import { nativePushPermission, registerFcmDevice, unregisterNativePushDevice } from '@/lib/fcm'
+import { androidRegistration, isAndroidPush, nativePushPermission, registerFcmDevice, unregisterNativePushDevice } from '@/lib/fcm'
 
 /**
  * Enable / disable browser push for the current device.
@@ -33,6 +33,21 @@ export function PushNotificationToggle({ className }: { className?: string }) {
 
   React.useEffect(() => {
     const native = isNativeShell()
+    if (native && isAndroidPush()) {
+      let active = true
+      setBusy(true)
+      void Promise.all([nativePushPermission(), androidRegistration()]).then(([perm, registered]) => {
+        if (!active) return
+        setEnabled(registered === true)
+        setHint(perm === 'denied'
+          ? 'Notifications are blocked in Android settings.'
+          : registered === null
+            ? 'Registration could not be verified. Check your connection and try again.'
+            : registered ? null : 'Enable notifications to register this phone.')
+        setBusy(false)
+      })
+      return () => { active = false }
+    }
     if (native) {
       void nativePushPermission().then((perm) => {
         setEnabled(perm === 'granted')
@@ -79,8 +94,12 @@ export function PushNotificationToggle({ className }: { className?: string }) {
     setBusy(true)
     try {
       if (enabled) {
-        if (isNativeShell()) await unregisterNativePushDevice()
-        else {
+        if (isNativeShell()) {
+          if (!(await unregisterNativePushDevice())) {
+            setHint('Could not confirm removal. Retry when connected or turn off notifications in your phone settings.')
+            return
+          }
+        } else {
           if (!userId || !rememberBrowserPushChoice(userId, false)) {
             setHint('Could not save this preference. Turn off notifications in your browser settings.')
             return
@@ -105,7 +124,7 @@ export function PushNotificationToggle({ className }: { className?: string }) {
         }
         const result: PushEnableResult = isNativeShell()
           ? await (async (): Promise<PushEnableResult> => {
-              const ok = await registerFcmDevice()
+              const ok = await registerFcmDevice(true)
               return ok
                 ? ({ ok: true } as const)
                 : ({ ok: false, reason: 'subscribe_failed' as const, message: 'Could not register this phone for push notifications.' })

@@ -79,7 +79,13 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       await a(sub, 'POST', first, 403, false)
       await a(sub, 'POST', first)
       await a(sub, 'POST', second)
-      await a('/api/notifications/fcm-register', 'POST', native)
+      const nativePath = '/api/notifications/fcm-register'
+      const hasNative = async (who: typeof a) => (await (await who(nativePath + '/status', 'POST', native)).json()).registered
+      await a(nativePath, 'POST', { token: native.token }, 403, false)
+      await a(nativePath, 'POST', native)
+      await a(nativePath, 'DELETE', native, 403, false)
+      expect(await hasNative(a)).toBe(true)
+      expect(await hasNative(b)).toBe(false)
       expect(await check(a, first)).toBe(true)
       expect(await check(b, first)).toBe(false)
       expect((await (await b(sub, 'DELETE', first)).json()).removed).toBe(0)
@@ -90,6 +96,7 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       expect(await check(a, first)).toBe(false)
       expect(await check(a, second)).toBe(true)
       expect((await (await a('/api/notifications/fcm-register', 'DELETE', native)).json()).removed).toBe(1)
+      expect(await hasNative(a)).toBe(false)
       await a(sub, 'DELETE', second)
       milestones.push('device registration and scoped unsubscribe verified across two accounts and three devices')
 

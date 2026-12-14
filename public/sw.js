@@ -148,6 +148,9 @@ self.addEventListener('push', (event) => {
   const typeStr = String(data.type || tag || title).toLowerCase()
   const isDose =
     flag(data.isDose) ||
+    flag(data.data?.isDose) ||
+    typeStr === 'dose' ||
+    String(tag) === 'reminder' ||
     typeStr.includes('remind') ||
     typeStr.includes('missed') ||
     typeStr.includes('escalat') ||

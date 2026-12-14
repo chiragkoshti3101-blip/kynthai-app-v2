@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { db } from '@/lib/db'
 import { logAudit } from '@/lib/auth'
 import { rateLimit } from '@/lib/security'
-import { jsonOk, jsonError, requireAuth } from '@/lib/api-helpers'
+import { jsonOk, jsonError, requireAuth, requireAuthWithCsrf } from '@/lib/api-helpers'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,11 +35,11 @@ export async function POST(req: NextRequest) {
 
   // Resolve the user from the verified session. Never accept an email in the
   // request body: that could attach an attacker-controlled device to another
-  // account. Native Java uses the WebView session cookie; the web layer sends
-  // the same cookie plus its normal CSRF token.
-  const { response, user: sessionUser } = await requireAuth(req)
+  // account. Require the app's CSRF proof for Android so older automatic
+  // cookie-only startup requests cannot restore a disabled device.
+  const { response, user: sessionUser } = requestedType === 'fcm' ? await requireAuthWithCsrf(req) : await requireAuth(req)
   if (response || !sessionUser) return response || jsonError('Unauthorized', 401)
-  const user = await db.user.findUnique({ where: { id: sessionUser.id } })
+  const user = await db.user.findUnique({ where: { id: sessionUser.id }, select: { id: true } })
   if (!user) return jsonError('Sign in to register this device for push', 401)
 
   const tokenFingerprint = createHash('sha256').update(token).digest('hex').slice(0, 40)
@@ -91,7 +91,7 @@ export async function DELETE(req: NextRequest) {
     return jsonError('Invalid APNs device token', 400)
   }
 
-  const { response, user } = await requireAuth(req)
+  const { response, user } = requestedType === 'fcm' ? await requireAuthWithCsrf(req) : await requireAuth(req)
   if (response || !user) return response || jsonError('Unauthorized', 401)
 
   let result

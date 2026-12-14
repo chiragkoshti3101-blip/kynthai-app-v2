@@ -46,7 +46,7 @@ async function sendFcm(token: string, message: string, isClinical: boolean): Pro
     android: {
       priority: isClinical ? 'HIGH' : 'NORMAL',
       notification: {
-        channel_id: 'kynthai_dose_alarm',
+        channel_id: parsed.data?.type === 'pending_review' ? 'kynthai_pending_review' : 'kynthai_dose_alarm',
         sound: isClinical ? 'med_chime' : 'default',
         notification_priority: isClinical ? 'PRIORITY_HIGH' : 'PRIORITY_DEFAULT',
       },
