@@ -8,14 +8,10 @@ export function initConsentAwareTelemetry() {
     if (!raw) return
     const consent = JSON.parse(raw)
     const analyticsEnabled = !!consent.analytics
-    const errorTrackingEnabled = !!consent.errorTracking
+    // Browser diagnostics are initialized separately by instrumentation-client.
 
     if (analyticsEnabled) {
       import('./analytics').then(({ analytics }) => analytics.init()).catch(() => {})
-    }
-    if (errorTrackingEnabled) {
-      import('./sentry').then(({ initSentry }) => initSentry()).catch(() => {})
-      import('./error-tracking').then((m) => m.errorTracking?.init?.()).catch(() => {})
     }
   } catch {
     // ignore storage/parse errors
