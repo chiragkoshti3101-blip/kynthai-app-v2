@@ -348,7 +348,10 @@ export async function sendNotification(
     }
     if (shouldSendPush) {
     const notificationType = String(payload.type || '').toLowerCase()
-    const clinical =
+    // A request to review a pending record must never open the dose alarm
+    // or present a caregiver with a one-tap action to record a dose.
+    const review = notificationType === 'reminder_escalation' && payload.data?.type === 'pending_review'
+    const clinical = !review && (
       notificationType.includes('remind') ||
       notificationType.includes('dose') ||
       notificationType.includes('emerg') ||
@@ -360,7 +363,7 @@ export async function sendNotification(
       notificationType.includes('family') ||
       notificationType.includes('nudge') ||
       notificationType.includes('prescription') ||
-      notificationType.includes('invite')
+      notificationType.includes('invite'))
     // FIX #23: Don't send PHI (medication name/dosage) in push notifications
     // Only send generic reminder to avoid lock screen privacy leaks.
     // Doctor nudges carry free-text clinical content in the in-app inbox, but
@@ -381,7 +384,7 @@ export async function sendNotification(
       reminderId: payload.data?.reminderId as string | undefined,
       medicationId: payload.data?.medicationId as string | undefined,
       data: payload.data,
-      dose: new Set(['reminder', 'missed_dose', 'reminder_escalation']).has(notificationType),
+      dose: !review && new Set(['reminder', 'missed_dose', 'reminder_escalation']).has(notificationType),
       clinical,
     })
     const cost = CHANNEL_COST.push

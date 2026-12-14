@@ -154,7 +154,7 @@ async function processDose(dose: Dose, med: Medicine, background: boolean, now: 
       type: 'reminder_escalation',
       title: 'Reminder needs attention',
       body: 'Open Kynthai to review a pending reminder.',
-      data: { type: 'reminder_escalation', url: caregiver ? '/caretaker' : '/patient' },
+      data: { type: 'pending_review', url: caregiver ? '/caretaker' : '/patient' },
       dedupeKey,
     }).catch(() => null)
     if (result?.results.some(entry => entry.channel === 'push' && entry.result.ok)) accepted++

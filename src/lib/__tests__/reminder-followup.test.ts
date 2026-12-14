@@ -88,6 +88,7 @@ it('selects accepted care roles, removes duplicates and sends no treatment instr
   for (const [, payload] of m.send.mock.calls) {
     expect(payload.title + ' ' + payload.body).not.toMatch(/take|skip|23:55|medication/i)
     expect(Object.keys(payload.data).sort()).toEqual(['type', 'url'])
+    expect(payload.data.type).toBe('pending_review')
   }
   expect(m.send.mock.calls[1][1].data.url).toBe('/caretaker')
 })
