@@ -67,6 +67,6 @@ export const FAQ_PAGE_ENTRIES: readonly FaqEntry[] = [
   },
   {
     q: 'Which countries can use Kynthai?',
-    a: 'The web app runs in a browser wherever the site is reachable, including India and other countries outside the United States. Paid plans are billed in USD. Doctor video consultations and lab sample collection depend on local partners and are not available in every country, so the app only shows those services where they work.',
+    a: 'Kynthai is designed for households in the United States. Being able to open the website outside the US does not mean the service is supported there. Doctor consultations and lab bookings depend on partner availability.',
   },
 ]
