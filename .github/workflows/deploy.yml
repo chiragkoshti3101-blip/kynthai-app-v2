@@ -228,8 +228,11 @@ jobs:
       - name: Build isolated app
         run: pnpm run build
 
-      - name: Install Playwright
-        run: pnpm exec playwright install --with-deps
+      # Keep the installation aligned with the chromium-desktop project below.
+      # A stalled download must fail the gate rather than consuming the full job.
+      - name: Install Playwright Chromium
+        timeout-minutes: 7
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Start server
         # No deployed Supabase credentials are provided to this process.
