@@ -1,8 +1,9 @@
 name: Opt-in reminder follow-up
 
 on:
-  schedule:
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+  # Recovery only. The authenticated minute tick runs normal checks after
+  # primary reminders and resumes between complete account pages.
+  workflow_dispatch:
 
 permissions: {}
 concurrency:

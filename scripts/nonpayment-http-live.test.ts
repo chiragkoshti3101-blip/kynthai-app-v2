@@ -48,6 +48,23 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
         actor: 'scheduler', medicationsScanned: 0, remindersCreated: 0,
       })
       milestones.push('system scheduler audit stored without a fictitious user')
+      // Exercise the real Next.js after() hook with no users, medicines or
+      // subscriptions on the disposable loopback stack. No provider calls.
+      expect(await db.pushSubscription.count({})).toBe(0)
+      const auditsForTick = () => db.auditLog.count({ where: { action: 'reminder.escalate.cron' } })
+      expect(await auditsForTick()).toBe(0)
+      const tick = () => fetch(origin + '/api/reminders/send?mode=tick', {
+        headers: { authorization: 'Bearer ' + cronSecret }, redirect: 'manual',
+      })
+      expect((await tick()).status).toBe(200)
+      for (let i = 0; i < 100 && !(await auditsForTick()); i++) {
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+      expect(await auditsForTick(), 'authenticated tick started the follow-up worker').toBe(1)
+      expect((await tick()).status).toBe(200)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      expect(await auditsForTick(), 'second tick did not duplicate the sweep').toBe(1)
+      milestones.push('verified authenticated tick, follow-up scheduling and cooldown')
     }
     for (const id of ids) await db.user.create({ data: { id, email: `${id}@example.invalid`, name: 'Synthetic HTTP QA', role: 'caretaker', consentAccepted: true, dataProcessingConsent: true, timezone: 'UTC' } })
     async function client(id: string) {
