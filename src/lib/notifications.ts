@@ -1,3 +1,4 @@
+import { inboxKeys } from '@/lib/inbox-keys'
 /**
  * Smart notification routing service for Kynthai.
  *
@@ -497,16 +498,17 @@ export async function sendNotification(
   const recipient = target.pushToken || target.email || target.userId || 'unknown'
   let logId: string | undefined
   if (target.userId) {
+    const inbox = inboxKeys(payload.dedupeKey, target.userId)
     // The browser alarm and server sender share the same dose key. Reuse an
     // existing in-app row rather than creating a second named notification.
-    const existingInApp = payload.dedupeKey
+    const existingInApp = inbox.key
       ? await db.notificationLog.findFirst({
           where: {
             userId: target.userId,
             channel: { in: ['in-app', 'app'] },
             // Notification bodies are encrypted at rest; use the stable event
             // key instead of an unsupported encrypted substring query.
-            dedupeKey: payload.dedupeKey,
+            dedupeKey: { in: inbox.aliases },
           },
           select: { id: true },
         }).catch(() => null)
@@ -514,8 +516,8 @@ export async function sendNotification(
     if (existingInApp) {
       logId = existingInApp.id
     } else {
-      const storedBody = payload.dedupeKey
-        ? `${payload.body}\n[ref:${payload.dedupeKey}]`
+      const storedBody = inbox.key
+        ? `${payload.body}\n[ref:${inbox.key}]`
         : payload.body
       logId = await logNotification({
         userId: target.userId,
@@ -526,7 +528,7 @@ export async function sendNotification(
         recipient: target.userId,
         status: 'sent',
         cost: 0,
-        dedupeKey: payload.dedupeKey,
+        dedupeKey: inbox.key,
       })
     }
   }

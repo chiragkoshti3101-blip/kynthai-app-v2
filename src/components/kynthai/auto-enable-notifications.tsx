@@ -14,6 +14,7 @@ import {
   pushSupported,
   isIosStandalone,
 } from '@/lib/push'
+import { allowBrowserPushSync } from '@/lib/browser-push-choice'
 import { isNativeShell } from '@/lib/native-shell'
 import { registerFcmDevice } from '@/lib/fcm'
 import { useAppStore, selectors } from '@/lib/store'
@@ -54,6 +55,7 @@ export function AutoEnableNotifications() {
           await registerFcmDevice()
           return
         }
+        if (!allowBrowserPushSync(user?.id)) return
         if (permissionState() === 'denied') {
           try {
             localStorage.setItem(KEY, '1')

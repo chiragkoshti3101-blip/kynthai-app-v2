@@ -6,7 +6,7 @@ vi.mock('@/lib/security', () => ({ rateLimit: () => null , rateLimitProduction: 
 vi.mock('@/lib/auth', () => ({ logAudit: m.audit }))
 vi.mock('@/lib/operator-token', () => ({ requireOperatorToken: m.gate }))
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: m.auth, requireAuthWithCsrf: m.auth, jsonOk: (b: unknown) => Response.json(b), jsonError: (error: string, status: number) => Response.json({ error }, { status }) }))
-import { POST as subscribe } from '@/app/api/notifications/subscribe/route'
+import { POST as subscribe, DELETE as unsubscribe } from '@/app/api/notifications/subscribe/route'
 import { POST as register, DELETE as unregister } from '@/app/api/notifications/fcm-register/route'
 import { POST as timezone } from '@/app/api/admin/diag/timezone/route'
 const req = (body: unknown) => new NextRequest('https://example.test/api/test', { method: 'POST', body: JSON.stringify(body) })
@@ -47,4 +47,22 @@ it('rejects null JSON and invalid timezone before writing', async () => {
   expect((await timezone(req(null))).status).toBe(400)
   expect((await timezone(req({ timezone: 'Bad/Zone', allMissing: true }))).status).toBe(400)
   expect(m.updateMany).not.toHaveBeenCalled()
+})
+
+it('unsubscribes only the selected browser of the session owner', async () => {
+  const endpoint = 'https://push.example.invalid/this-browser'
+  m.deleteMany.mockResolvedValue({ count: 1 })
+  const response = await unsubscribe(req({ endpoint, userId: 'other', type: 'fcm' }))
+  expect(await response.json()).toEqual({ success: true, removed: 1 })
+  expect(m.deleteMany).toHaveBeenCalledWith({ where: { userId: 'session-user', type: 'webpush', endpoint } })
+  expect(JSON.stringify(m.audit.mock.calls)).not.toContain(endpoint)
+})
+it('rejects an ambiguous unsubscribe and reports storage failures', async () => {
+  for (const body of [null, {}, { endpoint: ' ' }, { endpoint: 'x'.repeat(4097) }]) {
+    expect((await unsubscribe(req(body))).status).toBe(400)
+  }
+  expect(m.deleteMany).not.toHaveBeenCalled()
+  m.deleteMany.mockRejectedValue(new Error('offline'))
+  expect((await unsubscribe(req({ endpoint: 'https://push.example.invalid/x' }))).status).toBe(500)
+  expect(m.audit).not.toHaveBeenCalled()
 })

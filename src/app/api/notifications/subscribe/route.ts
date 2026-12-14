@@ -53,13 +53,13 @@ export async function POST(req: NextRequest) {
     }).catch(() => {})
   }
 
-  await logAudit(user.id, 'push.subscribe', body.endpoint.slice(0, 60))
+  await logAudit(user.id, 'push.subscribe', 'webpush')
   return jsonOk({ success: true })
 }
 
 /**
- * DELETE /api/notifications/subscribe — remove all push subscriptions
- * for the authenticated user (e.g. on logout or when push is disabled).
+ * Remove only the browser registration selected by this account.
+ * An old client sending an empty DELETE must never clear other devices.
  */
 export async function DELETE(req: NextRequest) {
   const limited = rateLimit(req)
@@ -68,9 +68,15 @@ export async function DELETE(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
 
+  const body = await req.json().catch(() => null)
+  const endpoint = typeof body?.endpoint === 'string' ? body.endpoint.trim() : ''
+  if (!endpoint || endpoint.length > 4096) {
+    return jsonError('A browser subscription endpoint is required', 400)
+  }
+
   try {
     const count = await db.pushSubscription.deleteMany({
-      where: { userId: user.id },
+      where: { userId: user.id, type: 'webpush', endpoint },
     })
     await logAudit(user.id, 'push.unsubscribe', `${count.count} subscriptions removed`)
     return jsonOk({ success: true, removed: count.count })

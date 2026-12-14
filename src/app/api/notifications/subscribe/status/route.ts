@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   }
 
   const registration = await db.pushSubscription.findFirst({
-    where: { userId: user.id, endpoint },
+    where: { userId: user.id, type: 'webpush', endpoint },
     select: { id: true },
   })
 

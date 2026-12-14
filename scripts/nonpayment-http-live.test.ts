@@ -67,6 +67,45 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       }
     }
     const a = await client(ids[0]), b = await client(ids[1])
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      // Only synthetic registrations on the disposable loopback database.
+      // No test calls a push service or triggers a medication escalation.
+      expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
+      const sub = '/api/notifications/subscribe'
+      const device = () => ({ endpoint: 'https://push.example.invalid/' + randomUUID(), keys: { p256dh: 'fixture', auth: 'fixture' } })
+      const first = device(), second = device()
+      const native = { type: 'fcm', token: 'fixture-' + randomUUID() }
+      const check = async (who: typeof a, item: typeof first) => (await (await who(sub + '/status', 'POST', item)).json()).registered
+      await a(sub, 'POST', first, 403, false)
+      await a(sub, 'POST', first)
+      await a(sub, 'POST', second)
+      await a('/api/notifications/fcm-register', 'POST', native)
+      expect(await check(a, first)).toBe(true)
+      expect(await check(b, first)).toBe(false)
+      expect((await (await b(sub, 'DELETE', first)).json()).removed).toBe(0)
+      await a(sub, 'DELETE', {}, 400)
+      await a(sub, 'DELETE', first, 403, false)
+      expect(await check(a, first)).toBe(true)
+      expect((await (await a(sub, 'DELETE', first)).json()).removed).toBe(1)
+      expect(await check(a, first)).toBe(false)
+      expect(await check(a, second)).toBe(true)
+      expect((await (await a('/api/notifications/fcm-register', 'DELETE', native)).json()).removed).toBe(1)
+      await a(sub, 'DELETE', second)
+      milestones.push('device registration and scoped unsubscribe verified across two accounts and three devices')
+
+      const inbox = '/api/notifications'
+      const alarm = { title: 'Synthetic reminder', body: 'Synthetic test', type: 'reminder', dedupeKey: 'dose:' + randomUUID() }
+      const scheduled = await (await a(inbox + '/in-app', 'POST', { ...alarm, dedupeKey: alarm.dedupeKey + ':' + ids[0] })).json()
+      expect(scheduled.id).toBeTruthy()
+      expect(await (await a(inbox + '/in-app', 'POST', alarm)).json()).toEqual({ id: scheduled.id, deduped: true })
+      const other = await (await b(inbox + '/in-app', 'POST', alarm)).json()
+      expect(other.id).toBeTruthy()
+      expect(other.id).not.toBe(scheduled.id)
+      const read = { notificationIds: [scheduled.id] }
+      expect((await (await b(inbox, 'POST', read)).json()).marked).toBe(0)
+      expect((await (await a(inbox, 'POST', read)).json()).marked).toBe(1)
+      milestones.push('duplicate reminder suppression and inbox ownership verified')
+    }
     expect((await fetch(`${origin}/api/medications`)).status).toBe(401)
     await a('/api/medications', 'POST', { name: 'Synthetic', dosage: 'test' }, 403, false)
     milestones.push('anonymous denied; missing CSRF denied')
@@ -141,6 +180,8 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       for (const doc of await db.medicalDocument.findMany({ where: { userId: id } })) {
         expect((await deleteMedicalDocument(doc.storagePath)).success, 'synthetic blob cleanup').toBe(true)
       }
+      await db.pushSubscription.deleteMany({ where: { userId: id } })
+      await db.notificationLog.deleteMany({ where: { userId: id } })
       await db.medicalDocument.deleteMany({ where: { userId: id } })
       if (familyId) {
         await db.emergencyAlert.deleteMany({ where: { familyId } })

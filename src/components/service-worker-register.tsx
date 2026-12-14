@@ -110,6 +110,8 @@ export function ServiceWorkerRegister() {
         if (!authRes.ok) return
         const authData = await authRes.json()
         if (!authData?.user) return
+        const { allowBrowserPushSync } = await import('@/lib/browser-push-choice')
+        if (!allowBrowserPushSync(authData.user.id)) return
         // Only re-sync an already-granted subscription — never prompt on every load
         const { enablePush, pushSupported, permissionState } = await import(
           '@/lib/push'
