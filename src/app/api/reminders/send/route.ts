@@ -150,10 +150,8 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
  * users can be ahead of or behind the server date.
  */
 async function run(req: NextRequest) {
-  const bearerNow = (req.headers.get('authorization') || '').replace(/^Bearer /, '').trim()
-  console.log(`[DIAG] enter method=${req.method} path=${req.nextUrl.pathname} hasBearer=${Boolean(bearerNow)} bearerLen=${bearerNow.length} cronSet=${Boolean(process.env.CRON_SECRET)} cronLen=${(process.env.CRON_SECRET || '').length} bearerMatches=${Boolean(process.env.CRON_SECRET) && bearerNow === process.env.CRON_SECRET} nodeEnv=${process.env.NODE_ENV}`)
   const limited = rateLimit(req, 60, 60_000)
-  if (limited) { console.log('[DIAG] exit rateLimited'); return limited }
+  if (limited) return limited
 
   const { response, user } = await requireSystemToken(req)
   if (response || !user) return response!
@@ -186,7 +184,6 @@ async function run(req: NextRequest) {
         // A reminder belongs to the owner-local calendar date. Never fire a
         // yesterday/tomorrow row merely because the HH:MM matches server time.
         if (rowDate !== ownerClock.dateStr) {
-          console.log(`[DIAG] skip.dateMismatch row=${rowDate} clockDate=${ownerClock.dateStr} tz=${ownerTimezone} clockTime=${ownerClock.timeStr}`)
           skipped++
           continue
         }
@@ -195,14 +192,12 @@ async function run(req: NextRequest) {
           ? isDueNow(reminder.time, ownerClock, 8)
           : reminder.time <= ownerClock.timeStr
         if (!due) {
-          console.log(`[DIAG] skip.notDue time=${reminder.time} clockTime=${ownerClock.timeStr} mode=${mode}`)
           skipped++
           continue
         }
 
         const recipients = recipientsFor(medication)
         if (recipients.length === 0) {
-          console.log(`[DIAG] skip.noRecipients medActive=${medication.active} medUserId=${medication.user?.id ?? null} medFamilyMember=${medication.familyMember?.userId ?? null}`)
           failed++
           continue
         }
@@ -227,7 +222,6 @@ async function run(req: NextRequest) {
               select: { id: true },
             })
             if (already) {
-              console.log(`[DIAG] skip.alreadySent recipient=${recipientId} dedupeKey=${dedupeKey}`)
               skipped++
               continue
             }
@@ -269,7 +263,8 @@ async function run(req: NextRequest) {
       }
     }
 
-    console.log(`[DIAG] summary mode=${mode} scanned=${scanned} sent=${sent} skipped=${skipped} failed=${failed} channels=${JSON.stringify(channels)} serverTZ=${Intl.DateTimeFormat().resolvedOptions().timeZone} now=${now.toISOString()}`)
+    // One compact, PHI-free line per tick: the operational heartbeat for dose delivery.
+    console.log(`[reminders.send] mode=${mode} scanned=${scanned} sent=${sent} skipped=${skipped} failed=${failed} channels=${JSON.stringify(channels)}`)
     return jsonOk({
       checked: true,
       mode,
