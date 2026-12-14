@@ -150,8 +150,10 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
  * users can be ahead of or behind the server date.
  */
 async function run(req: NextRequest) {
+  const bearerNow = (req.headers.get('authorization') || '').replace(/^Bearer /, '').trim()
+  console.log(`[DIAG] enter method=${req.method} path=${req.nextUrl.pathname} hasBearer=${Boolean(bearerNow)} bearerLen=${bearerNow.length} cronSet=${Boolean(process.env.CRON_SECRET)} cronLen=${(process.env.CRON_SECRET || '').length} bearerMatches=${Boolean(process.env.CRON_SECRET) && bearerNow === process.env.CRON_SECRET} nodeEnv=${process.env.NODE_ENV}`)
   const limited = rateLimit(req, 60, 60_000)
-  if (limited) return limited
+  if (limited) { console.log('[DIAG] exit rateLimited'); return limited }
 
   const { response, user } = await requireSystemToken(req)
   if (response || !user) return response!
