@@ -69,7 +69,7 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     const a = await client(ids[0]), b = await client(ids[1])
     if (process.env.GITHUB_ACTIONS === 'true') {
       // Only synthetic registrations on the disposable loopback database.
-      // No test calls a push service or triggers a medication escalation.
+      // Remove all devices before the isolated follow-up checks.
       expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
       const sub = '/api/notifications/subscribe'
       const device = () => ({ endpoint: 'https://push.example.invalid/' + randomUUID(), keys: { p256dh: 'fixture', auth: 'fixture' } })
@@ -125,6 +125,65 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     await a('/api/reminders', 'POST', dose)
     expect((await (await a('/api/reminders', 'POST', { ...dose, status: 'skipped' })).json()).status).toBe('taken')
     milestones.push('reminders generated; ownership enforced; taken is terminal')
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      // Disposable local CI only. No provider registration or production target.
+      expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
+      expect(await db.pushSubscription.count({})).toBe(0)
+      const sweep = '/api/reminders/escalate/background'
+      const prefs = '/api/user/notification-prefs'
+      const trigger = async () => {
+        const res = await fetch(origin + sweep, {
+          method: 'POST', headers: { authorization: 'Bearer ' + cronSecret }, redirect: 'manual',
+        })
+        expect(res.status, 'isolated follow-up sweep').toBe(200)
+        const result = await res.json()
+        expect(result.system).toBe(true)
+        return result
+      }
+      await a(sweep, 'POST', {}, 403)
+      await a('/api/reminders/escalate', 'POST', {}, 403, false)
+      expect((await (await a(prefs)).json()).preferences.doseFollowUp).toBe(false)
+      const choices = { doseFollowUp: true, shareFollowUp: true, userId: ids[1], doseFollowUpSince: '2000-01-01' }
+      const livePrefs = await (await a(prefs, 'PATCH', choices)).json()
+      expect(livePrefs.preferences.doseFollowUp).toBe(true)
+      expect(livePrefs.preferences.doseFollowUpSince).toBeUndefined()
+      expect((await (await b(prefs)).json()).preferences.doseFollowUp).toBe(false)
+      const due = new Date(Date.now() - 25 * 60_000)
+      if (due.toISOString().slice(11, 16) === '09:00') due.setUTCMinutes(1)
+      const pending = await db.reminder.create({ data: {
+        medicationId: med.id, status: 'pending', date: new Date(due.toISOString().slice(0, 10) + 'T00:00:00Z'),
+        time: due.toISOString().slice(11, 16), escalated: false, reminderCount: 0,
+      } })
+      const readDose = () => db.reminder.findUnique({ where: { id: pending.id } })
+      const firstSweep = await trigger()
+      expect(firstSweep.escalated + firstSweep.failed, 'no opt-in backlog').toBe(0)
+      expect((await (await b('/api/reminders/escalate', 'POST', {})).json()).checked).toBe(0)
+      const prior = new Date(due.getTime() - 86_400_000).toISOString()
+      await db.user.update({ where: { id: ids[0] }, data: { notificationPrefs: JSON.stringify({
+        reminders: true, family: true, doseFollowUp: true, doseFollowUpSince: prior,
+        shareFollowUp: true, shareFollowUpSince: prior,
+      }) } })
+      const key = 'dose-escalation:' + pending.id + ':' + ids[0]
+      expect((await trigger()).failed, 'no push service connected').toBe(1)
+      expect(await readDose()).toMatchObject({ escalated: false, reminderCount: 0, status: 'pending' })
+      const inbox = await db.notificationLog.findFirst({ where: { userId: ids[0], channel: 'in-app', type: 'reminder_escalation' } })
+      expect(inbox?.type).toBe('reminder_escalation')
+      expect(inbox?.body).not.toContain('Synthetic medication')
+      // Simulate the receipt only inside this fixture. Exercise the real PostgREST
+      // conditional update twice, including the recovery path after a worker crash.
+      const receipt = await db.notificationLog.updateMany({
+        where: { userId: ids[0], channel: 'push', dedupeKey: key, status: 'failed' }, data: { status: 'sent' },
+      })
+      expect(receipt.count).toBe(1)
+      const workers = await Promise.all([trigger(), trigger()])
+      expect(workers.reduce((n, result) => n + result.escalated, 0)).toBe(1)
+      expect(await readDose()).toMatchObject({ escalated: true, reminderCount: 1, status: 'pending' })
+      const audit = await db.auditLog.findFirst({ where: { action: 'reminder.escalate.cron' } })
+      expect(audit?.userId).toBeNull()
+      const off = await (await a(prefs, 'PATCH', { doseFollowUp: false })).json()
+      expect(off.preferences).toMatchObject({ doseFollowUp: false, shareFollowUp: false })
+      milestones.push('follow-up opt-in, no provider, concurrent receipt, audit and revocation verified on loopback')
+    }
     const journal = { date, notes: 'Synthetic journal', symptoms: ['synthetic'], mood: 'good' }
     await a('/api/health-journal', 'POST', journal)
     await a('/api/health-journal', 'POST', { ...journal, notes: 'Synthetic updated' })

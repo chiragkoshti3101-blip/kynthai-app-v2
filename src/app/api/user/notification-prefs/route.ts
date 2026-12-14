@@ -12,6 +12,8 @@ export const dynamic = 'force-dynamic'
 // (partial update).
 const notificationPrefsSchema = z.object({
   reminders:   z.boolean().optional(),
+  doseFollowUp: z.boolean().optional(),
+  shareFollowUp: z.boolean().optional(),
   labResults:  z.boolean().optional(),
   emergency:   z.boolean().optional(),
   insights:    z.boolean().optional(),
@@ -56,6 +58,8 @@ export async function PATCH(req: NextRequest) {
     })
     let currentPrefs = {
       reminders: true,
+      doseFollowUp: false,
+      shareFollowUp: false,
       labResults: true,
       emergency: true,
       insights: true,
@@ -70,19 +74,38 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    const mergedPrefs = { ...currentPrefs, ...updates }
+    if (!currentUser) return jsonError('Account unavailable', 404)
+    const mergedPrefs = { ...currentPrefs, ...updates } as typeof currentPrefs & {
+      doseFollowUpSince?: string
+      shareFollowUpSince?: string
+    }
+    const now = new Date().toISOString()
+    if (updates.doseFollowUp === true && (currentPrefs.doseFollowUp !== true || !mergedPrefs.doseFollowUpSince)) {
+      mergedPrefs.doseFollowUpSince = now
+    }
+    if (updates.shareFollowUp === true && (currentPrefs.shareFollowUp !== true || !mergedPrefs.shareFollowUpSince)) {
+      mergedPrefs.shareFollowUpSince = now
+    }
+    // Revocation also clears the dependent consent. Re-enabling the parent
+    // does not silently reactivate an earlier sharing decision.
+    if (!mergedPrefs.reminders) mergedPrefs.doseFollowUp = false
+    if (!mergedPrefs.doseFollowUp) delete mergedPrefs.doseFollowUpSince
+    if (!mergedPrefs.doseFollowUp || !mergedPrefs.family) mergedPrefs.shareFollowUp = false
+    if (!mergedPrefs.shareFollowUp) delete mergedPrefs.shareFollowUpSince
 
-    await db.user.update({
-      where: { id: user.id },
+    const saved = await db.user.updateMany({
+      where: { id: user.id, notificationPrefs: currentUser.notificationPrefs ?? null },
       data: { notificationPrefs: JSON.stringify(mergedPrefs) },
-      select: { id: true, notificationPrefs: true },
     })
+    if (saved.count !== 1) return jsonError('Preferences changed. Refresh and try again.', 409)
 
     await logAudit(user.id, 'notification_prefs.update', updateKeys.join(', '))
 
     return jsonOk({
       preferences: {
         reminders:  mergedPrefs.reminders,
+        doseFollowUp: mergedPrefs.doseFollowUp === true,
+        shareFollowUp: mergedPrefs.shareFollowUp === true,
         labResults: mergedPrefs.labResults,
         emergency:  mergedPrefs.emergency,
         insights:   mergedPrefs.insights,
@@ -108,6 +131,8 @@ export async function GET(req: NextRequest) {
     })
     const defaults = {
       reminders: true,
+      doseFollowUp: false,
+      shareFollowUp: false,
       labResults: true,
       emergency: true,
       insights: true,
@@ -123,7 +148,11 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return jsonOk({ preferences: prefs })
+    return jsonOk({ preferences: {
+      reminders: prefs.reminders, doseFollowUp: prefs.doseFollowUp === true,
+      shareFollowUp: prefs.shareFollowUp === true, labResults: prefs.labResults,
+      emergency: prefs.emergency, insights: prefs.insights, family: prefs.family,
+    } })
   } catch (error) {
     logger.phiSafeError(error, 'notification-prefs.GET')
     return jsonError('Failed to load notification preferences', 500)
