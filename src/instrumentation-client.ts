@@ -1,17 +1,14 @@
-import * as Sentry from "@sentry/nextjs";
+import { browserErrorConsent, COOKIE_CONSENT_KEY } from './lib/error-privacy'
 
-const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
-
-if (!sentryDsn && process.env.NODE_ENV === 'production') {
-  console.warn('Sentry DSN is not configured. Error reporting is disabled.');
+function startIfAllowed() {
+  if (!process.env.NEXT_PUBLIC_SENTRY_DSN || !browserErrorConsent()) return
+  void import('./lib/sentry').then(({ initSentry }) => initSentry()).catch(() => {})
 }
 
-Sentry.init({
-  dsn: sentryDsn,
-  environment: process.env.NODE_ENV || 'production',
-  release: process.env.npm_package_version || '0.0.0',
-  enabled: !!sentryDsn && process.env.NODE_ENV === 'production',
-  tracesSampleRate: 0.1,
-  replaysSessionSampleRate: 0,
-  replaysOnErrorSampleRate: 0.5,
-});
+if (typeof window !== 'undefined' && process.env.NODE_ENV === 'production') {
+  startIfAllowed()
+  window.addEventListener('kynthai-consent-change', startIfAllowed)
+  window.addEventListener('storage', event => {
+    if (event.key === COOKIE_CONSENT_KEY) startIfAllowed()
+  })
+}

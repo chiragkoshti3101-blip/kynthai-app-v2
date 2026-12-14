@@ -28,8 +28,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
 import { usePathname, useRouter } from 'next/navigation'
 
-const CONSENT_KEY = 'kynthai-cookie-consent-v1'
-const CONSENT_EXPIRY_MS = 365 * 24 * 60 * 60 * 1000 // 12 months
+import { COOKIE_CONSENT_KEY as CONSENT_KEY, COOKIE_CONSENT_LIFETIME as CONSENT_EXPIRY_MS } from '@/lib/error-privacy'
 
 // Founder P0: the banner must ask ONCE per session, not re-prompt after every
 // navigation/tab switch. Until the user answers, this sessionStorage flag
@@ -42,6 +41,7 @@ const PUBLIC_PATHS = ['/login', '/register', '/pricing', '/checkout', '/privacy'
 
 interface ConsentRecord {
   accepted: boolean
+  errorTracking?: boolean
   timestamp: number
 }
 
@@ -51,7 +51,8 @@ function getStoredConsent(): ConsentRecord | null {
     const raw = localStorage.getItem(CONSENT_KEY)
     if (!raw) return null
     const parsed: ConsentRecord = JSON.parse(raw)
-    if (Date.now() - parsed.timestamp > CONSENT_EXPIRY_MS) {
+    if (!Number.isSafeInteger(parsed?.timestamp) || typeof parsed?.accepted !== 'boolean' ||
+        parsed.timestamp > Date.now() || Date.now() - parsed.timestamp >= CONSENT_EXPIRY_MS) {
       localStorage.removeItem(CONSENT_KEY)
       return null
     }
@@ -63,7 +64,7 @@ function getStoredConsent(): ConsentRecord | null {
 
 function setStoredConsent(accepted: boolean) {
   if (typeof window === 'undefined') return
-  const record: ConsentRecord = { accepted, timestamp: Date.now() }
+  const record: ConsentRecord = { accepted, errorTracking: accepted, timestamp: Date.now() }
   localStorage.setItem(CONSENT_KEY, JSON.stringify(record))
   window.dispatchEvent(new CustomEvent('kynthai-consent-change', { detail: { accepted } }))
 }
@@ -220,7 +221,7 @@ export function CookieConsent() {
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                 Essential cookies keep Kynthai working. With your consent we
-                use analytics cookies. See our{' '}
+                use analytics cookies and send basic app error reports without medical details. See our{' '}
                 <button
                   onClick={() => {
                     setVisible(false)
