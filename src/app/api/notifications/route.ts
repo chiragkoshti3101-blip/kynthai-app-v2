@@ -1,3 +1,4 @@
+import { inboxKeys } from '@/lib/inbox-keys'
 import { NextRequest } from 'next/server'
 import { logAudit } from '@/lib/auth'
 import { requireAuth, requireAuthWithCsrf, jsonOk, jsonError } from '@/lib/api-helpers'
@@ -148,7 +149,7 @@ export async function GET(req: NextRequest) {
         // Materialize a fallback reminder into the same in-app log used by
         // cron delivery. The old `rem-<id>` rows were ephemeral, so Mark all
         // read could never persist them and every refresh resurrected them.
-        const doseKeys = pending.map((r) => `dose:${r.id}`)
+        const doseKeys = pending.flatMap((r) => inboxKeys(`dose:${r.id}`, user.id).aliases)
         const reminderLogs = doseKeys.length
           ? await db.notificationLog.findMany({
               where: {
@@ -180,7 +181,8 @@ export async function GET(req: NextRequest) {
           const detailTitle = due ? `Time to take ${medName}` : `Upcoming: ${medName}`
           const detailBody = [r.medication?.dosage, r.time].filter(Boolean).join(' · ')
           const doseKey = `dose:${r.id}`
-          const existing = reminderLogs.find((n) => n.dedupeKey === doseKey)
+          const { aliases } = inboxKeys(doseKey, user.id)
+          const existing = reminderLogs.find((n) => aliases.includes(n.dedupeKey ?? ''))
           if (existing) {
             // If the initial page was already full, keep the persisted reminder
             // visible so its read state remains stable across refreshes.
@@ -194,7 +196,7 @@ export async function GET(req: NextRequest) {
           // second inbox entry for a dose already represented by a legacy row.
           const legacyKey = `reminder|${detailTitle}|${detailBody}`
           const covered = notifications.some(
-            (n) => n.dedupeKey === doseKey ||
+            (n) => aliases.includes(n.dedupeKey ?? '') ||
               (n.dedupeKey == null && n.type === 'reminder' && n.title === detailTitle && n.body === detailBody),
           )
           if (existingKeys.has(legacyKey) || covered) continue
@@ -346,6 +348,7 @@ export async function POST(req: NextRequest) {
       ? await db.notificationLog.updateMany({
           where: {
             id: { in: persistedIds },
+            channel: { in: ['in-app', 'app'] },
             userId: user.id,
           },
           data: { status: 'read' },
@@ -376,7 +379,7 @@ export async function POST(req: NextRequest) {
       for (const reminder of reminders) {
         const doseKey = `dose:${reminder.id}`
         const existing = await db.notificationLog.findFirst({
-          where: { userId: user.id, channel: { in: ['in-app', 'app'] }, dedupeKey: doseKey },
+          where: { userId: user.id, channel: { in: ['in-app', 'app'] }, dedupeKey: { in: inboxKeys(doseKey, user.id).aliases } },
           select: { id: true },
         }).catch(() => null)
         if (existing) {

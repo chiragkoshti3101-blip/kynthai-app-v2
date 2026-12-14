@@ -1,3 +1,4 @@
+import { inboxKeys } from '@/lib/inbox-keys'
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuthWithCsrf, jsonOk, jsonError, readJson } from '@/lib/api-helpers'
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
   const title = sanitizeText(body.title, 200) || 'Medication reminder'
   const text = sanitizeText(body.body, 500) || ''
   const type = sanitizeText(body.type, 40) || 'reminder'
-  const dedupeKey = sanitizeText(body.dedupeKey, 200) || undefined
+  const { key: dedupeKey, aliases } = inboxKeys(sanitizeText(body.dedupeKey, 200) || undefined, user.id)
 
   try {
     if (dedupeKey) {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
           channel: { in: ['in-app', 'app'] },
           // Notification bodies are encrypted at rest; use the stable event
           // key instead of an unsupported encrypted substring query.
-          dedupeKey,
+          dedupeKey: { in: aliases },
         },
         select: { id: true },
       })
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
           channel: { in: ['in-app', 'app'] },
           // Notification bodies are encrypted at rest; use the stable event
           // key instead of an unsupported encrypted substring query.
-          dedupeKey,
+          dedupeKey: { in: aliases },
         },
         select: { id: true },
       }).catch(() => null)

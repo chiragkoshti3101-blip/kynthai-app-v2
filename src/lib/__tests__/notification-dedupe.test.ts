@@ -1,3 +1,4 @@
+import { inboxKeys } from '@/lib/inbox-keys'
 import { describe, it, expect } from 'vitest'
 
 /**
@@ -30,4 +31,12 @@ describe('dose notification dedupe key persistence', () => {
     const stored = storedBody(body, key)
     expect(stored.includes(`dose:${reminderId}`)).toBe(true)
   })
+})
+
+it('unifies browser and scheduler keys only in the recipient inbox', () => {
+  expect(inboxKeys('dose:abc:one', 'one')).toEqual(inboxKeys('dose:abc', 'one'))
+  expect(inboxKeys('dose:abc', 'one').aliases).toEqual(['dose:abc', 'dose:abc:one'])
+  expect(inboxKeys('dose:abc:two', 'one').key).toBe('dose:abc:two')
+  expect(inboxKeys('escalation:abc:one', 'one').key).toBe('escalation:abc:one')
+  expect(inboxKeys(undefined, 'one').aliases).toEqual([])
 })

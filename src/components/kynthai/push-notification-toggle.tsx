@@ -7,13 +7,15 @@ import {
   type PushEnableResult,
   enablePushDetailed,
   disablePush,
+  currentBrowserPushStatus,
   permissionState,
   pushSupported,
   isIosStandalone,
-  isIosDevice,
   openBrowserNotificationSettings,
 } from '@/lib/push'
 import { useToast } from '@/hooks/use-toast'
+import { useAppStore, selectors } from '@/lib/store'
+import { rememberBrowserPushChoice } from '@/lib/browser-push-choice'
 import { cn } from '@/lib/utils'
 import { isNativeShell } from '@/lib/native-shell'
 import { nativePushPermission, registerFcmDevice, unregisterNativePushDevice } from '@/lib/fcm'
@@ -24,6 +26,7 @@ import { nativePushPermission, registerFcmDevice, unregisterNativePushDevice } f
  */
 export function PushNotificationToggle({ className }: { className?: string }) {
   const { toast } = useToast()
+  const userId = useAppStore(selectors.user)?.id
   const [enabled, setEnabled] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [hint, setHint] = React.useState<string | null>(null)
@@ -52,22 +55,24 @@ export function PushNotificationToggle({ className }: { className?: string }) {
       return
     }
     const perm = permissionState()
-    setEnabled(perm === 'granted')
     if (perm === 'granted') {
-      // Honest expectation-setting: Apple never plays a sound (or vibrates)
-      // for web-push banners on iPhone — the full chime rings in-app when the
-      // dose alarm opens. Android plays the system/chime sound normally.
-      setHint(
-        isIosDevice()
-          ? 'On. Note: iPhones stay silent for web notifications (Apple limitation) — open Kynthai and the dose alarm rings with the full chime.'
-          : null,
-      )
+      let active = true
+      setBusy(true)
+      void currentBrowserPushStatus().then((registered) => {
+        if (!active) return
+        setEnabled(registered === true)
+        setHint(registered === null
+          ? 'Could not verify registration. Check your connection and try again.'
+          : registered ? null : 'Enable notifications to register this browser.')
+        setBusy(false)
+      })
+      return () => { active = false }
     } else if (perm === 'denied') {
       setHint('Notifications blocked for this site. Open site settings, allow kynthai.app, then try again.')
     } else if (perm === 'default') {
       setHint('Tap Enable notifications so dose, doctor, and lab alerts can reach this phone.')
     }
-  }, [])
+  }, [userId])
 
   const onToggle = async () => {
     if (busy) return
@@ -75,7 +80,16 @@ export function PushNotificationToggle({ className }: { className?: string }) {
     try {
       if (enabled) {
         if (isNativeShell()) await unregisterNativePushDevice()
-        else await disablePush()
+        else {
+          if (!userId || !rememberBrowserPushChoice(userId, false)) {
+            setHint('Could not save this preference. Turn off notifications in your browser settings.')
+            return
+          }
+          if (!(await disablePush())) {
+            setHint('Could not confirm that notifications are off. Check your connection and try again.')
+            return
+          }
+        }
         setEnabled(false)
         setHint(null)
         toast({ title: 'Notifications off on this device' })
@@ -99,8 +113,9 @@ export function PushNotificationToggle({ className }: { className?: string }) {
           : await enablePushDetailed()
         if (result.ok === true) {
           setEnabled(true)
-          setHint(null)
-          toast({ title: 'Notifications enabled', description: 'You will get alerts on this device.' })
+          const remembered = isNativeShell() || (userId && rememberBrowserPushChoice(userId, true))
+          setHint(remembered ? null : 'Registered for now. Allow browser storage to remember this choice.')
+          toast({ title: 'Notifications enabled', description: 'This device is registered for alerts.' })
         } else {
           setHint(result.message)
           toast({

@@ -152,6 +152,7 @@ async function serverSubscriptionIsRegistered(sub: PushSubscription): Promise<bo
       },
       body: JSON.stringify({ endpoint: sub.endpoint }),
     })
+    if (!res.ok) return null
     const data = await res.json().catch(() => ({}))
     return typeof data.registered === 'boolean' ? data.registered : null
   } catch {
@@ -290,34 +291,36 @@ export async function enablePushDetailed(): Promise<PushEnableResult> {
   }
 }
 
-/** Unsubscribe locally + remove server records (CSRF required). */
-export async function disablePush(): Promise<void> {
+/** Permission alone doesn't tell us whether this device is registered. */
+export async function currentBrowserPushStatus(): Promise<boolean | null> {
   try {
     const reg = await navigator.serviceWorker.getRegistration('/')
     const sub = await reg?.pushManager.getSubscription()
-    if (sub) {
-      try {
-        await sub.unsubscribe()
-      } catch {
-        /* best-effort */
-      }
-    }
+    return sub ? await serverSubscriptionIsRegistered(sub) : false
   } catch {
-    /* ignore */
+    return null
   }
+}
 
+/** Keep the endpoint available for retries while the server is unreachable. */
+export async function disablePush(): Promise<boolean> {
   try {
+    const reg = await navigator.serviceWorker.getRegistration('/')
+    const sub = await reg?.pushManager.getSubscription()
+    if (!sub) return true
     const token = await csrfToken()
-    await fetch('/api/notifications/subscribe', {
+    if (!token || !sub.endpoint) return false
+    const res = await fetch('/api/notifications/subscribe', {
       method: 'DELETE',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { 'X-CSRF-Token': token } : {}),
-      },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
     })
+    if (!res.ok || (await res.json()).success !== true) return false
+    if (await sub.unsubscribe()) return true
+    return !(await reg?.pushManager.getSubscription())
   } catch {
-    /* best-effort */
+    return false
   }
 }
 
