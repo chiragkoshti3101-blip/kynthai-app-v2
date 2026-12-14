@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
     // in-memory rows — the directory previously truncated silently above
     // 100 providers. take is now a real page size with cursor pagination.
     const limit = Math.min(Number(searchLimit) || 50, 100)
+    if (!Number.isInteger(limit) || limit < 1) return jsonError('Invalid result limit', 400)
     const where: Record<string, unknown> = { verified: true }
     if (specialization) where.specialization = { contains: specialization, mode: 'insensitive' }
     if (city) where.city = { contains: city, mode: 'insensitive' }
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
     }
     // A malformed cursor made Prisma throw, which surfaced as an opaque 500.
     // Reject it as a client error instead.
-    if (cursor && !/^[0-9a-fA-F-]{8,}$/.test(cursor)) {
+    if (cursor && !/^(?:[0-9a-fA-F-]{8,64}|c[a-z0-9]{24})$/.test(cursor)) {
       return jsonError('Invalid pagination cursor', 400, 'INVALID_CURSOR')
     }
     const candidates = await db.doctorProfile.findMany({
@@ -85,9 +86,32 @@ export async function GET(req: NextRequest) {
       take: limit,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: { id: 'asc' },
-      include: { user: { select: { name: true, isDemo: true } } },
+      select: {
+        id: true, userId: true, specialization: true, consultationFee: true,
+        city: true, bio: true, experience: true, videoCallEnabled: true,
+        rating: true, reviewCount: true, avatarColor: true, subscriptionTier: true,
+      },
     })
     const nextCursor = candidates.length === limit ? candidates[candidates.length - 1].id : null
+    // Two bounded batches replace one private account read per listing.
+    // Demo profiles always use the public role label. Only real accounts
+    // participate in the name query, with the filter enforced by the database.
+    const userIds = [...new Set(candidates.map((d: { userId: string }) => d.userId))]
+    const names = new Map<string, string>()
+    if (userIds.length) {
+      const [real, demo] = await Promise.all([
+        db.user.findMany({
+          where: { id: { in: userIds }, isDemo: false },
+          select: { id: true, name: true },
+        }),
+        db.user.findMany({
+          where: { id: { in: userIds }, isDemo: true },
+          select: { id: true },
+        }),
+      ])
+      for (const u of real) if (u.name?.trim()) names.set(u.id, u.name.trim())
+      for (const u of demo) names.set(u.id, DEMO_ROLE_NAMES.doctor)
+    }
     const doctors = candidates
 
     // PERF: return a header cursor rather than changing the response shape —
@@ -96,7 +120,7 @@ export async function GET(req: NextRequest) {
       doctors.map((d: any) => ({
         id: d.id,
         userId: d.userId,
-        name: d.user?.name?.trim() || (d.user?.isDemo === true ? DEMO_ROLE_NAMES.doctor : 'Provider'),
+        name: names.get(d.userId) || 'Provider',
         specialization: d.specialization,
         consultationFee: displayFee(d.consultationFee),
         city: d.city,

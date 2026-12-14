@@ -190,6 +190,11 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       await b('/api/user/account', 'PATCH', update)
       expect((await (await b(profileUrl)).json()).needsDirectoryName).toBe(false)
       expect((await publicEntry()).name).toBe(update.name)
+      await db.user.update({ where: { id: userId }, data: { isDemo: true } })
+      const demoEntry = await publicEntry()
+      expect(demoEntry.name).toBe('Demo Doctor')
+      expect(JSON.stringify(demoEntry)).not.toContain(update.name)
+      expect(demoEntry).not.toHaveProperty('isDemo')
       milestones.push('owner-only directory name re-entry, CSRF and public field boundaries')
     }
     expect(familyReadStatus, 'family read must succeed').toBe(200)
