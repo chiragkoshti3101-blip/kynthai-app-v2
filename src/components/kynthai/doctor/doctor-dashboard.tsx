@@ -47,6 +47,7 @@ import { PatientChart, type DoctorPatientChart } from './patient-chart';
 import { OfflineIndicator } from '@/components/kynthai/offline-indicator';
 import { NotificationCenter } from '@/components/kynthai/notification-center';
 import { cn } from '@/lib/utils';
+import { DirectoryNameForm } from './directory-name-form';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FadeIn } from '@/components/kynthai/animations';
@@ -82,6 +83,7 @@ import {
 import { resolveDisplayName, resolveInitial } from '@/lib/display-name';
 import { CLINIC_FALLBACK_TIME_ZONE, type BookingSlot } from '@/lib/doctor-availability';
 interface DoctorProfile {
+  needsDirectoryName?: boolean;
   id: string;
   specialization: string;
   licenseNumber: string;
@@ -1137,6 +1139,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
       <NotificationPermissionBanner />
       <InstallAppBanner />
       <main className="mx-auto max-w-3xl w-full flex-1 px-4 pt-safe pt-4 space-y-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+        {!isDemo && profile.needsDirectoryName && <DirectoryNameForm />}
         {/* API error banner */}
         {apiError && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 flex items-center gap-3">

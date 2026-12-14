@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the encrypted database backup daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+Unit=kynthai-backup.service
+
+[Install]
+WantedBy=timers.target

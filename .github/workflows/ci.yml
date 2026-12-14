@@ -72,6 +72,7 @@ jobs:
             psql -X -v ON_ERROR_STOP=1 "$local_db" -f "$migration" >/dev/null
           done
           psql -X -v ON_ERROR_STOP=1 "$local_db" -c "NOTIFY pgrst, 'reload schema';"
+          DATABASE_URL="$local_db" DIRECT_URL="$local_db" node scripts/reencrypt-legacy-test.mjs
           unset local_db
           echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
           echo "::add-mask::$NEXT_PUBLIC_SUPABASE_ANON_KEY"

@@ -38,6 +38,8 @@ export async function POST(req: NextRequest) {
 
     let sent = 0
     let failed = 0
+    let inboxRecorded = 0
+    let notAttempted = 0
     for (const userId of recipients) {
       const result = await sendNotification(
         { userId },
@@ -51,10 +53,15 @@ export async function POST(req: NextRequest) {
             : {}),
         },
       )
-      if (result.delivered || result.notificationLogId) sent += 1
-      else failed += 1
+      // Provider acceptance, inbox persistence and device display are different.
+      // Count each recipient once. The provider cannot confirm handset display.
+      const push = result.results.find((entry) => entry.channel === 'push')
+      if (push?.result.ok) sent += 1
+      else if (push) failed += 1
+      else notAttempted += 1
+      if (result.notificationLogId) inboxRecorded += 1
     }
-    return jsonOk({ sent, failed, total: recipients.length })
+    return jsonOk({ sent, failed, notAttempted, inboxRecorded, total: recipients.length })
   } catch (err) {
     logger.phiSafeError(err, 'push.send')
     return jsonError('Failed to send notifications', 500)
