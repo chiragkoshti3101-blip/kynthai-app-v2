@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { DEMO_ROLE_NAMES } from '@/lib/display-name'
 import { NextRequest } from 'next/server';
 import { sanitizeText, rateLimit } from '@/lib/security';
 import { encrypt, decryptValue } from '@/lib/encryption';
@@ -37,7 +38,8 @@ export async function GET(req: NextRequest) {
     return jsonOk({
       id: profile.id,
       userId: profile.userId,
-      name: 'Provider',
+      name: session.name?.trim() || 'Provider',
+      needsDirectoryName: !session.name?.trim() && !session.isDemo,
       specialization: profile.specialization,
       licenseNumber: profile.licenseNumber,
       experience: profile.experience,
@@ -83,7 +85,7 @@ export async function GET(req: NextRequest) {
       take: limit,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: { id: 'asc' },
-      include: { user: { select: { name: true } } },
+      include: { user: { select: { name: true, isDemo: true } } },
     })
     const nextCursor = candidates.length === limit ? candidates[candidates.length - 1].id : null
     const doctors = candidates
@@ -94,7 +96,7 @@ export async function GET(req: NextRequest) {
       doctors.map((d: any) => ({
         id: d.id,
         userId: d.userId,
-        name: d.user?.name || 'Provider',
+        name: d.user?.name?.trim() || (d.user?.isDemo === true ? DEMO_ROLE_NAMES.doctor : 'Provider'),
         specialization: d.specialization,
         consultationFee: displayFee(d.consultationFee),
         city: d.city,

@@ -172,6 +172,26 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     await a(`/api/medications/${med.id}`, 'DELETE')
     await a(`/api/medications/${med.id}`, 'GET', undefined, 404)
     milestones.push('medication delete verified')
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
+      const userId = ids[1]
+      await db.user.update({ where: { id: userId }, data: { role: 'doctor', name: null } })
+      await db.doctorProfile.create({ data: { userId, verified: true, specialization: 'Fixture' } })
+      const profileUrl = '/api/doctors?userId=' + encodeURIComponent(userId)
+      const publicEntry = async () => (await (await a('/api/doctors')).json()).find((d: { userId: string }) => d.userId === userId)
+      await a(profileUrl, 'GET', undefined, 401)
+      expect((await (await b(profileUrl)).json()).needsDirectoryName).toBe(true)
+      const initial = await publicEntry()
+      expect(initial.name).toBe('Provider')
+      expect(initial).not.toHaveProperty('email')
+      expect(initial).not.toHaveProperty('needsDirectoryName')
+      const update = { name: 'Synthetic Directory Name' }
+      await b('/api/user/account', 'PATCH', update, 403, false)
+      await b('/api/user/account', 'PATCH', update)
+      expect((await (await b(profileUrl)).json()).needsDirectoryName).toBe(false)
+      expect((await publicEntry()).name).toBe(update.name)
+      milestones.push('owner-only directory name re-entry, CSRF and public field boundaries')
+    }
     expect(familyReadStatus, 'family read must succeed').toBe(200)
     expect(sosResponse.status, 'SOS persistence must succeed').toBe(200)
   } finally {

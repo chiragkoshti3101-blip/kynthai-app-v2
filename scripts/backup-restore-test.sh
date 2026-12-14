@@ -68,3 +68,23 @@ backup GPG_KEY=fixture@example.invalid BACKUP_S3_BUCKET=fixture
 test -s "$root/mock-upload"
 clean gpg --batch --decrypt "$root"/copies/*.sql.gz.gpg | gzip -dc | grep 'synthetic-2' >/dev/null
 echo 'PASS GPG round trip, encrypted upload path (mock AWS) and plaintext refusal'
+
+# Exercise the actual scheduled entry point with a local socket, temporary key
+# and the same fake upload command. No cloud credentials or real bucket.
+mkdir -m 700 "$root/scheduled"
+fingerprint=$(clean gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" && !found { print $10; found=1 }')
+scheduled() {
+  clean BACKUP_DIR="$root/scheduled" BACKUP_S3_BUCKET=fixture GPG_KEY="$fingerprint" \
+    BACKUP_DATABASE_URL="postgresql:///original?user=fixture&host=$root" \
+    "$@" bash "$(dirname "$script")/backup-scheduled.sh"
+}
+if scheduled GPG_KEY='' >/dev/null 2>&1; then exit 1; fi
+if scheduled BACKUP_S3_BUCKET='' >/dev/null 2>&1; then exit 1; fi
+if scheduled BACKUP_DATABASE_URL='postgresql://example.invalid/db?sslmode=disable' >/dev/null 2>&1; then exit 1; fi
+test -z "$(ls -A "$root/scheduled")"
+rm "$root/mock-upload"
+scheduled
+test -s "$root/mock-upload"
+test -s "$root/scheduled/last-success"
+clean gpg --batch --decrypt "$root"/scheduled/*.sql.gz.gpg | gzip -dc | grep 'synthetic-2' >/dev/null
+echo 'PASS scheduled backup guardrails, encrypted round trip and success marker'
