@@ -1,0 +1,54 @@
+name: Opt-in reminder follow-up
+
+on:
+  schedule:
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+
+permissions: {}
+concurrency:
+  group: kynthai-opt-in-follow-up
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check opted-in pending reminders
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CRON_SECRET" || { echo 'Scheduler credential is missing'; exit 1; }
+          result="$(mktemp)"
+          trap 'rm -f "$result"' EXIT
+          # No redirects, checkout, public response bodies or user counts.
+          offset=0
+          failed=0
+          # The API yields after complete account pages. A continuation carries
+          # a numeric position only. A fresh scheduled run always starts over.
+          while true; do
+            code=$(curl --silent --show-error --connect-timeout 10 --max-time 65 \
+              --request POST 'https://kynthai.app/api/reminders/escalate/background' \
+              --header "Authorization: Bearer $CRON_SECRET" \
+              --header "X-Follow-Up-Offset: $offset" \
+              --output "$result" --write-out '%{http_code}')
+            if [[ "$code" != 200 ]] || ! jq -e '.system == true and (.failed | type == "number") and (.nextOffset == null or (.nextOffset | type == "number"))' "$result" >/dev/null 2>&1; then
+              echo 'The follow-up check did not complete.'
+              exit 1
+            fi
+            if ! jq -e '.failed == 0' "$result" >/dev/null 2>&1; then failed=1; fi
+            next=$(jq -r '.nextOffset // empty' "$result")
+            if [[ -z "$next" ]]; then break; fi
+            if [[ ! "$next" =~ ^[1-9][0-9]{0,7}$ ]] || (( next <= offset )); then
+              echo 'The follow-up check did not advance.'
+              exit 1
+            fi
+            offset="$next"
+          done
+          if (( failed )); then
+            echo 'Some alerts remain unconfirmed. See private notification diagnostics.'
+            exit 1
+          fi

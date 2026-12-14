@@ -148,6 +148,9 @@ self.addEventListener('push', (event) => {
   const typeStr = String(data.type || tag || title).toLowerCase()
   const isDose =
     flag(data.isDose) ||
+    flag(data.data?.isDose) ||
+    typeStr === 'dose' ||
+    String(tag) === 'reminder' ||
     typeStr.includes('remind') ||
     typeStr.includes('missed') ||
     typeStr.includes('escalat') ||
@@ -169,8 +172,10 @@ self.addEventListener('push', (event) => {
     typeStr.includes('booking') ||
     typeStr.includes('family')
 
+  // A review is informational. Do not ring or open the dose interface.
+  const isReview = typeStr === 'pending_review'
   // Wake any open client into full-screen critical UI
-  const wakeClients = self.clients
+  const wakeClients = isReview ? Promise.resolve(0) : self.clients
     .matchAll({ type: 'window', includeUncontrolled: true })
     .then((list) => {
       for (const client of list) {
@@ -258,6 +263,16 @@ self.addEventListener('notificationclick', (event) => {
   // Do NOT close clinical notifications until app is focused — keep visible if open fails
   if (!data.isClinical) event.notification.close()
   else event.notification.close()
+
+  if (data.type === 'pending_review') {
+    const destination = data.url === '/caretaker' ? '/caretaker' : '/patient'
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+      const existing = clients.find(client => new URL(client.url).pathname === destination)
+      if (existing && 'focus' in existing) return existing.focus()
+      if (self.clients.openWindow) return self.clients.openWindow(destination)
+    }))
+    return
+  }
 
   let targetUrl = data.url || '/'
   if (isDose || isEmergency) {

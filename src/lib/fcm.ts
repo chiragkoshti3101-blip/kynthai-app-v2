@@ -42,6 +42,57 @@ function nativePushType(): NativePushType {
   }
 }
 
+// Shared by all Android boot paths and token refresh listeners. Do not keep
+// tokens in web storage. A pending removal also blocks automatic registration.
+const ANDROID_PREF = 'kynthai.android.push'
+let stoppingAndroid = false
+const androidPosts = new Set<Promise<boolean>>()
+
+function androidChoice() {
+  try { return window.localStorage.getItem(ANDROID_PREF) }
+  catch { return 'unavailable' }
+}
+
+function rememberAndroid(choice: 'off' | 'on' | 'pending') {
+  try {
+    window.localStorage.setItem(ANDROID_PREF, choice)
+    return androidChoice() === choice
+  } catch { return false }
+}
+
+function allowAndroid() {
+  const state = androidChoice()
+  return !stoppingAndroid && (state === null || state === 'on')
+}
+
+async function androidRequest(path: string, method: 'POST' | 'DELETE', token: string) {
+  const csrf = await fetch('/api/auth/csrf', { credentials: 'include', cache: 'no-store' })
+  if (!csrf.ok) return null
+  const proof = (await csrf.json()).token
+  if (!proof) return null
+  const res = await fetch('/api/notifications/fcm-register' + path, {
+    method, credentials: 'include', cache: 'no-store', redirect: 'error',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': proof },
+    body: JSON.stringify({ token, type: 'fcm' }),
+  })
+  return res.ok ? res.json() : null
+}
+
+export async function androidRegistration(): Promise<boolean | null> {
+  if (typeof window === 'undefined' || !isNativeShell() || nativePushType() !== 'fcm') return null
+  if (androidChoice() === 'off') return false
+  try {
+    const token = lastNativeToken || await getStoredAndroidToken()
+    if (!token) return null
+    const result = await androidRequest('/status', 'POST', token)
+    return typeof result?.registered === 'boolean' ? result.registered : null
+  } catch { return null }
+}
+
+export function isAndroidPush() {
+  return typeof window !== 'undefined' && isNativeShell() && nativePushType() === 'fcm'
+}
+
 function normaliseToken(token: string): string {
   return token.trim().replace(/\s+/g, '')
 }
@@ -62,7 +113,16 @@ function safeInternalUrl(value: unknown): string {
  * requires the WebView session; accepting an arbitrary email here would allow
  * anyone who knows that email to attach a device to the account.
  */
-async function postTokenToServer(token: string, type: NativePushType): Promise<boolean> {
+function postTokenToServer(token: string, type: NativePushType): Promise<boolean> {
+  if (type !== 'fcm') return submitToken(token, type)
+  if (!allowAndroid()) return Promise.resolve(false)
+  const task = submitToken(token, type)
+  androidPosts.add(task)
+  void task.finally(() => androidPosts.delete(task))
+  return task
+}
+
+async function submitToken(token: string, type: NativePushType): Promise<boolean> {
   const value = normaliseToken(token)
   if (!value || value.length < 20) return false
 
@@ -75,13 +135,14 @@ async function postTokenToServer(token: string, type: NativePushType): Promise<b
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (csrfToken) headers['X-CSRF-Token'] = csrfToken
 
+    if (type === 'fcm' && (!csrfToken || !allowAndroid())) return false
     const res = await fetch('/api/notifications/fcm-register', {
       method: 'POST',
       credentials: 'include',
       headers,
       body: JSON.stringify({ token: value, type }),
     })
-    if (!res.ok) return false
+    if (!res.ok || (type === 'fcm' && (!allowAndroid() || (await res.json()).success !== true))) return false
     lastPostedToken = key
     return true
   } catch {
@@ -134,7 +195,7 @@ function attachNativeListeners(
   listenersAttached = true
 
   void PushNotifications.addListener('registration', (event: { value?: string }) => {
-    if (event?.value) {
+    if (event?.value && (type !== 'fcm' || allowAndroid())) {
       lastNativeToken = normaliseToken(event.value)
       lastNativeType = type
       void postTokenToServer(event.value, type).then((ok) => {
@@ -143,8 +204,8 @@ function attachNativeListeners(
     }
   })
 
-  void PushNotifications.addListener('registrationError', (event: { error?: string }) => {
-    console.warn('[native-push] registration failed', event?.error || 'unknown error')
+  void PushNotifications.addListener('registrationError', () => {
+    console.warn('[native-push] registration failed')
   })
 
   // The Capacitor plugin retains a tap event until this listener is consumed,
@@ -168,12 +229,31 @@ function attachNativeListeners(
  * The server deliberately scopes deletion by the verified session and token;
  * disabling push on one phone must not disable a user's other phones.
  */
-export async function unregisterNativePushDevice(): Promise<void> {
-  if (typeof window === 'undefined' || !isNativeShell()) return
+export async function unregisterNativePushDevice(): Promise<boolean> {
+  if (typeof window === 'undefined' || !isNativeShell()) return false
   const type = nativePushType()
-  let token = lastNativeToken
-  if (type === 'fcm' && !token) token = (await getStoredAndroidToken()) || ''
+  if (type === 'fcm') {
+    stoppingAndroid = true
+    try {
+      if (!rememberAndroid('pending')) return false
+      // Drain an in-flight POST before removing the registration. A late
+      // callback cannot start another POST while the preference is pending.
+      await Promise.allSettled([...androidPosts])
+      const tokens = new Set([lastNativeToken, await getStoredAndroidToken()].filter((t): t is string => !!t))
+      if (!tokens.size) return false
+      for (const token of tokens) {
+        const result = await androidRequest('', 'DELETE', token)
+        if (!result?.success || typeof result.removed !== 'number') return false
+      }
+      if (!rememberAndroid('off')) return false
+      lastPostedToken = ''
+      lastNativeToken = ''
+      return true
+    } catch { return false }
+    finally { stoppingAndroid = false }
+  }
 
+  const token = lastNativeToken
   try {
     const { PushNotifications } = await import('@capacitor/push-notifications')
     await (PushNotifications as unknown as PushNotificationsPlugin).unregister?.()
@@ -195,6 +275,7 @@ export async function unregisterNativePushDevice(): Promise<void> {
   }
   lastPostedToken = ''
   lastNativeToken = ''
+  return true
 }
 
 /**
@@ -202,8 +283,13 @@ export async function unregisterNativePushDevice(): Promise<void> {
  * listener setup is one-time, while a failed pre-login request can retry after
  * the user signs in and receives a session cookie.
  */
-export async function registerFcmDevice(): Promise<boolean> {
+export async function registerFcmDevice(explicitEnable = false): Promise<boolean> {
   if (typeof window === 'undefined' || !isNativeShell()) return false
+  if (nativePushType() === 'fcm') {
+    if (stoppingAndroid) return false
+    if (explicitEnable && !rememberAndroid('on')) return false
+    if (!allowAndroid()) return false
+  }
   if (registrationInFlight) return registrationInFlight
 
   registrationInFlight = (async () => {

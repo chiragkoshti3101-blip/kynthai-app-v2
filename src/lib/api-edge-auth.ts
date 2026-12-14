@@ -9,6 +9,7 @@ export const SYSTEM_API_PATHS = [
   '/api/reminders/schedule',
   '/api/reminders/send',
   '/api/reminders/escalate',
+  '/api/reminders/escalate/background',
   '/api/appointment-reminders',
   '/api/chat/cleanup',
   '/api/auth/logout',

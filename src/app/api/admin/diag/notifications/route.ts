@@ -61,7 +61,15 @@ export async function GET(req: NextRequest) {
   await read('medicationsActive', () => db.medication.count({ where: { active: true } }))
   await read('notifs24hByChannel', () => grouped(db.notificationLog, 'channel', { createdAt: { gte: since } }))
   await read('doseReminders24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, type: 'reminder' } }))
-  await read('pushDeliveries24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, channel: 'push' } }))
+  await read('pushDeliveries24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, channel: 'push', status: 'sent' } }))
+  await read('pushFailures24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, channel: 'push', status: 'failed' } }))
+  await read('pushProcessing24h', () => db.notificationLog.count({ where: { createdAt: { gte: since }, channel: 'push', status: 'processing' } }))
+  await read('lastFollowUp', async () => await db.auditLog.findFirst({
+    where: { action: 'reminder.escalate.cron' }, orderBy: { createdAt: 'desc' },
+    select: { createdAt: true, outcome: true },
+  }))
+  out.sentryServerConfigured = !!(process.env.SENTRY_DSN?.trim() || process.env.NEXT_PUBLIC_SENTRY_DSN?.trim())
+  out.sentryBrowserConfigured = !!process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
   await read('lastNotificationAt', async () => (await db.notificationLog.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }))?.createdAt ?? null)
   await read('emailConfigured', async () => isEmailEnabled())
   out.ok = unavailable.length === 0

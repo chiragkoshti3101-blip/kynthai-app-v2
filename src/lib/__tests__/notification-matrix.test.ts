@@ -28,7 +28,7 @@ const FLOWS: Array<{ name: string; rel: string; needles: string[] }> = [
   },
   {
     name: 'missed dose escalates to the patient',
-    rel: 'src/app/api/reminders/escalate/route.ts',
+    rel: 'src/lib/reminder-followup.ts',
     needles: ["type: 'reminder_escalation'", 'dose-escalation'],
   },
   {

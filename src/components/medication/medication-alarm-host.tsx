@@ -92,10 +92,10 @@ async function recordInApp(title: string, body: string, type = 'reminder', dedup
   }
 }
 
-async function triggerEscalation(reminder: HostReminder, familyMemberId?: string) {
+async function triggerEscalation() {
   try {
     const csrf = await getCsrf()
-    const medName = reminder.medication?.name ?? 'Medication'
+    if (!csrf) return
     await fetch('/api/reminders/escalate', {
       method: 'POST',
       credentials: 'include',
@@ -103,11 +103,7 @@ async function triggerEscalation(reminder: HostReminder, familyMemberId?: string
         'Content-Type': 'application/json',
         ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
       },
-      body: JSON.stringify({
-        reminderId: reminder.id,
-        familyMemberId,
-        message: `${medName} scheduled at ${reminder.time} was missed.`,
-      }),
+      body: '{}',
     })
   } catch {
     /* best-effort */
@@ -137,13 +133,13 @@ export function MedicationAlarmHost({
   const [remindersEnabled, setRemindersEnabled] = React.useState(true)
   const [alarmTarget, setAlarmTarget] = React.useState<HostReminder | null>(null)
   const alarmTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const escalateTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const scheduleRef = React.useRef<() => void>(() => {})
   const recorded = React.useRef<Set<string>>(new Set())
   const escalated = React.useRef<Set<string>>(new Set())
   // Mirror of `reminders` for event listeners that would otherwise close over
   // stale state — lets push/deep-link/native alarms hydrate real med ids.
   const remindersRef = React.useRef<HostReminder[]>([])
+  React.useEffect(() => { remindersRef.current = reminders }, [reminders])
   React.useEffect(() => {
     if (isDemo) return
     let cancelled = false
@@ -302,19 +298,38 @@ export function MedicationAlarmHost({
     }
   }, [load, alarmMode])
 
-  const clearEscalateTimer = () => {
-    if (escalateTimer.current) {
-      clearTimeout(escalateTimer.current)
-      escalateTimer.current = null
+  // Run this separately from the ringing overlay. Its 15-second refresh and
+  // one-minute display window must not reset a 15-minute follow-up deadline.
+  React.useEffect(() => {
+    if (isDemo || !userId || !alarmEnabled || !remindersEnabled) return
+    const deadlines = new Map<number, string[]>()
+    const clock = new Date()
+    for (const r of reminders) {
+      if (r.status !== 'pending' || r.id.startsWith('host-') || escalated.current.has(r.id)) continue
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) continue
+      const [hours, minutes] = r.time.split(':').map(Number)
+      const at = new Date(clock).setHours(hours, minutes, 0, 0)
+      if (clock.getTime() - at > 60 * 60_000) continue
+      const deadline = Math.max(clock.getTime(), at + Math.max(DEFAULT_ESCALATION_GRACE_MS, escalationGraceMs))
+      deadlines.set(deadline, [...(deadlines.get(deadline) || []), r.id])
     }
-  }
+    const timers = [...deadlines].map(([deadline, ids]) => setTimeout(() => {
+      const pending = ids.filter(id => !escalated.current.has(id) &&
+        remindersRef.current.some(r => r.id === id && r.status === 'pending'))
+      if (!pending.length) return
+      pending.forEach(id => escalated.current.add(id))
+      // The server checks the schedule and permissions. Never claim a caregiver
+      // was notified or create a second inbox item from an unverified client.
+      void triggerEscalation()
+    }, Math.max(0, deadline - Date.now())))
+    return () => timers.forEach(timer => clearTimeout(timer))
+  }, [alarmEnabled, remindersEnabled, isDemo, userId, reminders, escalationGraceMs])
 
   const scheduleNext = React.useCallback(() => {
     if (!remindersEnabled && !isDemo) {
       if (alarmTimer.current) clearTimeout(alarmTimer.current)
       setAlarmTarget(null)
       stopAllRingtones()
-      clearEscalateTimer()
       return
     }
     if (alarmTimer.current) {
@@ -325,7 +340,6 @@ export function MedicationAlarmHost({
     if (pending.length === 0) {
       setAlarmTarget(null)
       stopAllRingtones()
-      clearEscalateTimer()
       return
     }
     const due = pickDueReminder(pending)
@@ -346,28 +360,11 @@ export function MedicationAlarmHost({
           `dose:${due.id}`,
         )
       }
-      // Schedule caretaker escalation if still pending after grace
-      if (!escalated.current.has(due.id) && !isDemo) {
-        clearEscalateTimer()
-        escalateTimer.current = setTimeout(() => {
-          if (escalated.current.has(due.id)) return
-          escalated.current.add(due.id)
-          void triggerEscalation(due, familyMemberId)
-          void recordInApp(
-            `Missed: ${medName}`,
-            familyMemberId
-              ? `No action after grace · family caretaker notified`
-              : `No action after grace · please take or skip when you can`,
-            'reminder_escalation',
-          )
-        }, escalationGraceMs)
-      }
       // Re-check soon so overlay + ring stay reliable (not only once per minute)
       alarmTimer.current = setTimeout(() => scheduleRef.current(), 15_000)
       return
     }
     setAlarmTarget(null)
-    clearEscalateTimer()
 
     // Schedule OS-level exact alarms for every pending dose today (native APK).
     // This is what removes server-cron delay when the app is closed.
@@ -404,7 +401,7 @@ export function MedicationAlarmHost({
     // Sub-second wakeups when close: poll every 1s in the last 90s
     const tickMs = wait <= 90_000 ? 1_000 : Math.min(wait, 6 * 60 * 60 * 1000)
     alarmTimer.current = setTimeout(() => scheduleRef.current(), tickMs)
-  }, [reminders, remindersEnabled, alarmMode, isDemo, familyMemberId, escalationGraceMs])
+  }, [reminders, remindersEnabled, alarmMode, isDemo])
 
   React.useEffect(() => {
     scheduleRef.current = scheduleNext
@@ -414,7 +411,6 @@ export function MedicationAlarmHost({
     // Demo accounts always run the host so QA sees full-screen Taken/Skip.
     if ((!alarmEnabled || !remindersEnabled) && !isDemo) {
       if (alarmTimer.current) clearTimeout(alarmTimer.current)
-      clearEscalateTimer()
       setAlarmTarget(null)
       stopAllRingtones()
       return
@@ -424,7 +420,6 @@ export function MedicationAlarmHost({
     return () => {
       clearTimeout(t)
       if (alarmTimer.current) clearTimeout(alarmTimer.current)
-      clearEscalateTimer()
     }
   }, [alarmEnabled, remindersEnabled, isDemo, reminders, scheduleNext])
 
@@ -464,7 +459,6 @@ export function MedicationAlarmHost({
   const handleAction = async (reminder: HostReminder, status: 'taken' | 'skipped') => {
     stopAllRingtones()
     if (alarmTimer.current) clearTimeout(alarmTimer.current)
-    clearEscalateTimer()
     escalated.current.add(reminder.id) // don't escalate after explicit action
     setAlarmTarget(null)
     setReminders((prev) => prev.map((r) => (r.id === reminder.id ? { ...r, status } : r)))
@@ -501,10 +495,6 @@ export function MedicationAlarmHost({
           /* ignore */
         }
       }
-    }
-    // If user explicitly skipped, still notify caretaker in family context
-    if (status === 'skipped' && familyMemberId && !isDemo) {
-      void triggerEscalation(reminder, familyMemberId)
     }
     setTimeout(() => scheduleRef.current(), 800)
   }

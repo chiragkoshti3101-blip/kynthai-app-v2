@@ -183,7 +183,14 @@ function directoryColumns(model: string, args: Args): string | undefined {
   const profile = model === 'DoctorProfile' && args.where?.verified === true
   const account = model === 'User' && typeof args.where?.isDemo === 'boolean' &&
     Array.isArray(args.where?.id?.in)
-  if (!profile && !account) return
+  // Scalar projections keep unrelated encrypted data out of notification reads.
+  const followUp = (model === 'User' && args.select.notificationPrefs) ||
+    (model === 'FamilyMember' && args.where?.inviteStatus === 'accepted') ||
+    (model === 'Family' && args.select.ownerId) ||
+    (model === 'Medication' && args.where?.active === true && args.select.id) ||
+    (model === 'Reminder' && args.where?.status === 'pending' && args.select.id) ||
+    (model === 'NotificationLog' && args.where?.channel === 'push' && args.select.id)
+  if (!profile && !account && !followUp) return
   const fields = metadata.get(model).fields
   const columns = new Set<string>()
   for (const [key, selected] of Object.entries(args.select)) {

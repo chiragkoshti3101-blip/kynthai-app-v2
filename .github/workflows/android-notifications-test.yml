@@ -1,0 +1,62 @@
+name: Android notification test
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-notifications-test.yml'
+permissions:
+  contents: read
+concurrency:
+  group: android-notification-test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Start a disposable Android 15 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager 'platform-tools' 'emulator' "$image" >/dev/null
+          echo no | avdmanager create avd -n followup -k "$image" --force
+          if [[ ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          nohup "$ANDROID_HOME/emulator/emulator" @followup -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics >"$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 4; done'
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+      - name: Build test fixtures with a local debug key
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+          cd android
+          bash gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+      - name: Verify notification channels and OS posting without an app session
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb install -t android/app/build/outputs/apk/debug/app-debug.apk
+          adb install -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell pm grant app.kynthai.health android.permission.POST_NOTIFICATIONS
+          adb shell am instrument -w -e class app.kynthai.health.ReminderChannelTest \
+            app.kynthai.health.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/outcome"
+          grep -F 'OK (1 test)' "$RUNNER_TEMP/outcome"
+      - name: Stop emulator
+        if: always()
+        run: adb emu kill || true

@@ -124,6 +124,8 @@ export function ProfileHub({
   const [deleting, setDeleting] = React.useState(false);
   const [notifPrefs, setNotifPrefs] = React.useState({
     reminders: true,
+    doseFollowUp: false,
+    shareFollowUp: false,
     labResults: true,
     emergency: true,
     insights: true,
@@ -178,11 +180,15 @@ export function ProfileHub({
         ? [
             { key: 'family', label: 'Family updates', desc: 'Care updates for your family' },
             { key: 'reminders', label: 'Medication reminders', desc: 'Reminders for family members' },
+            { key: 'doseFollowUp', label: 'Background follow-ups', desc: 'With medication reminders on, get a private follow-up if a reminder is still pending after 15 minutes. Delivery time can vary.' },
+            { key: 'shareFollowUp', label: 'Share follow-ups with caregivers', desc: 'Share pending reminder alerts with linked caregivers. Both people need background follow-ups, family updates and sharing on. No medicine details are sent.' },
             { key: 'emergency', label: 'Family alerts', desc: 'Emergency and critical updates' },
             { key: 'insights', label: 'Care insights', desc: 'Weekly family health updates' },
           ]
         : [
             { key: 'reminders', label: 'Medication reminders', desc: 'Take-your-med alerts' },
+            { key: 'doseFollowUp', label: 'Background follow-ups', desc: 'With medication reminders on, get a private follow-up if a reminder is still pending after 15 minutes. Delivery time can vary.' },
+            { key: 'shareFollowUp', label: 'Share follow-ups with caregivers', desc: 'Share pending reminder alerts with linked caregivers. Both people need background follow-ups, family updates and sharing on. No medicine details are sent.' },
             { key: 'labResults', label: 'Lab results', desc: 'When results are ready' },
             { key: 'emergency', label: 'Emergency alerts', desc: 'Critical updates from your care team' },
             { key: 'insights', label: 'AI insights', desc: 'Weekly health reports' },
@@ -602,6 +608,8 @@ export function ProfileHub({
                     </div>
                     <Switch
                       aria-label={item.label}
+                      disabled={(item.key === 'doseFollowUp' && !notifPrefs.reminders) ||
+                        (item.key === 'shareFollowUp' && (!notifPrefs.doseFollowUp || !notifPrefs.family))}
                       checked={(notifPrefs as Record<string, boolean>)[item.key]}
                       onCheckedChange={async c => {
                         setNotifPrefs(p => ({ ...p, [item.key]: c }));
@@ -615,6 +623,8 @@ export function ProfileHub({
                             body: JSON.stringify({ [item.key]: c }),
                           });
                           if (!res.ok) throw new Error('save failed');
+                          const saved = await res.json();
+                          if (saved.preferences) setNotifPrefs(saved.preferences);
                         } catch {
                           setNotifPrefs(p => ({ ...p, [item.key]: !c }));
                           toast({ title: 'Failed to save notification preference', variant: 'destructive' });
