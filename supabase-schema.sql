@@ -906,7 +906,7 @@ CREATE POLICY "audit_logs_user_view" ON audit_logs FOR SELECT USING (user_id = a
 CREATE POLICY "audit_logs_admin_view" ON audit_logs FOR SELECT USING (
   auth.jwt() ->> 'role' = 'admin'
 );
-CREATE POLICY "audit_logs_insert_service" ON audit_logs FOR INSERT WITH CHECK (true);
+CREATE POLICY "audit_logs_insert_service" ON audit_logs FOR INSERT TO service_role WITH CHECK (current_user = 'service_role');
 
 -- Remaining tables — user-scoped
 CREATE POLICY "health_journals_user" ON health_journals FOR ALL USING (user_id = auth.uid());
@@ -955,7 +955,7 @@ VALUES
   ('lab-results', 'lab-results', false, 5242880, ARRAY['application/pdf','image/jpeg','image/png','image/webp']),
   ('complaint-proof', 'complaint-proof', false, 5242880, ARRAY['application/pdf','image/jpeg','image/png','image/webp']),
   ('doctor-docs', 'doctor-docs', false, 5242880, ARRAY['application/pdf','image/jpeg','image/png','image/webp']),
-  ('medicine-images', 'medicine-images', true, 2097152, ARRAY['image/jpeg','image/png','image/webp'])
+  ('medicine-images', 'medicine-images', false, 2097152, ARRAY['image/jpeg','image/png','image/webp'])
 ON CONFLICT (id) DO NOTHING;
 
 -- Storage RLS policies
@@ -995,7 +995,9 @@ CREATE POLICY "doctor-docs_select" ON storage.objects FOR SELECT USING (
   AND auth.uid()::text = (storage.foldername(name))[1]
 );
 
-CREATE POLICY "medicine-images_public" ON storage.objects FOR SELECT USING (bucket_id = 'medicine-images');
+CREATE POLICY "medicine-images_public" ON storage.objects FOR SELECT TO authenticated USING (
+  bucket_id = 'medicine-images' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
 CREATE POLICY "medicine-images_owner" ON storage.objects FOR INSERT WITH CHECK (
   bucket_id = 'medicine-images'
   AND auth.uid()::text = (storage.foldername(name))[1]
