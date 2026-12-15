@@ -85,6 +85,24 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
     }
     const a = await client(ids[0]), b = await client(ids[1])
     if (process.env.GITHUB_ACTIONS === 'true') {
+      // Only exercise expiration on the empty loopback fixture, never a deployed project.
+      expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')
+      expect(await db.chatMessage.count({})).toBe(0)
+      const stale = await db.chatMessage.create({ data: { userId: ids[0], content: 'fixture', expiresAt: new Date(Date.now() - 60_000) } })
+      const keep = await db.chatMessage.create({ data: { userId: ids[1], content: 'fixture', expiresAt: new Date(Date.now() + 3600_000) } })
+      const cleanupUrl = origin + '/api/chat/cleanup'
+      const denied = await fetch(cleanupUrl, { redirect: 'manual' })
+      expect([401, 403]).toContain(denied.status)
+      expect(await db.chatMessage.count({})).toBe(2)
+      const cleanup = await fetch(cleanupUrl, { headers: { authorization: 'Bearer ' + cronSecret }, redirect: 'manual' })
+      expect(cleanup.status).toBe(200)
+      expect(await cleanup.json()).toMatchObject({ success: true, deleted: 1 })
+      expect(await db.chatMessage.findUnique({ where: { id: stale.id } })).toBeNull()
+      expect((await db.chatMessage.findUnique({ where: { id: keep.id } }))?.id).toBe(keep.id)
+      const cleanupAudit = await db.auditLog.findFirst({ where: { action: 'chat.cleanup.cron' } })
+      expect(cleanupAudit).toMatchObject({ userId: null, category: 'system', outcome: 'success' })
+      expect(JSON.parse(cleanupAudit.metadata)).toEqual({ actor: 'scheduler', operation: 'delete_expired_messages', deleted: 1 })
+      milestones.push('chat expiry, scheduler audit and authorization verified')
       // Only synthetic registrations on the disposable loopback database.
       // Remove all devices before the isolated follow-up checks.
       expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321')

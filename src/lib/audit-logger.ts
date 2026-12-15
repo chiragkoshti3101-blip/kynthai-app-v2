@@ -2,6 +2,8 @@
  * Audit Logging System for Kynthai
  */
 
+import { auditUserId } from './audit-actor'
+
 // Lazy import to avoid PrismaClient instantiation at edge/runtime import time
 let _db: any = null
 let _dbPromise: Promise<any> | null = null
@@ -135,7 +137,6 @@ const auditQueue: Array<{
   action: string
   ctx: AuditContext
   resolve: (v: { ok: boolean }) => void
-  reject: (e: unknown) => void
 }> = []
 
 let flushTimer: ReturnType<typeof setTimeout> | null = null
@@ -150,7 +151,7 @@ function scheduleFlush(): void {
       const db = await getDb()
       await db.auditLog.createMany({
         data: batch.map(({ userId, action, ctx }) => ({
-          userId,
+          userId: auditUserId(userId),
           action,
           category: ctx.category ?? categorizeAction(action),
           details: buildAuditDescription(null, action, ctx),
@@ -167,9 +168,11 @@ function scheduleFlush(): void {
         })),
       })
       batch.forEach(e => e.resolve({ ok: true }))
-    } catch (err) {
-      console.error('[audit] batch err:', err)
-      batch.forEach(e => e.reject(err))
+    } catch {
+      console.error('[audit] batch write failed')
+      batch.forEach(e => e.resolve({ ok: false }))
+    } finally {
+      if (auditQueue.length) scheduleFlush()
     }
   }, 500)
 }
@@ -180,7 +183,7 @@ export async function recordAudit(
   userId: string | null, action: string, ctx: AuditContext = {}
 ): Promise<{ ok: boolean }> {
   return new Promise<{ ok: boolean }>(resolve => {
-    auditQueue.push({ userId, action, ctx, resolve, reject: resolve as (e: unknown) => void })
+    auditQueue.push({ userId, action, ctx, resolve })
     scheduleFlush()
   })
 }
@@ -193,7 +196,7 @@ export async function recordAuditSync(
     const db = await getDb()
     await db.auditLog.create({
       data: {
-        userId,
+        userId: auditUserId(userId),
         action,
         category,
         details: buildAuditDescription(userId, action, ctx),
@@ -210,8 +213,8 @@ export async function recordAuditSync(
       },
     })
     return { ok: true }
-  } catch (err) {
-    console.error('[audit] sync err:', err)
+  } catch {
+    console.error('[audit] synchronous write failed')
     return { ok: false }
   }
 }

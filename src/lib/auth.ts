@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { db } from './db';
 import { recordAuditSync } from './audit-logger';
+import { auditUserId } from './audit-actor';
 
 export interface AuthUser {
   id: string;
@@ -156,7 +157,8 @@ export async function logAudit(
   // And: logAudit(userId, action, extraObject, category, details)
   if (typeof userIdOrData === 'string' && action) {
     try {
-      let cat = category;
+      const actor = auditUserId(userIdOrData);
+      let cat = category || (actor === null ? 'system' : undefined);
       let det = details;
       let resourceType: string | undefined;
       
@@ -165,13 +167,14 @@ export async function logAudit(
         resourceType = extra.resourceType;
       } else if (extra && typeof extra === 'string') {
         // Old signature: userId, action, category, details
-        if (!category) cat = extra;
+        // Synthetic callers may pass sensitive free text as the third argument.
+        if (!category && actor !== null) cat = extra;
       }
       
       try {
         await db.auditLog.create({
           data: {
-            userId: userIdOrData,
+            userId: actor,
             action,
             category: cat || 'access',
             resourceType,
@@ -209,7 +212,7 @@ export async function logAudit(
   try {
     await db.auditLog.create({
       data: {
-        userId: data.userId,
+        userId: data.userId === undefined ? undefined : auditUserId(data.userId),
         action: data.action,
         category: data.category,
         resourceType: data.resourceType,
