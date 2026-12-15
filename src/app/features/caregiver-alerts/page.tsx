@@ -5,7 +5,7 @@ import { StructuredData } from '@/components/structured-data'
 export const metadata: Metadata = {
   title: 'Caregiver Alerts — Keep Family in the Loop on Missed Doses',
   description:
-    'Kynthai caregiver alerts: escalate missed doses, share adherence data, and coordinate care across family members. Family Pro plan.',
+    'See how Family Pro sends caregiver alerts for unconfirmed doses and what US families should know about setup, device limits, and delivery.',
   alternates: { canonical: 'https://kynthai.app/features/caregiver-alerts' },
   openGraph: {
     title: 'Kynthai Caregiver Alerts',
@@ -25,80 +25,72 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-const STATUS = [
-  { feature: 'Missed-dose escalation alerts', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Caretaker dashboard', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Family adherence leaderboard', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'SOS emergency alerts', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Shared lab reports with doctors', status: 'Live', note: 'Family Pro plan' },
-  { feature: 'Role-based caretaker access', status: 'Live', note: 'All plans with family profiles' },
-  { feature: 'Push notifications to caretakers (closed app)', status: 'Unavailable on web', note: 'Native Android build required. Check /download for availability.' },
-] as const
+const FAQ = [
+  {
+    q: 'Can Kynthai notify me when my parent misses a medication dose?',
+    a: 'Family Pro can notify a linked caregiver when a scheduled dose remains unconfirmed after the escalation window. An unconfirmed dose does not prove that medication was missed. Check with the person directly.',
+  },
+  {
+    q: 'Can I help a parent who lives in another state?',
+    a: 'Caregivers in the United States do not need to live with the person they support. Family Pro supports up to four profiles. Set up the profiles and caregiver access, then test the alert on the devices you will actually use.',
+  },
+  {
+    q: 'Will I always get an alert if the app is closed?',
+    a: 'No. Delivery depends on device settings, permissions and connectivity. Do not rely on a closed web app for alerts or use Kynthai as an emergency monitoring service.',
+  },
+]
 
 export default function CaregiverAlertsPage() {
   return (
     <>
-      <StructuredData includeSiteIdentity={false} pathname="/features/caregiver-alerts" />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-slate-800">
-        <p className="text-sm font-medium text-emerald-600">
+      <StructuredData includeSiteIdentity={false} pathname="/features/caregiver-alerts" faqEntries={FAQ} />
+      <main className="mx-auto max-w-3xl px-4 py-16 text-foreground">
+        <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
           <Link href="/">Kynthai</Link> · <Link href="/features">Features</Link> · Caregiver Alerts
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Caregiver Alerts</h1>
-        <p className="mt-4 text-lg text-slate-600">
-          Keep family in the loop. When a dose is missed, caretakers are alerted automatically.
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Caregiver Alerts</h1>
+        <p className="mt-4 text-lg text-muted-foreground">
+          Keep family in the loop. On Family Pro, an unconfirmed dose can trigger a caregiver alert; delivery is not guaranteed.
           Coordinate care across up to 4 family members from one dashboard.
         </p>
 
-        <h2 className="mt-10 text-xl font-semibold text-slate-900">How it works</h2>
-        <ol className="mt-4 list-decimal space-y-3 pl-5 text-slate-700">
+        <h2 className="mt-10 text-xl font-semibold text-foreground">How it works</h2>
+        <ol className="mt-4 list-decimal space-y-3 pl-5 text-foreground">
           <li>Create up to 4 family member profiles under one account.</li>
           <li>Assign a caretaker role to family members who should receive alerts.</li>
           <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Caretakers can view adherence history, upcoming doses, and missed-dose trends on the dashboard.</li>
-          <li>SOS emergency alerts can be triggered manually to notify all linked caretakers and doctors.</li>
+          <li>SOS alerts can help notify linked contacts. For an emergency, call local emergency services directly.</li>
         </ol>
 
-        <h2 className="mt-10 text-xl font-semibold text-slate-900">Feature status</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left">
-                <th className="py-2 pr-4 font-semibold text-slate-900">Capability</th>
-                <th className="py-2 pr-4 font-semibold text-slate-900">Status</th>
-                <th className="py-2 font-semibold text-slate-900">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATUS.map((s) => (
-                <tr key={s.feature} className="border-b border-slate-100">
-                  <td className="py-2 pr-4 text-slate-700">{s.feature}</td>
-                  <td className="py-2 pr-4 font-medium text-emerald-700">{s.status}</td>
-                  <td className="py-2 text-slate-500">{s.note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <h2 className="mt-10 text-xl font-semibold text-foreground">Questions about caregiver alerts</h2>
+        <dl className="mt-4 space-y-5">
+          {FAQ.map(({ q, a }) => (
+            <div key={q}>
+              <dt className="font-semibold text-foreground">{q}</dt>
+              <dd className="mt-1 leading-relaxed text-foreground">{a}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
+        <h2 className="mt-10 text-xl font-semibold text-foreground">Plans & limits</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-foreground">
           <li><strong>Free:</strong> 1 member profile. No caretaker escalation.</li>
-          <li><strong>Plus ($19.99/mo or $119/yr):</strong> 1 member profile. No caretaker escalation. AI features unlimited.</li>
-          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Up to 4 member profiles, caretaker dashboard, missed-dose escalation, SOS alerts, family adherence leaderboard.</li>
+          <li><strong>Plus ($19.99/mo or $119/yr):</strong> 1 member profile. No caretaker escalation.</li>
+          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Up to 4 member profiles, caregiver dashboard and escalation alerts for unconfirmed doses.</li>
         </ul>
 
-        <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
-        <p className="mt-4 leading-relaxed text-slate-600">
-          Caregiver access is role-based. Caretakers see only the data necessary for care coordination
-          (adherence, missed doses, upcoming medications). Health data is encrypted in transit (TLS 1.3)
-          and at rest (AES-256-GCM). You can revoke caretaker access at any time from your account settings.
+        <h2 className="mt-10 text-xl font-semibold text-foreground">Privacy & security</h2>
+        <p className="mt-4 leading-relaxed text-muted-foreground">
+          Give access only to people involved in care. For details about how Kynthai handles data,
+          see the <Link className="underline" href="/privacy">privacy policy</Link>.
         </p>
 
         <div className="mt-10 flex flex-wrap gap-3">
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+          <Link href="/login" className="inline-flex min-h-11 items-center rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
             Get started free
           </Link>
-          <Link href="/pricing" className="rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
+          <Link href="/pricing" className="rounded-full border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950">
             View pricing
           </Link>
         </div>

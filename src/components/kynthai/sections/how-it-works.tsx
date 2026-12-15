@@ -16,7 +16,7 @@ export function HowItWorks() {
     {
       icon: UserPlus,
       title: 'Manage Your Family',
-      body: 'Manage health for up to 4 family members in one app. Each member gets their own health profile.',
+      body: 'Start with one profile for free or manage up to four with Family Pro. Only add people whose care you are authorized to coordinate.',
     },
     {
       icon: Pill,
@@ -26,7 +26,7 @@ export function HowItWorks() {
     {
       icon: Bell,
       title: 'Smart Reminders',
-      body: 'Get intelligent reminders for medications. Send missed-dose alerts to family members.',
+      body: 'Set medication reminders and test notification delivery. Family Pro can alert authorized caregivers about unconfirmed doses.',
     },
     {
       icon: Stethoscope,
@@ -49,8 +49,7 @@ export function HowItWorks() {
             Live in <span className="text-emerald-600">four steps</span>, not four apps.
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Sign up in under two minutes. No technical setup, no complicated settings — just open the
-            app and start.
+            Create your account, add your medication schedule and check your reminder settings before relying on alerts.
           </p>
         </div>
       </ScrollReveal>

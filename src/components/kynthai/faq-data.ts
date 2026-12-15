@@ -51,7 +51,7 @@ export const FAQ_PAGE_ENTRIES: readonly FaqEntry[] = [
   },
   {
     q: 'Why do I need to allow notifications?',
-    a: 'Closed-app reminders and doctor/lab alerts use system notifications. If notifications are off for Kynthai, the phone will not show banners or sound.',
+    a: 'Notification delivery depends on your device, browser, permissions and connectivity. Test reminders before relying on them; a web shortcut does not guarantee closed-app alerts.',
   },
   {
     q: 'Android app vs website?',

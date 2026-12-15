@@ -20,8 +20,6 @@ const KYNTHAI_CONTACT = {
 // Only list profiles that actually exist.
 // Wikidata and GitHub repo added for entity consistency (GEO).
 
-const LAST_CONTENT_UPDATE = '2026-12-02'
-
 const WEBSITE_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -39,10 +37,9 @@ const SOFTWARE_APP_SCHEMA = {
   name: 'Kynthai',
   applicationCategory: 'HealthApplication',
   applicationSubCategory: 'Family Health Management',
-  operatingSystem: 'iOS, Android, Web',
-  softwareVersion: '2.0.0',
+  operatingSystem: 'Web browser',
   description:
-    "Privacy-first family health app with smart medication reminders, doctor consultations, lab test booking, and AI-guided health information.",
+    "Family medication reminder and caregiver coordination web app. AI health tools are informational previews; consultations and lab bookings depend on partner availability.",
   url: BASE_URL,
   installUrl: `${BASE_URL}/download`,
   offers: [
@@ -54,10 +51,10 @@ const SOFTWARE_APP_SCHEMA = {
   ],
   featureList: [
     'Smart medication reminders',
-    'Doctor consultations',
-    'Lab test booking',
+    'Doctor consultations where available',
+    'Lab test booking where available',
     'Family health management',
-    'AI health information',
+    'AI health information (preview)',
     'Privacy-first data handling',
   ],
   author: { '@id': `${BASE_URL}/#organization` },
@@ -115,69 +112,6 @@ const ORG_SCHEMA = {
   ],
 } as const
 
-// HowTo schema for the medication reminder setup guide
-const HOWTO_SCHEMA = {
-  '@context': 'https://schema.org',
-  '@type': 'HowTo',
-  '@id': `${BASE_URL}/#howto`,
-  name: 'How to set up medication reminders for your family with Kynthai',
-  description:
-    'Step-by-step guide to setting up medication reminders, adding family members, and tracking adherence with Kynthai.',
-  totalTime: 'PT10M',
-  estimatedCost: { '@type': 'MonetaryAmount', currency: 'USD', value: '0' },
-  supply: [
-    { '@type': 'HowToSupply', name: 'Smartphone or computer' },
-    { '@type': 'HowToSupply', name: 'Medication list' },
-  ],
-  tool: [
-    { '@type': 'HowToTool', name: 'Kynthai app' },
-  ],
-  step: [
-    {
-      '@type': 'HowToStep',
-      position: 1,
-      name: 'Create your account',
-      text: 'Sign up for a free Kynthai account at kynthai.app. No credit card required.',
-      url: `${BASE_URL}/register`,
-    },
-    {
-      '@type': 'HowToStep',
-      position: 2,
-      name: 'Add family members',
-      text: 'Add up to 4 family member profiles (Family Pro plan) or start with 1 member on the free plan.',
-      url: `${BASE_URL}/features`,
-    },
-    {
-      '@type': 'HowToStep',
-      position: 3,
-      name: 'Add medications',
-      text: 'Enter each medication name, dosage, frequency, and timing. Use prescription scanning for faster entry.',
-      url: `${BASE_URL}/learn/medication-reminders`,
-    },
-    {
-      '@type': 'HowToStep',
-      position: 4,
-      name: 'Set reminder times',
-      text: 'Choose reminder times that match your daily routine. Link doses to meals or habits for better adherence.',
-      url: `${BASE_URL}/learn/how-to-improve-medication-adherence`,
-    },
-    {
-      '@type': 'HowToStep',
-      position: 5,
-      name: 'Enable caregiver alerts',
-      text: 'Invite family caregivers to receive missed-dose alerts and track adherence remotely.',
-      url: `${BASE_URL}/learn/caregiver-medication-management`,
-    },
-    {
-      '@type': 'HowToStep',
-      position: 6,
-      name: 'Check drug interactions',
-      text: 'Kynthai automatically checks for drug interactions when you add new medications.',
-      url: `${BASE_URL}/learn/drug-interactions`,
-    },
-  ],
-} as const
-
 function normalizePathname(pathname: string): string {
   if (!pathname || pathname === '/') return ''
   const path = pathname.startsWith('/') ? pathname : `/${pathname}`
@@ -222,15 +156,13 @@ function webPageSchema(pathname: string, pageType: PageType = 'WebPage') {
     name: isFaq ? 'Frequently asked questions — Kynthai' : "Kynthai — Your family's health, connected.",
     description: isFaq
       ? 'Common questions about Kynthai medication reminders, notifications, the Android app, and accounts.'
-      : 'Smart reminders, doctor consultations, and lab tests—all in one place.',
+      : 'Family medication reminders and care coordination. Optional services depend on availability.',
     url: url || BASE_URL,
     inLanguage: 'en',
     isAccessibleForFree: true,
     accessibilitySummary:
       'Designed for keyboard navigation and screen readers; accessibility is an ongoing effort.',
     isPartOf: { '@id': `${BASE_URL}/#website` },
-    datePublished: '2025-01-01',
-    dateModified: LAST_CONTENT_UPDATE,
     ...(pageType === 'Article'
       ? {
           author: { '@type': 'Organization', name: 'Kynthai', url: BASE_URL },
@@ -281,7 +213,7 @@ export function StructuredData({
   faqEntries,
 }: StructuredDataProps) {
   const schemas: Record<string, unknown>[] = includeSiteIdentity
-    ? [WEBSITE_SCHEMA, SOFTWARE_APP_SCHEMA, ORG_SCHEMA, HOWTO_SCHEMA]
+    ? [WEBSITE_SCHEMA, SOFTWARE_APP_SCHEMA, ORG_SCHEMA]
     : []
 
   if (pathname) {

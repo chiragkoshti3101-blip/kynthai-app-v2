@@ -116,7 +116,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           {/* H1 — keep “connected.” attached so the line never orphans after the comma */}
           <HeroReveal delay={0.12}>
             <h1 className="text-balance text-[2rem] leading-[1.12] font-bold tracking-tight sm:text-5xl lg:text-[3.7rem]">
-              Your family&apos;s health,{' '}
+              Family medication care,{' '}
               <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 bg-clip-text text-transparent whitespace-nowrap">
                 connected.
               </span>
@@ -127,7 +127,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           <HeroReveal delay={0.2}>
             <p className="mt-3 text-base font-semibold sm:mt-4 sm:text-xl lg:text-2xl">
               <span className="bg-gradient-to-r from-emerald-600 to-teal-700 bg-clip-text text-transparent">
-                Smart reminders, doctor consultations, and lab tests
+                Medication reminders and family care
               </span>
               <span className="text-foreground"> — all in one place.</span>
             </p>
@@ -136,9 +136,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           {/* Body copy — relaxed leading, muted opacity */}
           <HeroReveal delay={0.28}>
             <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-foreground/75 sm:mt-3 sm:text-base lg:text-lg">
-              Missed doses, confusing labels, scheduling headaches — Kynthai brings smart reminders,
-              medication information, doctor consultations, and lab tests together in one calm,
-              connected experience. AI health guidance is rolling out as a preview. Built for US households coordinating care for 1–4 members, with privacy-first safeguards.
+              Kynthai helps you organize medication schedules for yourself or loved ones, including aging parents living elsewhere. Start with one profile for free or coordinate up to four on Family Pro. Caregiver alerts depend on device settings and connectivity; AI health guidance is in preview.
             </p>
             <p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
               Kynthai is a health management tool — not a doctor, hospital, or emergency service.
@@ -192,6 +190,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             <FloatingCard className="flex w-full min-w-0 items-center justify-center">
               <HeroCarePreview />
             </FloatingCard>
+            <p className="mt-3 text-center text-xs text-muted-foreground">Illustrative care dashboard · sample data</p>
           </HeroReveal>
         </div>
       </div>

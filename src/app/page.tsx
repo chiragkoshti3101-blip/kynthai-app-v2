@@ -6,9 +6,9 @@ import { LandingRoute } from './landing-route'
 // Keep the public landing route fresh without making every request dynamic.
 // Authenticated portals and all health-data APIs remain uncached elsewhere.
 export const metadata: Metadata = {
-  title: 'Kynthai — Family Health & Medication Reminder App',
+  title: 'Family Medication Reminder & Caregiver App',
   description:
-    'Kynthai is a privacy-first family health app: smart medication reminders, doctor consults, lab test booking and AI insights, all in one place. Free to start.',
+    'Kynthai helps families organize medication schedules, set reminders and coordinate care for aging parents. Start free; caregiver alerts are on Family Pro. AI health tools are informational previews.',
   keywords: [
     'family health management app',
     'medication reminder app',
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
     canonical: 'https://kynthai.app',
   },
   openGraph: {
-    title: 'Kynthai — Your family\'s health, connected. (2026)',
+    title: 'Kynthai — Family Medication Reminders & Caregiver Support',
     description:
-      'Smart medication reminders, doctor consultations, and lab tests — all in one privacy-first app for families.',
+      'Kynthai helps families organize medication schedules, set reminders and coordinate care for aging parents. Start free; caregiver alerts are on Family Pro. AI health tools are informational previews.',
     url: 'https://kynthai.app',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai family health app' }],
@@ -34,9 +34,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kynthai — Your family\'s health, connected. (2026)',
+    title: 'Kynthai — Family Medication Reminders & Caregiver Support',
     description:
-      'Smart medication reminders, doctor consultations, and lab tests — all in one privacy-first app for families.',
+      'Kynthai helps families organize medication schedules, set reminders and coordinate care for aging parents. Start free; caregiver alerts are on Family Pro. AI health tools are informational previews.',
     images: ['/og-image.png'],
   },
   robots: {
