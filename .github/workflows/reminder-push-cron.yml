@@ -69,6 +69,7 @@ jobs:
               schedule) url="${APP_URL%/}/api/reminders/schedule"; timeout=60 ;;
               tick) url="${APP_URL%/}/api/reminders/send?mode=tick"; timeout=30 ;;
               catchup) url="${APP_URL%/}/api/reminders/send?mode=catchup"; timeout=60 ;;
+              escalate) url="${APP_URL%/}/api/reminders/escalate"; timeout=60 ;;
               *) return 1 ;;
             esac
             if ! code=$(curl -s -o "$result" -w '%{http_code}' --connect-timeout 8 --max-time "$timeout" "${auth[@]}" "$url"); then
@@ -84,6 +85,16 @@ jobs:
               if ! jq -e '(.medicationsScanned | type == "number") and (.remindersCreated | type == "number")' "$result" >/dev/null 2>&1; then
                 echo "::error::Invalid scheduler response"
                 return 1
+              fi
+            elif [[ "$mode" == escalate ]]; then
+              # Escalation payload carries .checked/.failed but no .mode.
+              if ! jq -e '.checked == true and (.failed | type == "number")' "$result" >/dev/null 2>&1; then
+                echo "::error::Invalid escalation response"
+                return 1
+              fi
+              if ! jq -e '.failed == 0' "$result" >/dev/null 2>&1; then
+                echo "::error::Escalation sweep reported delivery failures"
+                unhealthy=1
               fi
             elif ! jq -e --arg mode "$mode" '.checked == true and .mode == $mode and (.failed | type == "number")' "$result" >/dev/null 2>&1; then
               echo "::error::Invalid reminder response"
@@ -120,6 +131,8 @@ jobs:
             probe schedule || unhealthy=1
             probe tick || unhealthy=1
             probe catchup || unhealthy=1
+            # Escalate doses that stayed unconfirmed past the grace window.
+            probe escalate || unhealthy=1
             check_health
             if ! chain; then
               echo "::error::Could not renew minute worker"
