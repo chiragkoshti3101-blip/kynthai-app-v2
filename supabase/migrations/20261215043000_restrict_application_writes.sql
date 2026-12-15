@@ -26,13 +26,6 @@ BEGIN
   IF EXISTS (SELECT FROM pg_policies WHERE schemaname = 'public' AND tablename = 'audit_logs' AND policyname = 'audit_logs_insert_service' AND cmd = 'INSERT') THEN
     ALTER POLICY audit_logs_insert_service ON public.audit_logs TO service_role WITH CHECK (current_user = 'service_role');
   END IF;
-  IF EXISTS (SELECT FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'medicine-images_public' AND cmd = 'SELECT') THEN
-    ALTER POLICY "medicine-images_public" ON storage.objects TO authenticated USING (bucket_id = 'medicine-images' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text);
-  END IF;
-  IF EXISTS (SELECT FROM pg_extension WHERE extname = 'btree_gist' AND extnamespace = 'public'::regnamespace AND extrelocatable)
-     AND to_regnamespace('extensions') IS NOT NULL THEN
-    ALTER EXTENSION btree_gist SET SCHEMA extensions;
-  END IF;
   IF EXISTS (SELECT FROM pg_roles r CROSS JOIN (VALUES ('public.users'), ('public.audit_logs')) AS t(tbl)
     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.rolname, t.tbl, 'INSERT,UPDATE,DELETE,TRUNCATE')) THEN
     RAISE EXCEPTION 'Unexpected inherited client write grants';
