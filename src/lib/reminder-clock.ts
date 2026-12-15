@@ -88,3 +88,20 @@ export function isDueNow(time: string, clock: ClockParts, minutesBack = 5): bool
   if (delta < -12 * 60) delta += 24 * 60 // crossed midnight
   return delta >= 0 && delta <= minutesBack
 }
+
+/**
+ * True when the value is a real IANA zone the Intl API accepts. Login bodies
+ * carry whatever the client's `Intl.DateTimeFormat().resolvedOptions()`
+ * returned, so this guards against a bad or hostile string before it is
+ * persisted: an invalid zone would make every later clockParts() call throw
+ * and silently fall back to DEFAULT_TZ.
+ */
+export function isValidIanaTimezone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value || value.length > 64) return false
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}

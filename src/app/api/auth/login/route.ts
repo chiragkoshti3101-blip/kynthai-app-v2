@@ -15,6 +15,7 @@ import {
   isUserMinor as isUserMinorFlag,
 } from '@/lib/api-helpers';
 import { loginSchema } from '@/lib/schemas';
+import { isValidIanaTimezone } from '@/lib/reminder-clock';
 import { isIpBlocked, logSecurityEvent } from '@/lib/security-audit';
 import { checkAccountLockout, recordFailedAttempt, resetLockout } from '@/lib/login-lockout';
 import { isUserBlocked } from '@/lib/fraud-guard';
@@ -291,10 +292,25 @@ export async function POST(req: NextRequest) {
     // Login is the one event every user performs (web AND Android APK), so
     // this self-heals scheduling accuracy for every active account without
     // waiting for any other code path. Never blocks or fails the login.
-    // Timezone update skipped (requires DB access)
+    // Best-effort: persist the device's IANA timezone so the reminder cron
+    // fires doses on the user's local wall clock. The client sends it in the
+    // login body; without this write every account with a null timezone falls
+    // back to FALLBACK_TZ (America/New_York) inside the cron, so a 09:00 dose
+    // scheduled by a patient in Asia fires at 09:00 New York time instead.
+    // Login is the one event every user performs, so this self-heals
+    // scheduling accuracy on the next sign-in. Never blocks or fails login.
+    if (timezone && isValidIanaTimezone(timezone) && user.timezone !== timezone) {
+      try {
+        await db.user.update({ where: { id: user.id }, data: { timezone } });
+        user = { ...user, timezone };
+        await logAudit(user.id, 'auth.login.timezone', timezone);
+      } catch (timezoneError) {
+        logger.phiSafeError(timezoneError, 'auth.login.timezone');
+      }
+    }
 
     // Store device fingerprint in audit log metadata for future reference
-    // Audit log skipped (requires DB access)
+    // Login activity is already recorded by the auth.login audit entry above.
 
     const responseBody = {
       id: user.id,
