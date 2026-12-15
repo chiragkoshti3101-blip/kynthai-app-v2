@@ -2,7 +2,7 @@
 
 /**
  * Web Push client helpers.
- * - Reuses the existing service worker (do not re-register a second /sw.js)
+ * - Reuses the existing service worker (do not register a second worker)
  * - CSRF on subscribe + unsubscribe
  * - Clear failure modes (no VAPID, denied, iOS not installed as PWA)
  */
@@ -361,4 +361,3 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   }
   return outputArray
 }
-
