@@ -4,6 +4,15 @@ import { browserErrorConsent, errorOptions } from './error-privacy'
 let started = false
 
 export function initSentry() {
+  try {
+    (window as unknown as Record<string, unknown>).__sentryDiag = {
+      called: true,
+      started,
+      env: process.env.NODE_ENV,
+      consent: browserErrorConsent(),
+      hasDsn: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
+    };
+  } catch { /* diag only */ }
   if (started || process.env.NODE_ENV !== 'production' || !browserErrorConsent()) return
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN
   if (!dsn || dsn === 'your-sentry-dsn-here') return
