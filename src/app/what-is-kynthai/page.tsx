@@ -5,7 +5,7 @@ import { StructuredData } from "@/components/structured-data"
 export const metadata: Metadata = {
   title: "What is Kynthai? The family health app, explained (2026)",
   description:
-    "Kynthai is a family health app from Kynthai LLC that keeps medication reminders, prescription scanning, interaction checks, doctor consults and lab bookings in one account for up to four family members.",
+"Kynthai is a web app from Kynthai LLC for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.",
   alternates: { canonical: "https://kynthai.app/what-is-kynthai" },
 }
 
@@ -13,7 +13,7 @@ const FAQ = [
   {
     q: "What is Kynthai?",
     a:
-      "Kynthai is a family health app operated by Kynthai LLC, a Missouri company. One account holds up to four family profiles with medication reminders, prescription scanning, drug and food interaction checks, doctor consults and lab bookings where partners operate. It is free to start; Plus is $19.99/month or $119/year, Family Pro $39.99/month or $249/year.",
+      "Kynthai is a web app operated by Kynthai LLC, a Missouri limited liability company. It is built for adult children in the United States who manage medications for an aging parent. One account holds up to four family profiles with medication reminders, caregiver alerts, a shared medication list, prescription scanning and interaction screening. It is free to start; Plus is $19.99/month or $119/year, Family Pro $39.99/month or $249/year. Doctor, lab and employer offerings are separate.",
   },
   {
     q: "Is Kynthai the same as the word kynthai in Khasi or Pnar?",
@@ -33,8 +33,10 @@ const FAQ = [
 ]
 
 const FACTS = [
-  ["Legal name", "Kynthai LLC (Missouri, United States)"],
-  ["Founded by", "Chirag Koshti"],
+  ["Legal name", "Kynthai LLC (Missouri limited liability company, United States)"],
+  ["Founded by", "Chirag Koshti, Founder & CEO"],
+  ["Product form", "Web app only. No native iOS or Android app yet."],
+  ["Primary customer", "Adult children in the United States managing medications for aging parents"],
   ["Registered address", "117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, US"],
   ["Website", "kynthai.app"],
   ["Free tier", "One profile, up to 10 medications, 3 AI chats a day"],
@@ -54,10 +56,11 @@ export default function Page() {
       </h1>
 
       <p className="mt-4 text-lg leading-relaxed text-slate-700">
-        Kynthai is a family health app from Kynthai LLC, a Missouri company. One account holds up
-        to four family profiles, with medication reminders, prescription scanning, drug and food
-        interaction checks, doctor consults and lab bookings where partners operate. The free tier
-        covers one person and up to 10 medications; paid plans start at $19.99 a month.
+        Kynthai is a web app from Kynthai LLC, a Missouri limited liability company. It is built
+        for adult children in the United States who manage medications for an aging parent. One
+        account holds up to four family profiles, with dose reminders, caregiver alerts, a shared
+        medication list, prescription scanning and interaction screening. The free tier covers one
+        person and up to 10 medications; paid consumer plans start at $19.99 a month.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">The short version</h2>
@@ -76,17 +79,18 @@ export default function Page() {
       <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-700">
         <li>Medication reminders that alert a family member when a dose is missed.</li>
         <li>Prescription label scanning, so medicines are added by camera instead of typing.</li>
-        <li>Drug and food interaction checks before a new medicine is taken.</li>
-        <li>A pill identifier for tablets whose name is unknown.</li>
-        <li>Doctor consults and at-home lab bookings where partner services exist.</li>
+        <li>Interaction screening for some known drug, food and timing conflicts (informational only; it can miss risks).</li>
+        <li>A pill identifier for tablets whose name is unknown (a possible match only; it can be wrong).</li>
+        <li>Optional doctor consults and lab bookings are separate partner services, where local partners operate.</li>
         <li>Weekly adherence summaries a clinician can read.</li>
       </ul>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">What Kynthai is not</h2>
       <p className="mt-3 leading-relaxed text-slate-700">
-        It is not a HIPAA-covered entity, and the site says so rather than implying otherwise. It is
-        not a pharmacy and does not deliver medicines. It is not a diagnostic tool: the AI features
-        are informational, and the app tells users to confirm with a clinician. And it is not
+        Kynthai is currently a web app — there is no App Store or Google Play listing. It is not a
+        HIPAA-covered entity, and the site says so rather than implying otherwise. It is not a pharmacy
+        and does not deliver medicines. It is not a diagnostic tool: the AI features are in preview
+        and informational, and the app tells users to confirm with a doctor or pharmacist. And it is not
         connected to the Khasi and Pnar word of the same spelling — that is a separate, unrelated
         meaning.
       </p>

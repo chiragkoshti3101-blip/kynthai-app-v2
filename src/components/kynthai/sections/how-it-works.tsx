@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { UserPlus, Pill, Bell, Stethoscope } from 'lucide-react';
+import { UserPlus, Pill, Bell, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -15,23 +15,23 @@ export function HowItWorks() {
   }> = [
     {
       icon: UserPlus,
-      title: 'Manage Your Family',
-      body: 'Manage health for up to 4 family members in one app. Each member gets their own health profile.',
+      title: 'Add your parent',
+      body: 'Create one account and add a profile for your parent. Family Pro holds up to 4 members in one place.',
     },
     {
       icon: Pill,
-      title: 'Add Medicines Easily',
-      body: 'Upload a prescription photo or type a list — AI helps extract details so you can review and confirm before saving.',
+      title: 'Add medicines',
+      body: 'Type a medicine list or upload a prescription photo. AI can suggest the details — you review and confirm each one before it is saved.',
     },
     {
       icon: Bell,
-      title: 'Smart Reminders',
-      body: 'Get intelligent reminders for medications. Send missed-dose alerts to family members.',
+      title: 'Get dose reminders',
+      body: 'Set reminder times, mark doses as taken or skipped, and see missed doses in the caregiver dashboard.',
     },
     {
-      icon: Stethoscope,
-      title: 'Care when you need it',
-      body: 'Book consults and lab tests when available in the app. Medication tools work even if you keep your own pharmacy.',
+      icon: Users,
+      title: 'Share the care',
+      body: 'Invite a sibling or another caregiver. Everyone sees the same medication list and missed-dose alerts.',
     },
   ];
 
@@ -46,16 +46,14 @@ export function HowItWorks() {
             How it works
           </Badge>
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Live in <span className="text-emerald-600">four steps</span>, not four apps.
+            From pill bottles to <span className="text-emerald-600">one shared plan</span>.
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Sign up in under two minutes. No technical setup, no complicated settings — just open the
-            app and start.
+            Sign up in a browser in under two minutes. No download, no technical setup.
           </p>
         </div>
       </ScrollReveal>
 
-      {/* Step connector line (desktop only) */}
       <div className="pointer-events-none relative mt-6 hidden lg:block" aria-hidden="true">
         <div className="mx-auto max-w-5xl">
           <div
@@ -69,14 +67,12 @@ export function HowItWorks() {
         {steps.map((s, i) => (
           <StaggerItem key={s.title} className="group flex h-full">
             <Card className="relative flex w-full flex-col overflow-hidden border-border/60 bg-card transition-all duration-200 hover:-translate-y-1.5 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-900/5">
-              {/* Large ghost step number */}
               <div
                 className="pointer-events-none absolute -bottom-2 -right-2 select-none text-[6.5rem] font-black leading-none text-emerald-500/[0.04]"
                 aria-hidden="true"
               >
                 {i + 1}
               </div>
-              {/* Step number — small accent */}
               <div className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-sm font-bold text-emerald-700 dark:text-emerald-300">
                 {i + 1}
               </div>

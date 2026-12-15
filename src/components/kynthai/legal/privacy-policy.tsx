@@ -67,7 +67,7 @@ export function PrivacyPolicy() {
       <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
         <p className="text-sm">
           Kynthai is a health-management platform operated by{' '}
-          <strong>Kynthai LLC</strong> (a company currently being formed; its legal-entity details will be published here upon incorporation). Kynthai is not a HIPAA-covered entity or business associate and does
+          <strong>Kynthai LLC</strong>, a Missouri limited liability company at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Kynthai is not a HIPAA-covered entity or business associate and does
           not claim HIPAA compliance. We follow applicable US federal and state
           consumer privacy laws, including the FTC Health Breach Notification
           Rule and state consumer health privacy laws, and we apply strong
@@ -418,8 +418,8 @@ export function PrivacyPolicy() {
 
       <SectionTitle icon={Mail}>18. Contact & Privacy Officer</SectionTitle>
       <p>
-        <strong>Kynthai LLC</strong> (legal entity being formed; details to be published upon incorporation)<br />
-        <strong>Address (United States):</strong> Correspondence details are available from Kynthai support; registered office to be published upon entity formation<br />
+        <strong>Kynthai LLC</strong>, a Missouri limited liability company<br />
+        <strong>Address (United States):</strong> 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States<br />
 
         Email:{' '}
         <ContactEmail address="support@kynthai.app" className="text-emerald-600 underline" />
@@ -876,7 +876,7 @@ export function TermsOfService() {
       <SectionTitle icon={Globe}>16. Dispute resolution & arbitration (US)</SectionTitle>
       <p>
         <strong>Governing law:</strong> These Terms are governed by and construed
-        in accordance with the laws of the State of Wyoming, United States. The courts of competent jurisdiction in Wyoming, US,
+        in accordance with the laws of the State of Missouri, United States. The courts of competent jurisdiction in Missouri, US,
         have exclusive jurisdiction over any dispute not subject to arbitration.
       </p>
       <p className="text-xs text-muted-foreground">
@@ -888,7 +888,7 @@ export function TermsOfService() {
         claims seeking injunctive or equitable relief) through final and binding
         arbitration in accordance with the Federal Arbitration Act, 9 U.S.C. § 1
         et seq. The arbitration shall be conducted in English, with the seat of
-        arbitration in <strong>Cheyenne, Wyoming, United States</strong>. The arbitral
+        arbitration in <strong>Harrisonville, Missouri, United States</strong>. The arbitral
         tribunal shall consist of one arbitrator mutually agreed by the parties,
         or appointed by the relevant arbitral institution in accordance with its
         rules. The award shall be final and binding, and judgment may be entered
@@ -900,7 +900,7 @@ export function TermsOfService() {
         not as a plaintiff or class member in any purported class, consolidated,
         or representative action. The arbitration of any claim or dispute shall
         be conducted on an individual basis only, and not on a class, collective,
-        or representative basis. This clause is enforceable under US federal law and the laws of the State of Wyoming.
+        or representative basis. This clause is enforceable under US federal law and the laws of the State of Missouri.
       </p>
       <p>
         <strong>Limitation period.</strong> You and Kynthai agree that any claim
@@ -911,7 +911,7 @@ export function TermsOfService() {
       <SectionTitle icon={Globe}>17. Governing law &amp; jurisdiction</SectionTitle>
       <p>
         These Terms are governed by and construed in accordance with the laws of
-        the State of Wyoming, United States. The courts of competent jurisdiction in Wyoming, US,
+        the State of Missouri, United States. The courts of competent jurisdiction in Missouri, US,
         have exclusive jurisdiction over any dispute arising out of or in connection with these
         Terms or your use of Kynthai, subject to the arbitration clause above.
       </p>
@@ -970,8 +970,8 @@ export function TermsOfService() {
 
       <SectionTitle icon={Mail}>23. Contact</SectionTitle>
       <p>
-        <strong>Kynthai LLC</strong><br />
-        Email only (no public street address yet). Write to <ContactEmailText address="privacy@kynthai.app" /> for legal/privacy correspondence.<br />
+        <strong>Kynthai LLC</strong>, a Missouri limited liability company<br />
+        117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Write to <ContactEmailText address="privacy@kynthai.app" /> for legal/privacy correspondence.<br />
         Email:{' '}
         <ContactEmail address="support@kynthai.app" className="text-emerald-600 underline" />
         <br />
@@ -982,7 +982,7 @@ export function TermsOfService() {
         <ContactEmail address="privacy@kynthai.app" className="text-emerald-600 underline" />
         <br />
         <br />
-        Postal address: United States (handled via email: <ContactEmailText address="privacy@kynthai.app" />)<br />
+        Postal address: 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States<br />
       </p>
     </LegalLayout>
   )

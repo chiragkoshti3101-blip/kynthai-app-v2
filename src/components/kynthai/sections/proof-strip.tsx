@@ -1,47 +1,47 @@
 'use client';
 
 import React from 'react';
-import { Lock, CreditCard, Users, CheckCircle, Globe, Siren } from 'lucide-react';
+import { Lock, CreditCard, Users, CheckCircle, Globe, Monitor } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StaggerGroup, StaggerItem } from '@/components/kynthai/animations';
 
 export function ProofStrip() {
   const items = [
     {
+      icon: Monitor,
+      label: 'Web app today',
+      sub: 'Open kynthai.app in your browser. No App Store or Google Play build yet.',
+      accent: 'border-emerald-500/30 bg-emerald-500/5',
+    },
+    {
+      icon: Globe,
+      label: 'Built for US families',
+      sub: 'Adult children coordinating medication for an aging parent.',
+      accent: 'border-teal-500/30 bg-teal-500/5',
+    },
+    {
+      icon: Users,
+      label: 'Caregiver coordination',
+      sub: 'Invite family members and see missed doses from one shared account.',
+      accent: 'border-emerald-500/30 bg-emerald-500/5',
+    },
+    {
+      icon: CheckCircle,
+      label: 'Free to start',
+      sub: 'No credit card required. Consumer plans only on this homepage.',
+      accent: 'border-teal-500/30 bg-teal-500/5',
+    },
+    {
       icon: Lock,
       label: 'Privacy-first',
-      sub: 'TLS in transit · documents encrypted at rest',
+      sub: 'TLS in transit · uploaded documents encrypted at rest · no sale of health data.',
       accent: 'border-emerald-500/30 bg-emerald-500/5',
     },
     {
       icon: CreditCard,
       label: 'Transparent USD pricing',
-      sub: 'No hidden fees on listed plans',
+      sub: 'Plus $19.99/mo or $119/yr · Family Pro $39.99/mo or $249/yr.',
       accent: 'border-teal-500/30 bg-teal-500/5',
-    },
-    {
-      icon: Users,
-      label: 'Free to start',
-      sub: 'No credit card required to sign up',
-      accent: 'border-emerald-500/30 bg-emerald-500/5',
-    },
-    {
-      icon: CheckCircle,
-      label: 'Practitioner review',
-      sub: 'Doctors reviewed before listing when available',
-      accent: 'border-teal-500/30 bg-teal-500/5',
-    },
-    {
-      icon: Globe,
-      label: 'Built for US households',
-      sub: 'Family-first workflows · privacy controls',
-      accent: 'border-emerald-500/30 bg-emerald-500/5',
-    },
-    {
-      icon: Siren,
-      label: 'Family SOS alerts',
-      sub: 'Notify your emergency contacts from the app',
-      accent: 'border-red-500/20 bg-red-500/5',
     },
   ];
 

@@ -38,11 +38,11 @@ const SOFTWARE_APP_SCHEMA = {
   '@id': `${BASE_URL}/#software`,
   name: 'Kynthai',
   applicationCategory: 'HealthApplication',
-  applicationSubCategory: 'Family Health Management',
-  operatingSystem: 'iOS, Android, Web',
+  applicationSubCategory: 'Family Medication Management',
+  operatingSystem: 'Web browser',
   softwareVersion: '2.0.0',
   description:
-    "Privacy-first family health app with smart medication reminders, doctor consultations, lab test booking, and AI-guided health information.",
+    "Web app for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.",
   url: BASE_URL,
   installUrl: `${BASE_URL}/download`,
   offers: [
@@ -54,10 +54,10 @@ const SOFTWARE_APP_SCHEMA = {
   ],
   featureList: [
     'Smart medication reminders',
-    'Doctor consultations',
-    'Lab test booking',
-    'Family health management',
-    'AI health information',
+    'Caregiver coordination and missed-dose alerts',
+    'Prescription scanning (AI-assisted)',
+    'Drug and food interaction screening (informational)',
+    'Family member profiles',
     'Privacy-first data handling',
   ],
   author: { '@id': `${BASE_URL}/#organization` },
@@ -72,7 +72,7 @@ const ORG_SCHEMA = {
   '@id': `${BASE_URL}/#organization`,
   name: 'Kynthai',
   description:
-    'Kynthai connects patients, families, doctors, and labs in one privacy-first care experience across supported markets.',
+    'Kynthai LLC makes a web app for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.',
   url: BASE_URL,
   logo: `${BASE_URL}/icon-512.png`,
   ...KYNTHAI_CONTACT,
@@ -172,7 +172,7 @@ const HOWTO_SCHEMA = {
       '@type': 'HowToStep',
       position: 6,
       name: 'Check drug interactions',
-      text: 'Kynthai automatically checks for drug interactions when you add new medications.',
+      text: 'Kynthai screens new medications for some known drug and food interactions. It is informational only and can miss risks.' ,
       url: `${BASE_URL}/learn/drug-interactions`,
     },
   ],
@@ -221,8 +221,8 @@ function webPageSchema(pathname: string, pageType: PageType = 'WebPage') {
     '@id': `${url || BASE_URL}#webpage`,
     name: isFaq ? 'Frequently asked questions — Kynthai' : "Kynthai — Your family's health, connected.",
     description: isFaq
-      ? 'Common questions about Kynthai medication reminders, notifications, the Android app, and accounts.'
-      : 'Smart reminders, doctor consultations, and lab tests—all in one place.',
+      ? 'Common questions about Kynthai medication reminders, the web app, notifications, and accounts.'
+      : 'Medication reminders and caregiver coordination for families caring for aging parents.',
     url: url || BASE_URL,
     inLanguage: 'en',
     isAccessibleForFree: true,

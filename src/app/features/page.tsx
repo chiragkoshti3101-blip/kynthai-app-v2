@@ -5,12 +5,12 @@ import { StructuredData } from '@/components/structured-data'
 export const metadata: Metadata = {
   title: 'Features',
   description:
-    'Medication reminders, family care, doctor consults, lab bookings, and clinical notifications in one health app.',
+    'Medication reminders and caregiver coordination for families. Separate partner services for doctors and labs.',
   alternates: { canonical: 'https://kynthai.app/features' },
   openGraph: {
-    title: 'Kynthai Features — Medication Reminders, Family Care & More',
+    title: 'Kynthai Features — Medication Reminders & Caregiver Coordination',
     description:
-      'Medication reminders, family care, doctor consults, lab bookings, and clinical notifications in one health app.',
+      'Medication reminders and caregiver coordination for families. Separate partner services for doctors and labs.',
     url: 'https://kynthai.app/features',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai features' }],
@@ -19,9 +19,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kynthai Features — Medication Reminders, Family Care & More',
+    title: 'Kynthai Features — Medication Reminders & Caregiver Coordination',
     description:
-      'Medication reminders, family care, doctor consults, lab bookings, and clinical notifications in one health app.',
+      'Medication reminders and caregiver coordination for families. Separate partner services for doctors and labs.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
@@ -39,30 +39,20 @@ const FEATURES = [
     href: '/features/caregiver-alerts',
   },
   {
-    title: 'Prescription scanning',
-    body: 'Photograph a prescription label and AI extracts medication names, doses, and schedules.',
+    title: 'Prescription scanning (AI-assisted)',
+    body: 'Photograph a prescription label and AI can suggest medication names, doses and schedules. You review every field before saving. AI extraction is not always accurate.',
     href: '/features/prescription-scanning',
   },
   {
-    title: 'Drug interaction checker',
-    body: 'Flags potential interactions between medications, supplements, and food before a dose is taken.',
+    title: 'Interaction screening (informational)',
+    body: 'Flags some known interactions between medications, supplements and food. It can miss risks and is not medical advice.',
     href: '/features/drug-interactions',
   },
   {
-    title: 'Doctor consultations',
-    body: 'Consult requests with accept/decline style notifications, video visits, and digital prescriptions.',
-    href: '/features/doctor-consultations',
-  },
-  {
-    title: 'Lab test booking',
-    body: 'Bookings and status updates for diagnostic partners and patients, with at-home sample collection.',
-    href: '/features/lab-booking',
-  },
-  {
-    title: 'Use Kynthai on your phone',
-    body: 'Use your browser or check the install guide for Android availability.',
+    title: 'Use Kynthai in your browser',
+    body: 'Kynthai is currently a web app. Open kynthai.app in a browser; there is no native iOS or Android app yet.',
     href: '/download',
-  },
+  }
 ]
 
 export default function FeaturesPage() {
@@ -75,7 +65,7 @@ export default function FeaturesPage() {
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Features</h1>
       <p className="mt-4 text-lg text-slate-600">
-        Built for patients, families, doctors, and labs — without clutter.
+        Medication reminders and caregiver coordination for families caring for aging parents.
       </p>
       <div className="mt-10 space-y-6">
         {FEATURES.map((f) => (
@@ -92,6 +82,18 @@ export default function FeaturesPage() {
             </Link>
           </section>
         ))}
+      </div>
+      <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <h2 className="text-lg font-semibold text-slate-900">Separate offerings for doctors and labs</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Doctor consultations and lab bookings are separate partner services. They are not part of
+          consumer plans and are available only where local partners operate.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          <Link href="/features/doctor-consultations" className="text-emerald-700 underline">Doctor consultations</Link>
+          <Link href="/features/lab-booking" className="text-emerald-700 underline">Lab test booking</Link>
+          <Link href="/pricing#doctors-labs" className="text-emerald-700 underline">Partner plans</Link>
+        </div>
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Link

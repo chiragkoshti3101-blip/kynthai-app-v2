@@ -9,36 +9,44 @@ export interface FaqEntry {
  */
 export const HOME_FAQS: readonly FaqEntry[] = [
   {
+    q: 'Who is Kynthai for?',
+    a: 'Kynthai is built for adult children in the United States who manage medications for an aging parent. The launch market is the United States. The web app is reachable from other countries, and paid plans are billed in USD.',
+  },
+  {
+    q: 'Is Kynthai a web app or a phone app?',
+    a: 'Kynthai is currently a web app. Open kynthai.app in your browser on a phone or computer. There is no native iOS app and no Google Play listing yet. You can add a home screen shortcut, but reminders that fire after you close the browser depend on your browser and device settings.',
+  },
+  {
     q: 'Is Kynthai a doctor or hospital?',
-    a: 'No. Kynthai is a health management app — reminders, organization, and optional tools. It does not diagnose, treat, or replace emergency care. In an emergency contact local emergency services. See our Medical Disclaimer.',
+    a: 'No. Kynthai is a medication and care coordination web app. It does not diagnose, treat, or replace emergency care. In an emergency, contact local emergency services. See our Medical Disclaimer.',
+  },
+  {
+    q: 'Can I trust the AI features, interaction checks, symptom information and pill identification?',
+    a: 'Treat all of them as general information only. AI features are in preview and can be wrong or incomplete. The interaction checker flags some known drug, food and timing conflicts from a limited list, but it does not catch every interaction. Pill photo identification only suggests a possible match and can be wrong. Symptom information is not a diagnosis or a triage service. Always confirm with your doctor, pharmacist or the medicine label before you act.',
   },
   {
     q: 'Is my health data safe?',
-    a: 'We design for privacy. Traffic uses TLS. Uploaded documents and prescription images are encrypted at rest (AES-256-GCM). We do not sell your personal health data. You can request export or deletion from your account or by emailing privacy@kynthai.app.',
+    a: 'We design for privacy. Traffic uses TLS 1.3. Uploaded documents and prescription images are encrypted at rest (AES-256-GCM). We do not sell your personal health data. You can request export or deletion from your account or by emailing privacy@kynthai.app.',
   },
   {
     q: 'Are you HIPAA compliant?',
     a: 'Kynthai is a consumer health app. We are not a HIPAA covered entity or business associate and do not claim HIPAA compliance. See our Privacy Policy for how we handle data under applicable US consumer privacy rules.',
   },
   {
+    q: 'Who owns Kynthai?',
+    a: 'Kynthai is operated by Kynthai LLC, a Missouri limited liability company at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Chirag Koshti is the founder and CEO.',
+  },
+  {
     q: 'Is it really free to start?',
-    a: 'Yes. The Free plan includes a member profile, a limited set of medications and AI chats, and smart reminders. No credit card is required to sign up. Paid plans unlock more capacity when you need them.',
+    a: 'Yes. The Free plan includes one member profile, up to 10 medications, smart reminders, and up to 3 AI chats a day (preview). No credit card is required to sign up. Paid consumer plans unlock more capacity when you need them.',
   },
   {
     q: 'What do paid plans cost?',
-    a: 'Standard pricing is charged in USD and excludes taxes: Plus is $19.99/month or $119/year, and Family Pro is $39.99/month or $249/year. New monthly subscribers may get a launch rate of $9.99/month (Plus) or $19.99/month (Family Pro) for the first 3 months, then standard monthly pricing — the renewal price is shown before checkout. Founding members keep the rate they subscribed at. Cancel from your account when billing is active.',
-  },
-  {
-    q: 'Are doctors on the platform verified?',
-    a: 'When doctor listing is available, our team reviews credentials before access. A platform badge means our review was completed — doctors remain responsible for their own licenses with state boards.',
+    a: 'Consumer plans are charged in USD and exclude taxes: Plus is $19.99/month or $119/year, and Family Pro is $39.99/month or $249/year. New monthly subscribers may get a launch rate of $9.99/month (Plus) or $19.99/month (Family Pro) for the first 3 months, then standard monthly pricing — the renewal price is shown before checkout. Doctor, lab and employer offerings are separate and are listed on the pricing page. Cancel from your account when billing is active.',
   },
   {
     q: 'Can I cancel anytime?',
     a: 'Yes. When you have a paid subscription, cancel from your profile. You keep access through the end of the paid period where applicable.',
-  },
-  {
-    q: 'What if my doctor is not on Kynthai?',
-    a: 'You can still use reminders, AI chat (health topics), and other patient tools. Invite your clinician when they are ready to join.',
   },
 ]
 
@@ -47,15 +55,15 @@ export const HOME_FAQS: readonly FaqEntry[] = [
 export const FAQ_PAGE_ENTRIES: readonly FaqEntry[] = [
   {
     q: 'Is Kynthai a medical device or emergency service?',
-    a: 'No. Kynthai is a health organization and reminder companion. It does not replace professional medical advice or emergency services. Call local emergency numbers for emergencies.',
+    a: 'No. Kynthai is a health management web app and medication reminder tool. It does not replace professional medical advice or emergency services. Call local emergency numbers for emergencies.',
   },
   {
     q: 'Why do I need to allow notifications?',
-    a: 'Closed-app reminders and doctor/lab alerts use system notifications. If notifications are off for Kynthai, the phone will not show banners or sound.',
+    a: 'When notifications are on for Kynthai in your browser, you can get reminder and care alerts. Reminders that fire after you close the browser depend on your browser and device settings.',
   },
   {
     q: 'Android app vs website?',
-    a: 'Use the web app today. Check /download for Android availability. A home screen shortcut does not guarantee closed-app alerts.',
+    a: 'Kynthai is a web app today. There is no Google Play listing or iOS App Store listing. Check /download for current options. A home screen shortcut does not guarantee alerts when the browser is closed.',
   },
   {
     q: 'How do I sign in?',
@@ -63,10 +71,10 @@ export const FAQ_PAGE_ENTRIES: readonly FaqEntry[] = [
   },
   {
     q: 'iPhone support?',
-    a: 'Use Safari → Add to Home Screen for the best web experience. A full App Store build with APNs is a separate release path.',
+    a: 'Open kynthai.app in Safari. You can use Safari → Add to Home Screen for a shortcut. A native App Store build with push notifications is a separate release path and is not available today.',
   },
   {
     q: 'Which countries can use Kynthai?',
-    a: 'The web app runs in a browser wherever the site is reachable, including India and other countries outside the United States. Paid plans are billed in USD. Doctor video consultations and lab sample collection depend on local partners and are not available in every country, so the app only shows those services where they work.',
+    a: 'The launch market is the United States, for adult children managing medications for aging parents. The web app runs in a browser wherever the site is reachable, and paid plans are billed in USD. Doctor video consultations and lab sample collection depend on local partners and are not available in every country, so the app only shows those services where they work.',
   },
 ]

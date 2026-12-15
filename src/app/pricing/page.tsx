@@ -4,18 +4,18 @@ import { ErrorBoundary } from '@/components/kynthai/error-boundary'
 import { StructuredData } from '@/components/structured-data'
 
 export const metadata: Metadata = {
-  title: 'Pricing (2026)',
-  description: 'Kynthai pricing plans — Free, Plus and Family Pro health management plans for families managing care together. Secure card and ACH billing.',
+  title: 'Pricing — Consumer plans for family medication (2026)',
+  description: 'Kynthai consumer pricing for family medication reminders: Free, Plus and Family Pro. Separate offerings for doctors, labs and employers.',
   alternates: { canonical: 'https://kynthai.app/pricing' },
   openGraph: {
-    title: 'Kynthai Pricing — AI Health Plans for Connected Family Care (2026)',
-    description: 'Free, Plus ($19.99/mo or $119/yr), Family Pro ($39.99/mo or $249/yr) with secure card and ACH billing. AI health plans for families managing care together.',
+    title: 'Kynthai Pricing — Consumer Plans for Family Medication (2026)',
+    description: 'Free, Plus ($19.99/mo or $119/yr), Family Pro ($39.99/mo or $249/yr). Separate plans for doctors, labs and employers.',
     images: ['/og-image.png'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kynthai Pricing — AI Health Plans for Connected Family Care (2026)',
-    description: 'Free, Plus ($19.99/mo or $119/yr), Family Pro ($39.99/mo or $249/yr) with secure card and ACH billing. AI health plans for families managing care together.',
+    title: 'Kynthai Pricing — Consumer Plans for Family Medication (2026)',
+    description: 'Free, Plus ($19.99/mo or $119/yr), Family Pro ($39.99/mo or $249/yr). Separate plans for doctors, labs and employers.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },

@@ -125,7 +125,7 @@ export default function RefundCancellationPage() {
             <section>
               <h2 className="text-lg font-semibold text-foreground">5. General</h2>
               <ul className="mt-2 list-disc space-y-1 pl-5">
-                <li>All disputes are governed by Wyoming law, US jurisdiction.</li>
+                <li>All disputes are governed by Missouri law, US jurisdiction. Kynthai LLC is a Missouri limited liability company.</li>
                 <li>Contact <ContactEmailText address="privacy@kynthai.app" className="font-medium text-foreground" /> for escalation.</li>
               </ul>
             </section>

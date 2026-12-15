@@ -65,11 +65,27 @@ interface Tier {
   features: string[];
 }
 
+/** Consumer plans only. Doctor, lab and employer offerings are rendered separately below. */
 const TIERS: Tier[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    tagline: 'Try family medication reminders at no cost',
+    icon: Check,
+    accent: 'from-emerald-500 to-emerald-600',
+    cta: 'Start Free',
+    features: [
+      '1 member profile',
+      'Up to 10 medications',
+      'Smart medication reminders',
+      '3 AI chats per day (preview)',
+      'Interaction screening (informational)',
+    ],
+  },
   {
     id: 'plus',
     name: 'Plus',
-    tagline: 'Unlimited AI for your health — zero limits',
+    tagline: 'More capacity for one person',
     icon: Sparkles,
     accent: 'from-emerald-500 to-teal-600',
     cta: 'Get Plus',
@@ -77,13 +93,11 @@ const TIERS: Tier[] = [
     features: [
       '1 member profile',
       'Unlimited medications',
-      'Unlimited AI Health Chat',
-      'Unlimited medicine identification',
-      'Unlimited prescription scanning',
-      'Drug & food interaction checks',
-      'AI symptom analyzer with red flags',
-      'Weekly AI insights report',
-      'Chronic condition tracker',
+      'Unlimited AI Health Chat (preview)',
+      'Unlimited prescription scanning (AI-assisted; verify every field)',
+      'Interaction screening (informational; can miss risks)',
+      'Pill identifier (suggestion only)',
+      'Weekly adherence summary',
       'Priority support (24h response)',
       'No ads, ever',
     ],
@@ -91,68 +105,19 @@ const TIERS: Tier[] = [
   {
     id: 'family_pro',
     name: 'Family Pro',
-    tagline: 'Every family member. One dashboard. Total peace of mind.',
+    tagline: 'Every family member. One dashboard.',
     icon: Users,
     accent: 'from-teal-500 to-emerald-600',
     cta: 'Get Family Pro',
     features: [
       'Up to 4 member profiles',
       'Everything in Plus (for all 4 members)',
-      'Caretaker dashboard & live alerts',
-      'Missed-dose escalation alerts',
-      'Shared lab reports with doctors',
-      'Family adherence leaderboard',
+      'Caregiver dashboard & missed-dose alerts',
+      'Caretaker coordination for siblings and family',
+      'Family adherence reports',
       'SOS emergency alerts',
-      'Family AI insights (per member)',
-      'Early access to new AI features',
+      'Family AI insights (preview)',
       'Dedicated family support line',
-    ],
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    tagline: 'For doctors & labs — earn more, hassle less',
-    icon: Stethoscope,
-    accent: 'from-teal-500 to-teal-700',
-    cta: 'Apply to join',
-    commissionOnly: true,
-    features: [
-      'No monthly fee — pay only platform fee',
-      `Doctors: ${DOCTOR_BASE_FEE_PCT}% fee · you keep ${100 - DOCTOR_BASE_FEE_PCT}%`,
-      `Labs: ${LAB_BASE_FEE_PCT}% fee · you keep ${100 - LAB_BASE_FEE_PCT}%`,
-      'Loyalty discounts up to 5% off',
-      'Verified profile badge',
-      'Digital prescriptions with invite links',
-      'Patient adherence tracking dashboard',
-      'Auto-create medications from prescriptions',
-      'Video consultation support',
-      'Patient nudge & follow-up scheduler',
-      'Earnings calculator & projections',
-      `Payouts ${PAYOUT_POLICY.cadence} · min ${PAYOUT_POLICY.minPayoutUsd}`,
-    ],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    tagline: 'Healthy employees. Healthier families. Stronger company.',
-    icon: ShieldCheck,
-    accent: 'from-teal-500 to-emerald-700',
-    cta: 'Contact Sales',
-    commissionOnly: true,
-    enterprise: true,
-    features: [
-      'Employee + family coverage (spouse + parents)',
-      'Everything in Plus & Family Pro for every employee',
-      'Admin dashboard with org-wide health analytics',
-      'Bulk employee onboarding (CSV import)',
-      'Custom branding & white-label option',
-      'SSO (Google Workspace, Microsoft 365)',
-      'Dedicated account manager',
-      'On-site health camps & doctor visits',
-      'Mental wellness tracking (anonymized)',
-      'Quarterly health reports for HR',
-      'API access for HRIS integration',
-      'Priority 24/7 support for all employees',
     ],
   },
 ];
@@ -243,11 +208,11 @@ export function PricingPage() {
               Simple, transparent pricing
             </Badge>
             <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-              Pricing that scales with your care
+              Consumer pricing for family medication
             </h1>
             <p className="mt-4 text-pretty text-sm text-muted-foreground sm:text-base">
-              Start free, upgrade when you need more. Cancel anytime. Doctors and labs pay no
-              monthly fee — just a fair platform fee on each fulfilled order.
+              Start free, upgrade when you need more. Cancel anytime. These are consumer plans for
+              families. Doctor, lab and employer offerings are separate and listed further down.
             </p>
           </Reveal>
 
@@ -286,8 +251,8 @@ export function PricingPage() {
       {/* Tax note */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <p className="text-center text-xs text-muted-foreground">
-          Prices are shown in the selected currency. Taxes or local charges (where applicable) are shown at checkout. Doctor consultation
-          fees are charged separately by the doctor.
+          Prices are shown in the selected currency. Taxes or local charges (where applicable) are shown at checkout. Consumer plans do not include
+          doctor consultations or lab tests. Those services are billed separately by the doctor or lab.
         </p>
       </div>
 
@@ -298,9 +263,18 @@ export function PricingPage() {
         />
       </section>
 
-      {/* Tiers */}
+      {/* Consumer tiers */}
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-        <StaggerGroup className="grid gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mb-5 text-center">
+          <Badge variant="secondary" className="mb-2 border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+            For families
+          </Badge>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Consumer plans</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Medication reminders and caregiver coordination for one person or up to four family members.
+          </p>
+        </div>
+        <StaggerGroup className="grid gap-5 sm:gap-6 md:grid-cols-3">
           {TIERS.map(tier => (
             <StaggerItem key={tier.id}>
               <Card
@@ -430,7 +404,84 @@ export function PricingPage() {
           ))}
         </StaggerGroup>
 
-        {/* Doctor Pro subscription */}
+        {/* Separate partner offering: doctors and labs */}
+        <div id="doctors-labs" className="mt-16 border-t border-border/60 pt-10">
+          <div className="mb-5 text-center">
+            <Badge variant="secondary" className="mb-2 border-teal-500/20 bg-teal-500/10 text-teal-800 dark:text-teal-300">
+              For doctors and labs
+            </Badge>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Partner offerings</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              These are not consumer plans. Doctors and labs pay no monthly fee for the base listing — only the platform fee shown below.
+            </p>
+          </div>
+        <Card className="mb-6 border-teal-500/20 bg-gradient-to-br from-teal-500/5 via-card to-emerald-500/5">
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 text-white">
+                  <Stethoscope className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold">Professional — doctors &amp; labs</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No monthly fee. Pay only the platform fee on each fulfilled order. Consumer plans
+                    do not cover partner services.
+                  </p>
+                  <ul className="mt-3 grid gap-1.5 sm:grid-cols-2 text-xs text-muted-foreground">
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Doctors: {DOCTOR_BASE_FEE_PCT}% fee · you keep {100 - DOCTOR_BASE_FEE_PCT}%
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Labs: {LAB_BASE_FEE_PCT}% fee · you keep {100 - LAB_BASE_FEE_PCT}%
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Loyalty discounts up to 5% off
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Verified profile badge
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Digital prescriptions with invite links
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Patient adherence tracking dashboard
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Video consultation support
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Payouts {PAYOUT_POLICY.cadence} · min ${PAYOUT_POLICY.minPayoutUsd}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="text-3xl font-bold">
+                  {DOCTOR_BASE_FEE_PCT}%<span className="text-base font-medium text-muted-foreground">/{LAB_BASE_FEE_PCT}%</span>
+                </div>
+                <p className="text-xs text-muted-foreground">doctor / lab platform fee</p>
+                <Button
+                  variant="outline"
+                  className="mt-3 min-h-11"
+                  onClick={() => router.push('/login')}
+                >
+                  Apply to join
+                  <ArrowRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Reveal>
           <Card className="mt-6 border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-card to-orange-500/5">
             <CardContent className="p-5 sm:p-6">
@@ -713,6 +764,58 @@ export function PricingPage() {
             </CardContent>
           </Card>
         </Reveal>
+        </div>
+
+        {/* Separate employer offering */}
+        <div id="enterprise" className="mt-16 border-t border-border/60 pt-10">
+          <div className="mb-5 text-center">
+            <Badge variant="secondary" className="mb-2 border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+              For employers
+            </Badge>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Enterprise</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              A separate employer offering. Not included in consumer plans.
+            </p>
+          </div>
+          <Card className="mx-auto max-w-2xl border-emerald-500/20">
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-emerald-700 text-white">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold">Enterprise — for employers</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Healthy employees. Healthier families. Starting at $9/employee/mo, minimum 50 employees.
+                    </p>
+                    <ul className="mt-3 grid gap-1.5 sm:grid-cols-2 text-xs text-muted-foreground">
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Employee and family coverage</li>
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Admin dashboard with org-wide analytics</li>
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Bulk employee onboarding (CSV import)</li>
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />SSO (Google Workspace, Microsoft 365)</li>
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Dedicated account manager</li>
+                      <li className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />Quarterly health reports for HR</li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-3xl font-bold">Custom</div>
+                  <Button
+                    className="mt-3 min-h-11 gap-2 bg-gradient-to-r from-teal-500 to-emerald-700 text-white"
+                    onClick={() =>
+                      (window.location.href =
+                        'mailto:enterprise@kynthai.app?subject=Enterprise%20Inquiry&body=Company%20name%3A%0AEmployee%20count%3A%0AContact%20name%3A%0AContact%20email%3A')
+                    }
+                  >
+                    Contact Sales
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Trust strip */}
         <Reveal>

@@ -20,9 +20,10 @@ export const metadata: Metadata = {
 }
 
 const FAQS = [
-  { q: 'What is Kynthai?', a: 'Kynthai is a privacy-first family health management app that combines medication reminders, drug interaction checking, doctor consultations, lab test bookings, and family health coordination in one platform.' },
+  { q: 'What is Kynthai?', a: 'Kynthai is a web app for family medication reminders and caregiver coordination, built for adult children in the United States managing medications for aging parents. It is operated by Kynthai LLC, a Missouri limited liability company.' },
   { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Koshti, based in Harrisonville, Missouri.' },
-  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free tier with medication reminders, drug interaction checks, and up to 10 medications. Paid plans start at $19.99/month.' },
+  { q: 'Is Kynthai a web app or a phone app?', a: 'Kynthai is currently a web app. There is no native iOS app and no Google Play listing yet.' },
+  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free consumer plan with medication reminders, interaction screening and up to 10 medications. Paid consumer plans start at $19.99/month. Doctor, lab and employer offerings are separate.' },
 ]
 
 export default function PressPage() {
@@ -48,28 +49,28 @@ export default function PressPage() {
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Company Overview</h2>
         <div className="mt-4 space-y-3 text-slate-600">
-          <p><strong>Company:</strong> Kynthai LLC</p>
+          <p><strong>Company:</strong> Kynthai LLC, a Missouri limited liability company</p>
           <p><strong>Founded:</strong> 2025</p>
           <p><strong>Headquarters:</strong> 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States</p>
           <p><strong>Founder &amp; CEO:</strong> Chirag Koshti</p>
           <p><strong>Website:</strong> <a href="https://kynthai.app" className="text-emerald-700 underline" target="_blank" rel="noopener noreferrer">kynthai.app</a></p>
-          <p><strong>Category:</strong> Family Health Management / Medication Adherence / Digital Health</p>
-          <p><strong>Platforms:</strong> iOS, Android, Web</p>
+          <p><strong>Category:</strong> Family Medication Management / Caregiver Coordination</p>
+          <p><strong>Platforms:</strong> Web app only (browser-based). No native iOS or Android app is available yet.</p>
+          <p><strong>Primary customer:</strong> Adult children in the United States managing medications for aging parents</p>
         </div>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Product Description</h2>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          Kynthai is a privacy-first family health management app designed for households where one
-          person often manages health for 2-4 family members. It combines smart medication reminders
-          with snooze, streaks, and caretaker alerts; AI-powered drug interaction checking; video
-          consultations with verified licensed doctors; lab test bookings with sample pickup; pill
-          identification via camera; prescription scanning; family care coordination; health insights
-          and weekly AI reports; and emergency SOS alerts to family members.
+          Kynthai is a web app for family medication reminders and caregiver coordination. It is
+          built for adult children in the United States who manage medications for an aging parent.
+          One account holds up to four family profiles with dose reminders, a shared medication list,
+          missed-dose caregiver alerts, prescription scanning, and interaction screening.
         </p>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          Unlike single-patient medication apps, Kynthai was built from day one for multi-member
-          households. Parents&apos; medications, children&apos;s schedules, and elderly care all live in the
-          same dashboard with caregiver alerts and missed-dose escalation.
+          AI features are in preview and give general information only. Interaction screening flags
+          some known drug, food and timing conflicts, but it can miss risks. Pill photo identification
+          only suggests a possible match and can be wrong. Kynthai is not a doctor, pharmacy or
+          emergency service and does not diagnose or treat.
         </p>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Key Statistics</h2>
@@ -79,6 +80,8 @@ export default function PressPage() {
           <li>Plus plan: $19.99/month or $119/year (unlimited medications, AI chat, interaction checks)</li>
           <li>Family Pro: $39.99/month or $249/year (up to 4 members, caretaker dashboard, missed-dose escalation)</li>
           <li>Launch pricing: $9.99/month Plus, $19.99/month Family Pro for first 3 months</li>
+          <li>Primary customer: adult children in the United States managing medications for aging parents</li>
+          <li>Kynthai does not publish user counts, ratings or customer testimonials until they can be verified</li>
           <li>Medication adherence improves by up to 50% with reminder apps (WHO)</li>
           <li>50% of patients do not take medications as prescribed (CDC)</li>
           <li>$290 billion annual cost of medication non-adherence in the US (NEHI)</li>
@@ -86,11 +89,11 @@ export default function PressPage() {
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Founder Bio</h2>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          <strong>Chirag Koshti</strong> is the founder and CEO of Kynthai LLC. Based in Harrisonville,
-          Missouri, Chirag built Kynthai to solve the real-world problem of coordinating medication
-          management across multi-generational families. With a focus on privacy-first design and
-          family-centered care, Kynthai bridges the gap between individual medication apps and the
-          complex reality of family health management.
+          <strong>Chirag Koshti</strong> is the founder and CEO of Kynthai LLC, based in Harrisonville,
+          Missouri. He built Kynthai to help adult children coordinate medication for aging parents.
+          Kynthai does not claim a clinical advisory board, FDA approval or HIPAA compliance. Its
+          clinical-safety position is simple: no diagnosis claims, AI output is labelled as preview and
+          informational, and users are told to confirm with a doctor or pharmacist.
         </p>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Brand Assets</h2>

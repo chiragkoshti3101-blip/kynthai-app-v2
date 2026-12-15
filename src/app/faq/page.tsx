@@ -7,11 +7,11 @@ export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'FAQ',
-  description: 'Common questions about Kynthai medication reminders, notifications, Android app, and accounts.',
+  description: 'Common questions about Kynthai medication reminders, the web app, notifications, privacy and accounts.',
   alternates: { canonical: 'https://kynthai.app/faq' },
   openGraph: {
-    title: 'Kynthai FAQ — Medication Reminders, Android App & Accounts',
-    description: 'Common questions about Kynthai medication reminders, notifications, Android app, and accounts.',
+    title: 'Kynthai FAQ — Medication Reminders, Web App & Accounts',
+    description: 'Common questions about Kynthai medication reminders, the web app, notifications, privacy and accounts.',
     url: 'https://kynthai.app/faq',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai FAQ' }],
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kynthai FAQ — Medication Reminders, Android App & Accounts',
-    description: 'Common questions about Kynthai medication reminders, notifications, Android app, and accounts.',
+    title: 'Kynthai FAQ — Medication Reminders, Web App & Accounts',
+    description: 'Common questions about Kynthai medication reminders, the web app, notifications, privacy and accounts.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },

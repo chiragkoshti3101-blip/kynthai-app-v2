@@ -86,7 +86,7 @@ npx license-checker --summary
 
 ## Indemnification Notice
 
-To the fullest extent permitted by law, Kynthai Health Technologies Pvt. Ltd. makes
+To the fullest extent permitted by law, Kynthai LLC makes
 no warranty, express or implied, as to the fitness, reliability, or accuracy of
 any third-party component. Licensee indemnifies Kynthai against any claims arising
 from Licensee's use of the Software in combination with, or in reliance on,
@@ -105,4 +105,4 @@ npx license-checker --json > licenses.json
 
 ---
 
-© 2024 Kynthai Health Technologies Pvt. Ltd. | hello@kynthai.app
+© 2024 Kynthai LLC | hello@kynthai.app

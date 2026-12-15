@@ -6,37 +6,35 @@ import { LandingRoute } from './landing-route'
 // Keep the public landing route fresh without making every request dynamic.
 // Authenticated portals and all health-data APIs remain uncached elsewhere.
 export const metadata: Metadata = {
-  title: 'Kynthai — Family Health & Medication Reminder App',
+  title: 'Kynthai — Medication Reminders & Caregiver Coordination (Web App)',
   description:
-    'Kynthai is a privacy-first family health app: smart medication reminders, doctor consults, lab test booking and AI insights, all in one place. Free to start.',
+    'Kynthai is a web app for US families caring for aging parents: medication reminders, caregiver alerts and one shared medication list. Free to start.',
   keywords: [
-    'family health management app',
     'medication reminder app',
-    'pill reminder',
-    'doctor consultation',
-    'lab test booking',
-    'family health tracker',
-    'care coordination',
-    'privacy-first health app',
+    'caregiver coordination',
+    'medication management for aging parents',
+    'family medication list',
+    'missed dose alerts',
+    'health app for caregivers',
   ],
   alternates: {
     canonical: 'https://kynthai.app',
   },
   openGraph: {
-    title: 'Kynthai — Your family\'s health, connected. (2026)',
+    title: 'Kynthai — Family medication, coordinated. (2026)',
     description:
-      'Smart medication reminders, doctor consultations, and lab tests — all in one privacy-first app for families.',
+      'Medication reminders and caregiver alerts for US families caring for aging parents. Kynthai is a web app. Free to start.',
     url: 'https://kynthai.app',
     siteName: 'Kynthai',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai family health app' }],
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Kynthai family medication web app' }],
     type: 'website',
     locale: 'en_US',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kynthai — Your family\'s health, connected. (2026)',
+    title: 'Kynthai — Family medication, coordinated. (2026)',
     description:
-      'Smart medication reminders, doctor consultations, and lab tests — all in one privacy-first app for families.',
+      'Medication reminders and caregiver alerts for US families caring for aging parents. Kynthai is a web app. Free to start.',
     images: ['/og-image.png'],
   },
   robots: {

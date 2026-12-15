@@ -6,14 +6,14 @@ import { KynthaiBrand } from '@/components/kynthai/logo'
 import { StructuredData } from '@/components/structured-data'
 
 export const metadata: Metadata = {
-  title: 'Get Kynthai on your phone',
+  title: 'Open Kynthai — Kynthai is a web app',
   description:
-    'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
+    'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
   alternates: { canonical: 'https://kynthai.app/download' },
   openGraph: {
-    title: 'Get Kynthai on your phone',
+    title: 'Open Kynthai — Kynthai is a web app',
     description:
-      'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
+      'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
     url: 'https://kynthai.app/download',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Download Kynthai' }],
@@ -22,9 +22,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Get Kynthai on your phone',
+    title: 'Open Kynthai — Kynthai is a web app',
     description:
-      'Open Kynthai on the web, add a home screen shortcut or check Android availability.',
+      'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
@@ -59,9 +59,10 @@ export default function DownloadPage() {
               className="h-full w-full object-cover"
             />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Get Kynthai on your phone</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Open Kynthai in your browser</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Use the web app today. Check this page for Android download availability.
+            <strong>Kynthai is currently a web app.</strong> There is no native iOS app, App Store
+            listing or Google Play listing yet. Open kynthai.app in your browser on a phone or computer.
           </p>
         </div>
 

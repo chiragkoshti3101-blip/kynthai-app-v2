@@ -10,6 +10,7 @@ import { ProofStrip } from './sections/proof-strip'
 import { HowItWorks } from './sections/how-it-works'
 import { PricingTeaser } from './sections/pricing-teaser'
 import { USTrust } from './sections/us-trust'
+import { CredibilityProof } from './sections/credibility-proof'
 import { FAQ } from './sections/faq-section'
 import { BentoFeatures } from './sections/bento-features'
 
@@ -20,9 +21,10 @@ export interface LandingPageProps {
 }
 
 /**
- * Shorter conversion-focused landing:
- * Banner → Nav → Hero → Proof → How it works → Features → Pricing → Trust → FAQ → CTA → Footer
- * Commission / founder / duplicate pricing / email capture removed from homepage.
+ * Family-medication homepage:
+ * Banner → Nav → Hero → Proof → How it works → Features → Consumer pricing →
+ * Credibility → Trust → FAQ → CTA → Footer
+ * Focus: medication reminders and caregiver coordination for US families.
  */
 export function LandingPage({
   onGetStarted,
@@ -39,10 +41,11 @@ export function LandingPage({
         <BentoFeatures />
         <section aria-labelledby="pricing-heading" id="pricing-preview">
           <h2 id="pricing-heading" className="sr-only">
-            Pricing overview
+            Consumer pricing overview
           </h2>
           <PricingTeaser onGetStarted={onGetStarted} />
         </section>
+        <CredibilityProof />
         <USTrust />
         <section aria-labelledby="faq-heading" id="faq">
           <h2 id="faq-heading" className="sr-only">

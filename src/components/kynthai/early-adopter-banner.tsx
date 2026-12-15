@@ -20,10 +20,10 @@ export function EarlyAdopterBanner({ onGetStarted }: EarlyAdopterBannerProps) {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold leading-snug sm:text-base">
-                Launch offer — $9.99/mo Individual · $19.99/mo Family for 3 months
+                Launch offer — Plus $9.99/mo · Family Pro $19.99/mo for 3 months
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-emerald-100 sm:text-sm">
-                Then $19.99/mo Individual · $39.99/mo Family · renewal price shown before checkout
+                Then $19.99/mo Plus · $39.99/mo Family Pro · monthly billing only · renewal price shown before checkout
               </p>
             </div>
           </div>
@@ -34,7 +34,7 @@ export function EarlyAdopterBanner({ onGetStarted }: EarlyAdopterBannerProps) {
             size="ctaSecondary"
             className="w-full shrink-0 rounded-full bg-white text-emerald-700 shadow-sm hover:bg-emerald-50 sm:w-auto"
           >
-            Get Started
+            Start Free
             <ChevronRight className="ml-1 h-4 w-4" />
           </Button>
         </div>

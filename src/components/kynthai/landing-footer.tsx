@@ -23,15 +23,16 @@ export function LandingFooter() {
           <div className="border-b border-border/40 pb-6 md:border-0 md:pb-0">
             <Link href="/" aria-label="Kynthai home" className="inline-flex min-h-11 items-center rounded-md px-1 -mx-1"><KynthaiBrand /></Link>
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-              Health management for families, patients, doctors and labs — in one app.
-              Designed for families managing care together.
+              Medication reminders and caregiver coordination for families caring for aging
+              parents. Kynthai is a web app.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               Privacy-first · Secure billing
             </div>
             <p className="mt-2 max-w-xs text-[0.6875rem] leading-relaxed text-muted-foreground">
-              Early-stage product. Not a licensed medical provider. Email{' '}
+              Kynthai is a web app today. There is no App Store or Google Play listing yet. Not a
+              licensed medical provider. Email{' '}
               <ContactEmailText address="support@kynthai.app" className="inline-flex min-h-11 items-center" /> for support.
             </p>
             <a
@@ -40,13 +41,6 @@ export function LandingFooter() {
             >
               <Mail className="h-3.5 w-3.5" />
               privacy@kynthai.app
-            </a>
-            <a
-              href="https://wa.me/916356190742"
-              className="mt-1 inline-flex min-h-11 min-w-11 items-center gap-1.5 py-2 -my-2 text-xs font-medium text-emerald-600 transition-colors hover:text-emerald-700"
-            >
-              <span className="h-3.5 w-3.5">📱</span>
-              +91 6356190742
             </a>
             {/* Social icons */}
             <div className="mt-4 flex items-center gap-3">
@@ -101,15 +95,13 @@ export function LandingFooter() {
           <FooterColumn
             title="Product"
             links={[
-              { label: 'Install guide', href: '/download' },
+              { label: 'Open web app', href: '/download' },
               { label: 'Pricing', href: '/pricing' },
               { label: 'Features', href: '/features' },
               { label: 'Medication Reminders', href: '/features/medication-reminders' },
               { label: 'How It Works', href: '/#how-it-works' },
               { label: 'FAQ', href: '/faq' },
               { label: 'Family Portal', href: '/login' },
-              { label: 'Doctor Portal', href: '/login' },
-              { label: 'Lab Portal', href: '/login' },
               { label: 'Medical disclaimer', href: '/medical-disclaimer' },
             ]}
           />
@@ -139,18 +131,17 @@ export function LandingFooter() {
             ]}
           />
 
-          {/* AI Features */}
+          {/* Optional partner services */}
           <FooterColumn
-            title="AI Features"
+            title="Doctors, labs & employers"
             links={[
-              { label: 'AI Health Chat', href: '/login' },
-              { label: 'Symptom Analyzer', href: '/login' },
-              { label: 'Identify Medicine', href: '/login' },
-              { label: 'Drug Interactions', href: '/login' },
-              { label: 'Prescription Scanner', href: '/login' },
-              { label: 'Health Insights', href: '/login' },
-              { label: 'Smart Reminders', href: '/login' },
-              { label: 'Lab Test Booking', href: '/login' },
+              { label: 'Partner and employer plans', href: '/pricing' },
+              { label: 'Doctor consultations', href: '/features/doctor-consultations' },
+              { label: 'Lab test booking', href: '/features/lab-booking' },
+              { label: 'Doctor portal', href: '/login' },
+              { label: 'Lab portal', href: '/login' },
+              { label: 'Press kit', href: '/press' },
+              { label: 'About Kynthai', href: '/about' },
             ]}
           />
 
@@ -172,9 +163,9 @@ export function LandingFooter() {
 
         <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border/60 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-start">
           <div className="space-y-1 flex-1 min-w-0">
-            <p suppressHydrationWarning>© {new Date().getFullYear()} Kynthai.</p>
+            <p suppressHydrationWarning>© {new Date().getFullYear()} Kynthai LLC.</p>
             <p className="text-[0.75rem] leading-relaxed">
-              Kynthai LLC
+              Kynthai LLC · 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States
             </p>
             <p className="text-[0.75rem] leading-relaxed">
               Kynthai and the Kynthai logo are trademarks of Kynthai LLC (pending). All
@@ -184,7 +175,7 @@ export function LandingFooter() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-300">
-              For families managing care together
+              For US families caring for aging parents
             </span>
             <p className="flex items-center gap-1.5">
               Made with <HeartPulse className="h-3 w-3 text-emerald-600" /> for healthier families.

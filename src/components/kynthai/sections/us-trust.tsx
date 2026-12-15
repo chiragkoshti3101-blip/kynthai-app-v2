@@ -31,8 +31,8 @@ function USTrust() {
     {
       icon: Globe,
       label: 'Family-First Product',
-      sub: 'Built for US households (1–4 members)',
-      description: 'Connected care · privacy controls',
+      sub: 'Built for US caregivers (1–4 members)',
+      description: 'Medication reminders · caregiver alerts · privacy controls',
     },
   ];
 
@@ -90,9 +90,10 @@ function USTrust() {
 
         {/* Legal footnote */}
         <p className="mx-auto mt-6 max-w-2xl text-center text-[0.625rem] leading-relaxed text-muted-foreground">
-          Kynthai LLC operates secure data handling practices. Data is encrypted in
-          transit (TLS 1.3), and uploaded documents and prescription images are additionally encrypted
-          at rest with AES-256-GCM. For questions: <ContactEmailText address="privacy@kynthai.app" />.
+          Kynthai LLC, a Missouri limited liability company, operates these data handling practices.
+          Data is encrypted in transit (TLS 1.3), and uploaded documents and prescription images are
+          additionally encrypted at rest with AES-256-GCM. Kynthai is not a HIPAA-covered entity and
+          does not claim HIPAA compliance. For questions: <ContactEmailText address="privacy@kynthai.app" />.
         </p>
       </div>
     </section>
