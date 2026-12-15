@@ -6,11 +6,11 @@ const FAQS = [
   { q: 'What is Kynthai?', a: 'Kynthai is a family-first health app for medication reminders, drug interaction checking, doctor consultations, lab test booking, and family health management. It supports up to 4 family member profiles in one account.' },
   { q: 'Is Kynthai free?', a: 'Yes. The Free tier includes 1 member profile, up to 10 medications, 3 AI chats per day, all smart reminders, and drug interaction checks. No credit card required.' },
   { q: 'Does Kynthai check drug interactions?', a: 'Yes. Kynthai includes built-in drug interaction checking that flags potential interactions when you add new medications.' },
-  { q: 'Can Kynthai help manage medications for elderly parents?', a: 'Yes. Kynthai provides caregiver alerts, family sharing, large-text interfaces, and remote monitoring for aging parents.' },
+  { q: 'Can Kynthai help manage medications for elderly parents?', a: 'Kynthai supports family health profiles and medication reminders. Family Pro includes up to four profiles, a caregiver dashboard, and missed-dose escalation. Closed-app caregiver push notifications are unavailable on the web version and require the native Android build.' },
   { q: 'How can I improve medication adherence?', a: 'Use smart medication reminders, link doses to daily habits, involve family caregivers, track adherence weekly, and use a medication app with caregiver alerts like Kynthai.' },
   { q: 'What is a drug interaction checker?', a: 'A drug interaction checker is a tool that analyzes your medication list and flags potential interactions between drugs, supplements, and food.' },
-  { q: 'How do I manage medications for my family?', a: 'Use a family medication management app like Kynthai that supports multiple member profiles, shared medication lists, caregiver alerts, and adherence tracking.' },
-  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Yes. Kynthai offers a free tier with smart medication reminders, caregiver alerts, drug interaction checking, and adherence tracking. No credit card required.' },
+  { q: 'How do I manage medications for my family?', a: 'Keep one current medication list confirmed with the prescriber or pharmacist, agree who updates it, and use reminders and family coordination tools as support. Kynthai Family Pro lists up to four profiles and caregiver missed-dose escalation; notification delivery depends on device support and settings.' },
+  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Kynthai Free includes one member profile and medication reminders, but caregiver dashboard and missed-dose escalation are listed for Family Pro. Check current plan limits before choosing an app.' },
 ]
 
 export const metadata: Metadata = {
@@ -42,6 +42,7 @@ const guides = [
   { href: '/learn/medication-reminders', title: 'Medication Reminders', desc: 'Why medication reminders matter, how they improve adherence, and tips for building a reliable reminder routine for your family.' },
   { href: '/learn/best-medication-reminder-app', title: 'Best Medication Reminder App', desc: 'A comparison of top medication reminder apps — features, pricing, and which one fits your family needs.' },
   { href: '/learn/best-medication-reminder-app-for-elderly-parents', title: 'Best Medication Reminder App for Elderly Parents', desc: 'How to choose a medication reminder app that works for aging parents — large text, simple interface, caregiver alerts.' },
+  { href: '/learn/long-distance-caregiving-medication-management', title: 'Managing Your Parents’ Medications From a Distance', desc: 'A practical checklist for long-distance caregivers: verified medication lists, family roles, reminder limits, and privacy.' }
   { href: '/learn/when-a-parent-refuses-medication', title: 'When a Parent Refuses Medication', desc: 'Refusal is usually a specific problem — swallowing, side effects, cost, or a regimen that no longer fits. The order that actually helps.' },
  { href: '/learn/sharing-medication-care-with-siblings', title: 'Sharing Medication Care with Siblings', desc: 'How to divide the work, share one record, split the cost, and stop the arguments that come from two versions of the same week.' },
  { href: '/learn/family-health-management', title: 'Family Health Management', desc: 'Strategies for coordinating medications, appointments, and care across family members using digital tools.' },
