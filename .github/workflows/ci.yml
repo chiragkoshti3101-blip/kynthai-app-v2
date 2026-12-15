@@ -41,6 +41,8 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 2.84.2
+      - name: Check reminder worker without external calls
+        run: bash scripts/ci/test-reminder-worker.sh
       - name: Prepare disposable schema and application RPCs
         run: |
           set -euo pipefail
@@ -71,6 +73,7 @@ jobs:
           for migration in supabase/migrations/20261116*.sql; do
             psql -X -v ON_ERROR_STOP=1 "$local_db" -f "$migration" >/dev/null
           done
+          psql -X -v ON_ERROR_STOP=1 "$local_db" -f scripts/ci/application-roles.sql
           psql -X -v ON_ERROR_STOP=1 "$local_db" -c "NOTIFY pgrst, 'reload schema';"
           DATABASE_URL="$local_db" DIRECT_URL="$local_db" node scripts/reencrypt-legacy-test.mjs
           unset local_db
@@ -79,6 +82,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY NEXT_PUBLIC_SUPABASE_ANON_KEY
           RUN_LIVE_PERSISTENCE=1 pnpm exec vitest run scripts/persistence-live.test.ts
           RUN_LIVE_NONPAYMENT_HTTP=1 pnpm exec vitest run scripts/nonpayment-http-live.test.ts
+          RUN_LOCAL_SCHEDULE_BURST=1 pnpm exec vitest run scripts/ci/adapter-schedule.test.ts
       - name: Stop temporary services
         if: always()
         run: |
