@@ -16,6 +16,7 @@ export function initSentry() {
   if (started || process.env.NODE_ENV !== 'production' || !browserErrorConsent()) return
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN
   if (!dsn || dsn === 'your-sentry-dsn-here') return
+  try { (window as unknown as Record<string, unknown>).__sentryDiagPost = { aboutToCallInit: true }; } catch { /* diag only */ }
   Sentry.init({
     dsn,
     environment: 'production',
@@ -30,6 +31,7 @@ export function initSentry() {
     ],
   })
   started = true
+  try { (window as unknown as Record<string, unknown>).__sentryDiagPost = Object.assign((window as unknown as Record<string, unknown>).__sentryDiagPost || {}, { initialized: true }); } catch { /* diag only */ }
 }
 
 // No raw values or caller-supplied context in the manual reporting path.
