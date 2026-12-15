@@ -278,6 +278,13 @@ function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
   res.headers.set('X-Request-Id', requestId);
   res.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
 
+  // Service-worker scripts must be revalidated so iOS Safari can receive a
+  // new worker after a deploy instead of remaining on a stale cached worker.
+  if (pathname === '/sw.js' || pathname === '/sw-v3.js') {
+    res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.headers.set('Service-Worker-Allowed', '/');
+  }
+
   // Static assets cache
   if (
     pathname.startsWith('/icon') ||
@@ -544,6 +551,7 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
     pathname.startsWith('/logo') ||
     pathname.startsWith('/manifest') ||
     pathname.startsWith('/sw.js') ||
+    pathname.startsWith('/sw-v3.js') ||
     pathname === '/favicon.ico' ||
     pathname.startsWith('/apple')
   ) {

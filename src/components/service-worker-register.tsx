@@ -4,7 +4,7 @@
  * ServiceWorkerRegister
  *
  * Production-only. Ensures new deploys reach users quickly:
- * - Registers /sw.js?v=<deployVersion> so the SW script itself is cache-busted
+ * - Registers /sw-v3.js?v=<deployVersion> so the SW script itself is cache-busted
  * - Calls registration.update() on load, focus, and visibilitychange
  * - Reloads once when a new SW takes control (controllerchange / SW_ACTIVATED)
  * - Guards against reload loops via sessionStorage
@@ -72,7 +72,7 @@ export function ServiceWorkerRegister() {
 
     const register = async () => {
       try {
-        // Query param forces browsers that cache /sw.js to fetch the new script
+        // Query param forces browsers that cache the worker script to fetch the new version
         registration = await navigator.serviceWorker.register(
           `/sw-v3.js?v=${encodeURIComponent(pageVersion)}`,
           { scope: '/', updateViaCache: 'none' },
