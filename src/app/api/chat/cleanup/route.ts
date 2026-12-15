@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSystemToken, jsonError } from '@/lib/api-helpers'
-import { logAudit } from '@/lib/auth'
 import { recordAuditSync } from '@/lib/audit-logger'
 import { logger } from '@/lib/logger'
 // Prevent static generation — requires runtime context
@@ -21,26 +20,32 @@ export async function GET(req: NextRequest) {
  *     -H "Authorization: Bearer $CRON_SECRET"
  */
 export async function POST(req: NextRequest) {
-  const { response } = await requireSystemToken(req)
-  if (response) return response
+  const { response, user } = await requireSystemToken(req)
+  if (response || !user) return response || jsonError('Unauthorized', 401)
 
-  // Audit: cron chat cleanup (system-level)
-  await recordAuditSync('system', 'chat.cleanup.cron', {
-    category: 'system',
-    metadata: { operation: 'delete_expired_messages' },
-  })
-
+  const scheduled = user.id === 'system'
+  const actor = scheduled ? 'scheduler' : 'administrator'
+  const userId = scheduled ? null : user.id
   try {
     const result = await db.chatMessage.deleteMany({
       where: {
         expiresAt: { lte: new Date() },
       },
     })
+    const saved = await recordAuditSync(userId, 'chat.cleanup.cron', {
+      category: 'system', outcome: 'success',
+      metadata: { actor, operation: 'delete_expired_messages', deleted: result.count },
+    })
+    if (!saved.ok) return jsonError('Cleanup completed but the audit write failed', 503, 'AUDIT_ERROR')
     return NextResponse.json({
       success: true,
       deleted: result.count,
     })
   } catch (error) {
+    await recordAuditSync(userId, 'chat.cleanup.cron', {
+      category: 'system', outcome: 'error',
+      metadata: { actor, operation: 'delete_expired_messages' },
+    })
     logger.phiSafeError(error, 'chat.cleanup')
     return jsonError('Chat cleanup failed', 500, 'CLEANUP_ERROR')
   }
