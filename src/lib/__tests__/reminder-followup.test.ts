@@ -158,6 +158,9 @@ it('does not escalate a null-owner med whose family owner is not eligible (C4)',
   m.familyMember.findMany.mockResolvedValue([
     { id: 'link', family: { ownerId: 'someone-else', deletedAt: null } },
   ])
+  // Real DB returns no doses for an empty medicationId `in` list.
+  m.reminder.findMany.mockImplementation(async ({ where }) =>
+    where.medicationId.in.length ? [dose] : [])
   expect((await run()).checked).toBe(0)
   expect(m.send).not.toHaveBeenCalled()
 })

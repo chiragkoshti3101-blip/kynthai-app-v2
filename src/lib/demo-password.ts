@@ -13,7 +13,9 @@
  * than falling back to a known value.
  */
 export function getDemoAccountPassword(
-  env: { DEMO_ACCOUNT_PASSWORD?: string } = process.env,
+  env: { DEMO_ACCOUNT_PASSWORD?: string } = process.env as {
+    DEMO_ACCOUNT_PASSWORD?: string
+  },
 ): string | null {
   const value = env.DEMO_ACCOUNT_PASSWORD
   if (!value || value.trim().length === 0) return null
