@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import crypto from 'node:crypto'
 const m = vi.hoisted(() => ({ appointment: vi.fn(), doctor: vi.fn(), memberships: vi.fn(), member: vi.fn(), prescriptions: vi.fn(), prescription: vi.fn(), update: vi.fn(), auth: vi.fn(), audit: vi.fn(), userProfile: vi.fn() }))
 vi.mock('@/lib/db', () => ({ db: { appointment: { findUnique: m.appointment }, doctorProfile: { findUnique: m.doctor }, familyMember: { findMany: m.memberships, findFirst: m.member }, prescription: { findMany: m.prescriptions, findFirst: m.prescription, update: m.update }, user: { findUnique: m.userProfile } } }))
 vi.mock('@/lib/auth', () => ({ logAudit: m.audit }))
@@ -7,7 +6,7 @@ vi.mock('@/lib/security', () => ({ rateLimit: () => null, sanitizeText: (v: stri
 vi.mock('@/lib/api-helpers', () => ({ requireAuth: m.auth, requireAuthWithCsrf: m.auth, checkConsent: () => null, readJson: (r: Request) => r.json(), jsonError: (error: string, status = 400, codeOrExtras?: string | Record<string, unknown>, details?: unknown) => Response.json({ error, ...(typeof codeOrExtras === 'string' ? { code: codeOrExtras } : codeOrExtras ?? {}), ...(details !== undefined ? { details } : {}) }, { status }), jsonOk: (data: unknown) => Response.json(data), parseJsonCol: (v: string) => JSON.parse(v) }))
 import { canJoinAppointment } from '../video-authorization'
 import { POST as token } from '@/app/api/video-call/token/route'
-import { verifyVideoToken } from '@/lib/video-token'
+import { signVideoToken, verifyVideoToken } from '@/lib/video-token'
 import { GET as prescriptions, POST as createPrescription } from '@/app/api/prescriptions/route'
 import { POST as acceptInvite } from '@/app/api/invite/route'
 const user = { id: 'patient', name: 'Patient', role: 'patient', email: 'patient@test.invalid' }
@@ -42,8 +41,7 @@ describe('video transport and token authorization', () => {
     expect((await token(req({ appointmentId: 'other' }))).status).toBe(403)
   })
   it('rejects signed tokens without expiry or with trailing segments', () => {
-    const payload = JSON.stringify({ uid: 'u', name: 'U', room: 'r' })
-    const signed = `${Buffer.from(payload).toString('base64url')}.${crypto.createHmac('sha256', process.env.VIDEO_TOKEN_SECRET!).update(payload).digest('hex')}`
+    const signed = signVideoToken({ uid: 'u', name: 'U', room: 'r' })!
     expect(verifyVideoToken(signed)).toBeNull(); expect(verifyVideoToken(signed + '.extra')).toBeNull()
   })
 })

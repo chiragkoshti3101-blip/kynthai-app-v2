@@ -37,6 +37,17 @@ const TOKEN_LENGTH = 32
  * letting local http testing work identically across browsers.
  */
 export function isSecureRequest(req: { headers: { get(h: string): string | null } }): boolean {
+  // M7: x-forwarded-proto is client-spoofable when the app is reached
+  // directly, so it must never be able to DOWNGRADE a production cookie
+  // to non-Secure. In production cookies are Secure unless the host is
+  // explicitly loopback (local prod-build testing); outside production
+  // the proxy headers decide as before.
+  const rawHost = (req.headers.get('host') ?? '').toLowerCase();
+  const host = rawHost.startsWith('[')
+    ? rawHost.slice(0, rawHost.indexOf(']') + 1)
+    : rawHost.split(':')[0] ?? '';
+  const loopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  if (process.env.NODE_ENV === 'production' && !loopback) return true;
   return req.headers.get('x-forwarded-proto') === 'https' || req.headers.get('x-forwarded-ssl') === 'on';
 }
 
@@ -70,7 +81,7 @@ export async function setCsrfCookie(req: { headers: { get(h: string): string | n
       secure: isSecureRequest(req),
       sameSite: 'strict',
     path: '/',
-    maxAge: 60 * 60 * 24 * 30, // 30 days
+    maxAge: 60 * 60 * 24 * 7, // 7 days — matches session lifetime (M7); rotated on login/logout
   })
   return { token }
 }
@@ -122,4 +133,25 @@ export async function checkCsrf(req: NextRequest): Promise<NextResponse | null> 
   }
 
   return null // Valid — allow the request
+}
+
+/**
+ * Rotate the CSRF token on a response (login/logout, M7): a token fixated
+ * before authentication must not remain valid for the authenticated
+ * session. Returns the new token so the client can adopt it immediately;
+ * clients that refetch /api/auth/csrf get the same value from the cookie.
+ */
+export async function rotateCsrfCookie(
+  res: NextResponse,
+  req: { headers: { get(h: string): string | null } },
+): Promise<string> {
+  const token = await generateCsrfToken()
+  res.cookies.set(CSRF_COOKIE, token, {
+    httpOnly: true,
+    secure: isSecureRequest(req),
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 7,
+  })
+  return token
 }

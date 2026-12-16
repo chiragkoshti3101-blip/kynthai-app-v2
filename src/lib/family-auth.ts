@@ -13,6 +13,65 @@ export interface FamilyAuthContext {
  * Resolve the caller's family context from the DB.
  * Returns null if the user is not a member of any family.
  */
+/**
+ * Central family-membership predicates (H3). A linked real account only
+ * counts as a family member once it has ACCEPTED the invite
+ * (inviteStatus='accepted'). Pending/declined rows grant nothing, and an
+ * unlinked profile (userId=null) is owner-managed data, not a membership.
+ * Every authorization query must go through these helpers or include
+ * ACCEPTED_INVITE_STATUS explicitly.
+ */
+export const ACCEPTED_INVITE_STATUS = 'accepted' as const
+
+export function acceptedMembershipWhere(userId: string, familyId?: string) {
+  return {
+    userId,
+    inviteStatus: ACCEPTED_INVITE_STATUS,
+    ...(familyId ? { familyId } : {}),
+  }
+}
+
+export async function findAcceptedMembership(userId: string, familyId?: string) {
+  return db.familyMember.findFirst({
+    where: acceptedMembershipWhere(userId, familyId),
+  })
+}
+
+export async function isAcceptedFamilyMember(
+  userId: string,
+  familyId: string,
+): Promise<boolean> {
+  const membership = await db.familyMember.findFirst({
+    where: acceptedMembershipWhere(userId, familyId),
+    select: { id: true },
+  })
+  return !!membership
+}
+
+/**
+ * May `callerId` access/manage this member profile's health data?
+ * - The family owner and accepted caretakers manage unlinked profiles and
+ *   accepted members.
+ * - A pending linked account has not consented: nobody gets its data
+ *   through the family until it accepts, including the owner.
+ * - The linked user themself only after acceptance.
+ */
+export function canAccessMemberProfile(input: {
+  callerId: string
+  familyOwnerId: string
+  memberUserId: string | null
+  inviteStatus: string | null | undefined
+  callerMembershipRole?: string | null
+}): boolean {
+  const { callerId, familyOwnerId, memberUserId, inviteStatus } = input
+  const linkedPending =
+    memberUserId !== null && inviteStatus !== ACCEPTED_INVITE_STATUS
+  if (linkedPending) return false
+  if (callerId === familyOwnerId) return true
+  if (memberUserId !== null && callerId === memberUserId) return true
+  return input.callerMembershipRole === 'caretaker'
+}
+
 export async function resolveFamilyContext(
   userId: string
 ): Promise<FamilyAuthContext | null> {
@@ -24,7 +83,7 @@ export async function resolveFamilyContext(
 
   if (ownedFamily) {
     const memberRecord = await db.familyMember.findFirst({
-      where: { familyId: ownedFamily.id, userId },
+      where: acceptedMembershipWhere(userId, ownedFamily.id),
       select: { id: true, role: true },
     })
     return {
@@ -35,9 +94,10 @@ export async function resolveFamilyContext(
     }
   }
 
-  // Check if user is a member (not owner) of any family
+  // Check if user is an ACCEPTED member (not owner) of any family.
+  // A pending invite is not membership (H3 consent).
   const membership = await db.familyMember.findFirst({
-    where: { userId },
+    where: acceptedMembershipWhere(userId),
     include: {
       family: {
         select: { id: true, name: true },

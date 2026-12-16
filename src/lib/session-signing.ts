@@ -26,89 +26,160 @@ function getSigningSecret(): string | null {
     return env.SUPABASE_SERVICE_ROLE_KEY;
   }
   // SECURITY (L19): a static fallback secret lets anyone forge a session.
-  // Never sign without an explicit secret.
-  return null;
-  // Production: never reuse the Supabase service role as an HMAC session-signing key.
+  // Never sign without an explicit secret, and never reuse the Supabase
+  // service role as an HMAC session-signing key in production.
   return null;
 }
 
 /**
  * Session token lifetime — matches the cookie maxAge (7 days).
  */
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Pending-MFA tokens live just long enough to type a code (10 minutes). */
+export const MFA_PENDING_TTL_MS = 10 * 60 * 1000;
+export const MFA_PENDING_COOKIE = 'kynthai-mfa-pending';
+
+async function hmacHex(secret: string, input: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(input));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeHexEqual(provided: string, expected: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(provided) || provided.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < provided.length; i++) diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+function randomJti(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export interface SessionClaims {
+  userId: string;
+  /** Per-session id (v2 tokens); null for legacy tokens minted before Batch A. */
+  jti: string | null;
+  /** True only when this session completed the TOTP second factor (H1). */
+  mfaVerified: boolean;
+  issuedAt: Date;
+  expiresAt: Date;
+}
 
 /**
- * Sign a userId → returns "userId:expiryMs:hmacHex" or null if signing unavailable in prod.
- * The HMAC covers both userId and expiry so the expiry cannot be forged.
+ * Sign a session token.
+ *
+ * v2 format: "userId:expiryMs:jti:mfaFlag:hmacHex" — the jti makes a single
+ * session revocable on logout (M7) and mfaFlag records that the second
+ * factor was completed for THIS session, so requireAuth can refuse
+ * password-only sessions for MFA-enrolled accounts (H1). The HMAC covers
+ * every field. Legacy "userId:expiryMs:hmacHex" tokens still verify (with
+ * jti=null, mfaVerified=false) so existing logins are not mass-invalidated;
+ * MFA-enrolled users on legacy tokens must sign in again through the gate.
  */
-export async function signSessionToken(userId: string): Promise<string | null> {
+export async function signSessionToken(
+  userId: string,
+  opts?: { mfaVerified?: boolean },
+): Promise<string | null> {
   const secret = getSigningSecret();
   if (!secret) {
     if (process.env.NODE_ENV === 'production') {
       console.error(
-        '[session-signing] CRITICAL: No SESSION_SIGNING_SECRET or SUPABASE_SERVICE_ROLE_KEY set in production. ' +
-        'Session cookies cannot be signed. Either set SESSION_SIGNING_SECRET or ensure Supabase is reachable.'
+        '[session-signing] CRITICAL: No SESSION_SIGNING_SECRET set in production. ' +
+        'Session cookies cannot be signed.'
       );
     }
     return null;
   }
   const expiryMs = Date.now() + SESSION_TTL_MS;
-  const signingInput = `${userId}:${expiryMs}`;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(signingInput));
-  const hmac = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
-  return `${signingInput}:${hmac}`;
+  const signingInput = `${userId}:${expiryMs}:${randomJti()}:${opts?.mfaVerified ? '1' : '0'}`;
+  return `${signingInput}:${await hmacHex(secret, signingInput)}`;
 }
 
 /**
- * Verify a signed token → returns userId if valid and not expired, null otherwise.
- * Fails closed: any parsing/verification error returns null (unauthenticated).
+ * Verify a signed session token and return its claims, or null on any
+ * failure (fail closed). Pending-MFA tokens use a different signing domain
+ * and never verify here.
  */
-export async function verifySessionToken(signed: string): Promise<string | null> {
+export async function parseSessionToken(signed: string): Promise<SessionClaims | null> {
   if (!signed || typeof signed !== 'string') return null;
-  const firstColon = signed.indexOf(':');
-  if (firstColon === -1) return null;
-  const secondColon = signed.indexOf(':', firstColon + 1);
-  if (secondColon === -1) return null;
-  const userId = signed.slice(0, firstColon);
-  const expiryStr = signed.slice(firstColon + 1, secondColon);
-  const providedHmac = signed.slice(secondColon + 1);
-  if (!userId || !expiryStr || !providedHmac || ! /^[a-f0-9]{64}$/i.test(providedHmac)) return null;
+  const parts = signed.split(':');
+  let userId: string, expiryStr: string, providedHmac: string;
+  let jti: string | null = null;
+  let mfaVerified = false;
+  if (parts.length === 3) {
+    [userId, expiryStr, providedHmac] = parts as [string, string, string];
+  } else if (parts.length === 5) {
+    const [uid, exp, j, mfa, hmac] = parts as [string, string, string, string, string];
+    if (!/^[a-f0-9]{32}$/.test(j) || (mfa !== '0' && mfa !== '1')) return null;
+    userId = uid; expiryStr = exp; providedHmac = hmac; jti = j; mfaVerified = mfa === '1';
+  } else {
+    return null;
+  }
+  if (!userId || !expiryStr || !providedHmac) return null;
   const expiryMs = Number(expiryStr);
   if (!Number.isSafeInteger(expiryMs) || expiryMs <= Date.now() || expiryMs > Date.now() + SESSION_TTL_MS) return null;
   const secret = getSigningSecret();
   if (!secret) return null;
-  const signingInput = `${userId}:${expiryMs}`;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(signingInput));
-  const expectedHmac = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
-  // Constant-time comparison
-  const providedHmacParts: string[] = (providedHmac.match(/.{2}/g) ?? []) as unknown as string[];
-  if (providedHmacParts.length === 0) return null;
-  const expectedHmacParts: string[] = (expectedHmac.match(/.{2}/g) ?? []) as unknown as string[];
-  if (expectedHmacParts.length === 0) return null;
-  const provided = new Uint8Array(providedHmacParts.map(b => parseInt(b, 16)));
-  const expected = new Uint8Array(expectedHmacParts.map(b => parseInt(b, 16)));
-  if (provided.length !== expected.length) return null;
-  let diff = 0;
-  for (let i = 0; i < provided.length; i++) {
-    diff |= (provided[i]!) ^ (expected[i]!);
-  }
-  if (diff !== 0) return null;
-  
+  const signingInput = signed.slice(0, signed.length - providedHmac.length - 1);
+  const expectedHmac = await hmacHex(secret, signingInput);
+  if (!timingSafeHexEqual(providedHmac, expectedHmac)) return null;
   // NOTE: DB-backed session revocation CANNOT live here — this file is
   // imported by Edge middleware, where Prisma/Node modules are unavailable.
-  // The revocation check (revoked_sessions, expiresAt-bounded) runs in the
-  // Node-runtime callers instead: requireAuth() in lib/api-helpers.ts and
-  // getSessionUser() in lib/auth.ts.
-  return userId;
+  // The revocation check runs in the Node-runtime callers instead:
+  // requireAuth() in lib/api-helpers.ts and getAuthUser() in lib/auth.ts.
+  return {
+    userId,
+    jti,
+    mfaVerified,
+    issuedAt: new Date(expiryMs - SESSION_TTL_MS),
+    expiresAt: new Date(expiryMs),
+  };
 }
 
-/** Only call after signature verification. Existing tokens encode issuance as expiry - TTL. */
+/** Verify a signed token → userId if valid and not expired, else null. */
+export async function verifySessionToken(signed: string): Promise<string | null> {
+  const claims = await parseSessionToken(signed);
+  return claims?.userId ?? null;
+}
+
+/** Only call after signature verification. Tokens encode issuance as expiry - TTL. */
 export function sessionIssuedAt(verifiedToken: string): Date {
   return new Date(Number(verifiedToken.split(':')[1]) - SESSION_TTL_MS);
+}
+
+// ── Pending-MFA tokens (H1) ────────────────────────────────────────────────
+// Issued after the password (or OAuth) factor succeeds for an MFA-enrolled
+// account, INSTEAD of a session. Distinct cookie + signing domain, 10-minute
+// life, single purpose: exchange for a full session at
+// POST /api/auth/mfa/login-verify after a valid TOTP/recovery code.
+
+export async function signMfaPendingToken(userId: string): Promise<string | null> {
+  const secret = getSigningSecret();
+  if (!secret) return null;
+  const expiryMs = Date.now() + MFA_PENDING_TTL_MS;
+  const signingInput = `mfa-pending:${userId}:${expiryMs}:${randomJti()}`;
+  return `${signingInput}:${await hmacHex(secret, signingInput)}`;
+}
+
+export async function verifyMfaPendingToken(token: string): Promise<string | null> {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split(':');
+  if (parts.length !== 5 || parts[0] !== 'mfa-pending') return null;
+  const [, userId, expiryStr, jti, providedHmac] = parts as [string, string, string, string, string];
+  if (!userId || !/^[a-f0-9]{32}$/.test(jti)) return null;
+  const expiryMs = Number(expiryStr);
+  if (!Number.isSafeInteger(expiryMs) || expiryMs <= Date.now() || expiryMs > Date.now() + MFA_PENDING_TTL_MS) return null;
+  const secret = getSigningSecret();
+  if (!secret) return null;
+  const signingInput = token.slice(0, token.length - providedHmac.length - 1);
+  const expectedHmac = await hmacHex(secret, signingInput);
+  if (!timingSafeHexEqual(providedHmac, expectedHmac)) return null;
+  return userId;
 }
 
 // ── Supabase auth-token cookie verification ─────────────────────────────────

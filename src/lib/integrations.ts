@@ -552,9 +552,17 @@ export async function captureEvent(
 // ---------------------------------------------------------------------------
 
 export function getRequestIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown'
-  )
+  // M7: platform headers first; first XFF entry is client-spoofable.
+  const platform =
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('cf-connecting-ip')?.trim() ||
+    req.headers.get('x-real-ip')?.trim()
+  if (platform) return platform
+  const parts = (req.headers.get('x-forwarded-for') ?? '')
+    .split(',').map((p) => p.trim()).filter(Boolean)
+  if (parts.length) {
+    const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1)
+    return parts[Math.max(0, parts.length - hops)]!
+  }
+  return 'unknown'
 }

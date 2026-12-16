@@ -69,7 +69,12 @@ export async function GET(req: NextRequest) {
 
   const today = todayStr()
   // ponytail: count medications from BOTH FamilyMember.medications AND linked User.medications
-  const allMemberMeds = (targetFamily.members as any[]).flatMap((m: any) => [
+  // H3: pending linked accounts have not consented — exclude their
+  // medications (profile and account) from family stats until acceptance.
+  const consentedMembers = (targetFamily.members as any[]).filter(
+    (m: any) => m.userId === null || m.inviteStatus === 'accepted',
+  )
+  const allMemberMeds = consentedMembers.flatMap((m: any) => [
     ...(m.medications as any[]),
     ...((m.user?.medications as any[]) ?? []),
   ])
@@ -101,13 +106,23 @@ export async function GET(req: NextRequest) {
       age: m.age,
       role: m.role,
       color: m.color,
-      conditions: parseJsonCol(m.conditions, []),
+      conditions:
+        m.userId === null || m.inviteStatus === 'accepted'
+          ? parseJsonCol(m.conditions, [])
+          : [],
       photoUrl: m.photoUrl,
-      // Pending invitees have no account phone yet; linked members expose the
-      // phone they entered on their own account to authorized family managers.
-      phone: m.user?.phone ?? undefined,
-      // ponytail: count medications from both FamilyMember and linked User
-      medicationsCount: (m.medications as any[]).length + ((m.user?.medications as any[])?.length ?? 0),
+      inviteStatus: m.inviteStatus,
+      pendingConsent: m.userId !== null && m.inviteStatus !== 'accepted',
+      // Phone/medication counts only for consented (accepted or unlinked)
+      // members — a pending linked account has not agreed to share (H3).
+      phone:
+        m.userId === null || m.inviteStatus === 'accepted'
+          ? (m.user?.phone ?? undefined)
+          : undefined,
+      medicationsCount:
+        m.userId === null || m.inviteStatus === 'accepted'
+          ? (m.medications as any[]).length + ((m.user?.medications as any[])?.length ?? 0)
+          : 0,
     })),
     alerts: targetFamily.alerts,
     stats,

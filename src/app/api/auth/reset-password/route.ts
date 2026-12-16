@@ -1,9 +1,8 @@
 import { NextRequest } from 'next/server'
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { logAudit, hashPassword, hashResetToken } from '@/lib/auth'
-import { sendEmailReal } from '@/lib/integrations'
+import { hashResetToken } from '@/lib/auth'
+import { applyPasswordChange } from '@/lib/password-change'
 import { rateLimit, validatePasswordStrength } from '@/lib/security'
 import { jsonError, jsonOk } from '@/lib/api-helpers'
 import { logger } from '@/lib/logger'
@@ -57,27 +56,32 @@ export async function POST(req: NextRequest) {
       return jsonError('This reset link is invalid or has expired. Please request a new one.', 400, 'RESET_INVALID')
     }
 
-    const newHash = await hashPassword(parsed.data.password)
-
-    // Single use: consume the token in the same write that changes the password,
-    // so a replay of the same link cannot change the password again.
-    const consumed = await db.user.updateMany({
-      where: { id: user.id, passwordResetToken_hash: tokenHash },
-      data: {
-        password: newHash,
-        passwordResetToken: null,
-        passwordResetToken_enc: null,
-        passwordResetToken_hash: null,
-        passwordResetExpires: null,
+    // H2: change BOTH credential stores, revoke all sessions, notify.
+    // The local write consumes the token atomically (single use).
+    const result = await applyPasswordChange({
+      userId: user.id,
+      email: user.email,
+      newPassword: parsed.data.password,
+      source: 'reset',
+      writeLocalHash: async (hash) => {
+        const consumed = await db.user.updateMany({
+          where: { id: user.id, passwordResetToken_hash: tokenHash },
+          data: {
+            password: hash,
+            passwordResetToken: null,
+            passwordResetToken_enc: null,
+            passwordResetToken_hash: null,
+            passwordResetExpires: null,
+          },
+        })
+        return consumed.count === 1
       },
     })
-    if (consumed.count !== 1) {
-      return jsonError('This reset link has already been used. Please request a new one.', 400, 'RESET_ALREADY_USED')
+    if (!result.ok) {
+      return jsonError(result.error ?? 'Password update failed', 400, result.code)
     }
 
-    await logAudit(user.id, 'auth.password.reset', 'Password reset completed via emailed single-use token')
-
-    return jsonOk({ message: 'Password updated. You can now sign in with your new password.' })
+    return jsonOk({ message: 'Password updated. All sessions were signed out — sign in with your new password.' })
   } catch (error) {
     logger.phiSafeError(error, 'auth.reset-password')
     return jsonError('Internal server error', 500, 'INTERNAL_ERROR')

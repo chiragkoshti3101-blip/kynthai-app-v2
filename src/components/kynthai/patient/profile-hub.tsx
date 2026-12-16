@@ -303,10 +303,17 @@ export function ProfileHub({
   }
 
   async function handleExportData(): Promise<void> {
+    const secret = window.prompt('Confirm your password (or authenticator code) to export your data') ?? '';
+    if (!secret.trim()) return;
     setExporting(true);
     try {
+      const csrfRes = await fetch('/api/auth/csrf', { credentials: 'include' });
+      const { token: csrfToken } = await csrfRes.json().catch(() => ({ token: '' }));
       const res = await fetch('/api/user/data-export', {
+        method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify({ password: secret.trim(), mfaCode: secret.trim() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -342,9 +349,11 @@ export function ProfileHub({
       // ponytail: apiFetch() attaches the real CSRF token (the previous
       // hardcoded '' empty header blocked the global interceptor → 403 every
       // time → account deletion silently never worked).
+      const secret = window.prompt('Confirm your password (or authenticator code) to permanently delete your account') ?? '';
+      if (!secret.trim()) { setDeleting(false); return; }
       const res = await apiFetch('/api/user/account', {
         method: 'DELETE',
-        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT' }),
+        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT', password: secret.trim(), mfaCode: secret.trim() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

@@ -188,6 +188,17 @@ export async function POST(req: NextRequest) {
 
     await logAudit(newUser.id, 'auth.register', `role=${role}`)
 
+    // M5: send the verification email. Best-effort — account creation must
+    // not fail on mail delivery, but the response reports delivery honestly
+    // and /api/auth/resend-verification can re-issue.
+    let verificationEmailSent = false
+    try {
+      const { issueEmailVerification } = await import('@/lib/email-verification')
+      verificationEmailSent = await issueEmailVerification(newUser.id, email)
+    } catch (verifyError) {
+      logger.phiSafeError(verifyError, 'auth.register.verification-email')
+    }
+
     const responseBody = {
       id: newUser.id,
       email: newUser.email,
@@ -195,7 +206,8 @@ export async function POST(req: NextRequest) {
       role: newUser.role,
       phone: newUser.phone,
       subscriptionTier: newUser.subscriptionTier,
-      verificationEmailSent: false,
+      verificationEmailSent,
+      emailVerified: false,
     };
     const res = jsonOk(responseBody);
 

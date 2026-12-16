@@ -64,11 +64,13 @@ beforeEach(() => {
 });
 
 describe('getIp', () => {
-  it('takes the first X-Forwarded-For value', () => {
+  it('ignores the spoofable first X-Forwarded-For value (M7)', () => {
+    // First entry is client-supplied; the trusted proxy appends the real
+    // client IP last (TRUSTED_PROXY_HOPS=1 by default).
     const r = new NextRequest('https://kynthai.test/x', {
       headers: { 'x-forwarded-for': '10.0.0.1, 10.0.0.2' },
     });
-    expect(getIp(r)).toBe('10.0.0.1');
+    expect(getIp(r)).toBe('10.0.0.2');
   });
 
   it('falls back to X-Real-IP, then unknown', () => {

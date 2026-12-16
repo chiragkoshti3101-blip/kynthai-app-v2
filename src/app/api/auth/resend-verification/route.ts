@@ -5,6 +5,8 @@ import { jsonError, jsonOk } from '@/lib/api-helpers';
 import { sanitizeText, isValidEmail } from '@/lib/security';
 import { logAudit } from '@/lib/auth';
 import { logger } from '@/lib/logger';
+import { db } from '@/lib/db';
+import { issueEmailVerification } from '@/lib/email-verification';;
 
 export const runtime = 'nodejs';
 
@@ -25,6 +27,27 @@ export async function POST(req: NextRequest) {
     const email = body?.email ? sanitizeText(String(body.email), 254).toLowerCase() : '';
     if (!email || !isValidEmail(email)) {
       return jsonError('Valid email is required', 400);
+    }
+
+    // M5: local accounts verify via our token email; only fall through to
+    // Supabase resend when no unverified local account matches. Response
+    // is identical either way (no enumeration).
+    try {
+      const localUser = await db.user.findUnique({
+        where: { email },
+        select: { id: true, email: true, emailVerified: true },
+      });
+      if (localUser && !localUser.emailVerified) {
+        await issueEmailVerification(localUser.id, localUser.email).catch((e) =>
+          logger.phiSafeError(e, 'auth.resend-verification.local'),
+        );
+        return jsonOk({ message: 'If an account exists, a verification link has been sent.' });
+      }
+      if (localUser?.emailVerified) {
+        return jsonOk({ message: 'If an account exists, a verification link has been sent.' });
+      }
+    } catch (e) {
+      logger.phiSafeError(e, 'auth.resend-verification.lookup');
     }
 
     const supabase = createServerClient(

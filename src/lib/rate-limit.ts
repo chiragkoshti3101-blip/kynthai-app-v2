@@ -75,13 +75,27 @@ export function isDistributedRateLimitActive(): boolean {
   return isRealUpstashConfig(url, token)
 }
 
-// ── IP extraction (trusts X-Forwarded-For from Caddy) ────────────────
+// ── IP extraction ─────────────────────────────────────────────────────
+// M7: the FIRST x-forwarded-for entry is client-supplied and spoofable
+// (rate-limit/lockout evasion, IP-block bypass). Platform headers set by
+// the hosting edge win; otherwise take the entry appended by the nearest
+// trusted proxy: TRUSTED_PROXY_HOPS entries from the end (default 1, the
+// Vercel/Caddy single-proxy deployment).
 export function getIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown'
-  )
+  const platform =
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('cf-connecting-ip')?.trim() ||
+    req.headers.get('x-real-ip')?.trim()
+  if (platform) return platform
+  const forwarded = req.headers.get('x-forwarded-for')
+  if (forwarded) {
+    const parts = forwarded.split(',').map((p) => p.trim()).filter(Boolean)
+    if (parts.length) {
+      const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1)
+      return parts[Math.max(0, parts.length - hops)]!
+    }
+  }
+  return 'unknown'
 }
 
 // ── CORS allow-list (mirrors resolveCorsOrigin without the circular import) ──

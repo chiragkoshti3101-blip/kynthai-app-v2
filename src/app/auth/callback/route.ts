@@ -1,98 +1,149 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { signSessionToken } from '@/lib/session-signing';
+import {
+  signSessionToken,
+  signMfaPendingToken,
+  MFA_PENDING_COOKIE,
+  MFA_PENDING_TTL_MS,
+} from '@/lib/session-signing';
 import { isDemoLoginBlocked, isDemoSessionUser, isProductionEnvironment } from '@/lib/demo-policy';
+import { safeNextPath } from '@/lib/oauth-redirect';
+import { isUserBlocked } from '@/lib/fraud-guard';
+import { isSecureRequest } from '@/lib/csrf';
+import { db } from '@/lib/db';
+import { logAudit } from '@/lib/auth';
 
 /**
- * Auth callback route — handles OAuth (Google, GitHub, etc.) and magic link flows.
- * Supabase redirects here after the user authenticates with the provider.
+ * Auth callback route — handles OAuth (Google, GitHub, etc.) and magic link
+ * flows. Supabase redirects here after the user authenticates.
+ *
+ * M6/H1: `next` is allowlisted to same-origin portal paths, the forwarded
+ * host is never trusted for the redirect target, and blocked/demo/MFA
+ * checks run before any session cookie is issued — OAuth/magic-link must
+ * not be a side door around password-login controls. On any check failure
+ * the Supabase exchange cookies are withheld (they are only applied to the
+ * success response via the cookie jar below).
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/patient';
+  const next = safeNextPath(searchParams.get('next'));
   const error = searchParams.get('error');
-  const errorDescription = searchParams.get('error_description');
 
-  // Handle auth errors from the provider
   if (error) {
-    const errorMessage = errorDescription || error;
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent(errorMessage)}`
-    );
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
+  }
+  if (!code) {
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
   }
 
-  if (code) {
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              request.cookies.set({ name, value, ...options });
-            });
-          },
+  const responseCookies: { name: string; value: string; options?: Record<string, unknown> }[] = [];
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
         },
-      }
-    );
-
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-    if (!exchangeError) {
-      // Sync the Supabase auth user to Prisma profile if needed
-      let syncedUserId: string | undefined;
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        // SECURITY (C3): OAuth/magic-link must not create a production
-        // session for a demo identity or demo-flagged profile.
-        if (user && isDemoLoginBlocked(user.email)) {
-          return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
-        }
-        if (user) {
-          const { syncSupabaseUser } = await import('@/lib/supabase/sync');
-          const profile = await syncSupabaseUser(user);
-          if (isProductionEnvironment() && profile && isDemoSessionUser(profile)) {
-            return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
-          }
-          syncedUserId = profile?.id ?? user.id;
-        }
-      } catch {
-        // Don't block auth on profile sync failure
-      }
-
-      const forwardedHost = request.headers.get('x-forwarded-host');
-      const isLocalEnv = process.env.NODE_ENV === 'development';
-      const nextUrl = isLocalEnv
-        ? `${origin}${next}`
-        : forwardedHost
-          ? `https://${forwardedHost}${next}`
-          : `${origin}${next}`;
-      const res = NextResponse.redirect(nextUrl);
-
-      // Set the HMAC-signed kynthai-session cookie so the edge middleware's
-      // portal guard recognizes the session even without SUPABASE_JWT_SECRET
-      // configured (the middleware ignores unverifiable sb-* cookies).
-      if (syncedUserId) {
-        const signedValue = await signSessionToken(syncedUserId);
-        if (signedValue) {
-          res.cookies.set('kynthai-session', signedValue, {
-            httpOnly: true,
-            secure:
-              request.headers.get('x-forwarded-proto') === 'https' ||
-              request.headers.get('x-forwarded-ssl') === 'on',
-            sameSite: 'strict',
-            maxAge: 60 * 60 * 24 * 7,
-            path: '/',
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            responseCookies.push({ name, value, options });
           });
-        }
-      }
-      return res;
-    }
+        },
+      },
+    },
+  );
+
+  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  if (exchangeError) {
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
   }
 
-  // Return the user to an error page with instructions
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_error`);
+  }
+
+  // SECURITY (C3): demo identities never get a production session.
+  if (isDemoLoginBlocked(user.email)) {
+    return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
+  }
+
+  let profile;
+  try {
+    const { syncSupabaseUser } = await import('@/lib/supabase/sync');
+    profile = await syncSupabaseUser(user);
+  } catch {
+    // Fail closed: without a profile the blocked/demo/MFA checks cannot run.
+    return NextResponse.redirect(`${origin}/login?error=sync_failed`);
+  }
+  if (!profile) {
+    return NextResponse.redirect(`${origin}/login?error=sync_failed`);
+  }
+  if (isProductionEnvironment() && isDemoSessionUser(profile)) {
+    return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
+  }
+
+  const profileRow = await db.user.findUnique({
+    where: { id: profile.id },
+    select: { verificationLevel: true, mfaEnrolledAt: true, emailVerified: true },
+  }).catch(() => null);
+  if (!profileRow) {
+    return NextResponse.redirect(`${origin}/login?error=sync_failed`);
+  }
+  if (isUserBlocked(profileRow)) {
+    await logAudit(profile.id, 'auth.oauth.blocked', 'blocked account refused', 'security');
+    return NextResponse.redirect(`${origin}/login?error=account_blocked`);
+  }
+
+  // M5: a completed Supabase email-confirmation/magic-link flow proves
+  // mailbox ownership; record it so emailVerified is not forever null for
+  // OAuth/magic-link accounts.
+  if (!profileRow.emailVerified && user.email_confirmed_at) {
+    await db.user.update({
+      where: { id: profile.id },
+      data: { emailVerified: new Date(user.email_confirmed_at) },
+    }).catch(() => {});
+  }
+
+  const secure = isSecureRequest(request);
+
+  // H1: MFA-enrolled accounts exchange the pending token after a code;
+  // no session (Supabase or local) is issued here.
+  if (profileRow.mfaEnrolledAt) {
+    const pending = await signMfaPendingToken(profile.id);
+    if (!pending) {
+      return NextResponse.redirect(`${origin}/login?error=auth_config`);
+    }
+    await logAudit(profile.id, 'auth.oauth.mfa_pending', 'OAuth MFA gate', 'security');
+    const pendingRes = NextResponse.redirect(`${origin}/login?mfa=required`);
+    pendingRes.cookies.set(MFA_PENDING_COOKIE, pending, {
+      httpOnly: true,
+      secure,
+      sameSite: 'strict',
+      maxAge: Math.floor(MFA_PENDING_TTL_MS / 1000),
+      path: '/',
+    });
+    pendingRes.cookies.set('kynthai-session', '', {
+      httpOnly: true, secure, sameSite: 'strict', maxAge: 0, path: '/',
+    });
+    return pendingRes;
+  }
+
+  const res = NextResponse.redirect(`${origin}${next}`);
+  for (const { name, value, options } of responseCookies) {
+    res.cookies.set(name, value, options as never);
+  }
+  const signedValue = await signSessionToken(profile.id);
+  if (signedValue) {
+    res.cookies.set('kynthai-session', signedValue, {
+      httpOnly: true,
+      secure,
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
+    });
+  }
+  return res;
 }

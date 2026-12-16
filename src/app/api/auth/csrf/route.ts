@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { rateLimit } from '@/lib/security';
+import { rateLimit, getIp } from '@/lib/security';
 import { jsonOk } from '@/lib/api-helpers';
 import { setCsrfCookie } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
 
   // Audit: CSRF token issuance (public endpoint, no user)
-  const fwdFor = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const fwdFor = getIp(req);
   logger.info('csrf.token_issued', JSON.stringify({ ip: fwdFor }));
 
   const { token } = await setCsrfCookie(req);
