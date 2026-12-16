@@ -8,11 +8,40 @@
 import { isNativeShell } from '@/lib/native-shell'
 
 let bootstrapped = false
+let resumeBridgeInstalled = false
+let lastResume = 0
+
+function emitResume(): void {
+  const now = Date.now()
+  if (now - lastResume < 350) return
+  lastResume = now
+  try {
+    window.dispatchEvent(new CustomEvent('kynthai:app-resume', {
+      detail: { resumedAt: now },
+    }))
+  } catch {
+    /* ignore */
+  }
+}
+
+function installResumeBridge(): void {
+  if (resumeBridgeInstalled || typeof window === 'undefined') return
+  resumeBridgeInstalled = true
+
+  // iOS commonly emits pageshow, visibilitychange, and focus together.
+  // Keep one shared signal so data refresh and motion do not run three times.
+  window.addEventListener('pageshow', emitResume)
+  window.addEventListener('focus', emitResume)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') emitResume()
+  })
+}
 
 export async function bootstrapNativeShell(): Promise<void> {
   if (typeof window === 'undefined' || bootstrapped) return
-  if (!isNativeShell()) return
   bootstrapped = true
+  installResumeBridge()
+  if (!isNativeShell()) return
 
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar')
@@ -39,11 +68,9 @@ export async function bootstrapNativeShell(): Promise<void> {
         try {
           import('@/lib/native-alarms').then(m => m.restoreNativeAlarms()).catch(() => {})
         } catch { /* ignore */ }
-        try {
-          window.dispatchEvent(new CustomEvent('kynthai:app-resume'))
-        } catch {
-          /* ignore */
-        }
+        // The bridge also covers Safari/PWA lifecycle events and debounces
+        // duplicate native + browser notifications on iOS.
+        emitResume()
       }
     })
     App.addListener('backButton', ({ canGoBack }) => {
