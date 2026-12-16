@@ -21,6 +21,7 @@ export interface Reminder {
   time: string
   status: 'pending' | 'taken' | 'skipped'
   takenAt?: string | null
+  snoozedUntil?: string | null
   createdAt: string
   updatedAt: string
 }

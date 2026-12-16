@@ -4,6 +4,7 @@ import { requireAuth, requireAuthWithCsrf, jsonError, readJson, jsonOk } from '@
 import { logAudit } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { sendNotification } from '@/lib/notifications'
+import { canAccessFeature } from '@/lib/entitlements'
 export const dynamic = 'force-dynamic'
 
 // POST /api/family-escalation — Trigger escalation for a missed dose
@@ -103,6 +104,21 @@ export async function POST(req: NextRequest) {
 
     if (!isMember) {
       return jsonError('Not authorized for this family', 403)
+    }
+
+    // H10: missed-dose escalation is a Family Pro entitlement (owner plan).
+    // Emergency alerts go through SOS, which is never paywalled.
+    if (type !== 'emergency') {
+      const owner = await db.user.findUnique({
+        where: { id: member.family.ownerId },
+        select: { subscriptionTier: true },
+      })
+      const gate = canAccessFeature(owner?.subscriptionTier, 'missed_dose_escalation')
+      if (!gate.allowed) {
+        return jsonError(gate.reason!, 403, {
+          code: 'PLAN_LIMIT_REACHED', feature: gate.feature, requiredTier: gate.requiredTier,
+        })
+      }
     }
 
     // Create the escalation alert

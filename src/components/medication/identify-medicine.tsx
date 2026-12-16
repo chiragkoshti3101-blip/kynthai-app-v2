@@ -7,7 +7,6 @@ import {
   ScanLine,
   Pill,
   AlertTriangle,
-  CheckCircle2,
   Image as ImageIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -28,7 +27,14 @@ interface IdentifyResult {
   possibleUses?: string[]
   confidence?: string
   safetyNote?: string
+  identificationBasis?: string
+  verified?: boolean
 }
+
+const FORCED_SAFETY_NOTE =
+  'Suggestion only: this reads text visible on packaging and does not verify the pill itself. ' +
+  'Do not take, stop, or change any medicine based on this result. ' +
+  'Confirm with a pharmacist, especially if the packaging is damaged, unlabelled, or the pill is loose.'
 
 export function IdentifyMedicine() {
   const [preview, setPreview] = useState<string | null>(null)
@@ -68,8 +74,8 @@ export function IdentifyMedicine() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image: dataUri }),
       })
-      if (!res.ok) throw new Error('Analysis failed')
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Analysis failed')
       setResult(data.result)
       toast({ title: 'Analysis complete' })
     } catch (e) {
@@ -95,11 +101,11 @@ export function IdentifyMedicine() {
         <CardContent className="p-4 flex items-start gap-3">
           <ScanLine className="h-5 w-5 text-primary shrink-0 mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-primary">AI Medicine Identifier</p>
+            <p className="font-semibold text-primary">Packaging-text reader (suggestion only)</p>
             <p className="text-muted-foreground text-xs mt-1">
-              Upload a photo of a medicine (tablet, capsule, bottle, or
-              packaging) and the vision AI will try to identify it and extract
-              key details like dosage, manufacturer and expiry.
+              Upload a photo of medicine packaging and the vision AI reads the
+              text it can see. It does not verify a loose pill, imprint, or
+              contents — always confirm with a pharmacist.
             </p>
           </div>
         </CardContent>
@@ -196,6 +202,7 @@ export function IdentifyMedicine() {
                   )}
                 </div>
               </div>
+              <Badge variant="outline">Packaging text · unverified</Badge>
               {result.confidence && (
                 <Badge variant={confidenceColor(result.confidence)}>
                   {result.confidence} confidence
@@ -242,19 +249,11 @@ export function IdentifyMedicine() {
               </div>
             )}
 
-            {result.safetyNote && (
-              <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                <p className="text-xs">{result.safetyNote}</p>
-              </div>
-            )}
-
-            {result.name && result.name !== 'Not a medicine' && (
-              <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Identification complete. Always verify with a pharmacist.
-              </div>
-            )}
+            {/* Forced safety note: shown regardless of model output. */}
+            <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <p className="text-xs">{result.safetyNote || FORCED_SAFETY_NOTE}</p>
+            </div>
           </CardContent>
         </Card>
         <MedicalDisclaimer compact />

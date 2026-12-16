@@ -4,6 +4,8 @@ import { logAudit } from '@/lib/auth'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit, checkConsent } from '@/lib/api-helpers'
 import { createMemberSchema, familyMembersQuerySchema } from '@/lib/schemas'
+import { canAddMemberProfile, entitlementsFor } from '@/lib/entitlements'
+import { isValidIanaTimezone } from '@/lib/reminder-clock'
 export const dynamic = 'force-dynamic'
 
 // POST /api/family/members — add a member to the caller's family.
@@ -78,12 +80,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Family Pro cap: a family holds at most 4 members (matches the invite
-  // route and the caretaker UI). Enforce here too so the direct-add path
-  // can't bypass the limit.
+  // H10: profile cap follows the family owner's published plan
+  // (Free/Plus 1 profile including the owner, Family Pro 4). Enforce here
+  // too so the direct-add path can't bypass the invite-route limit.
+  const owner = family.ownerId === u.id
+    ? u
+    : await db.user.findUnique({ where: { id: family.ownerId }, select: { subscriptionTier: true } });
   const memberCount = await db.familyMember.count({ where: { familyId: family.id } });
-  if (memberCount >= 4) {
-    return jsonError('Maximum 4 family members', 400);
+  if (!canAddMemberProfile(owner?.subscriptionTier, memberCount)) {
+    const limit = entitlementsFor(owner?.subscriptionTier).maxMemberProfiles;
+    return jsonError(
+      `Your plan includes ${limit} member profile${limit === 1 ? '' : 's'}. Upgrade to Family Pro for up to 4.`,
+      403,
+      'PLAN_LIMIT_REACHED',
+    );
   }
 
   const member = await db.familyMember.create({
@@ -96,6 +106,7 @@ export async function POST(req: NextRequest) {
       role: sanitizeText(body.role, 30) || 'patient',
       color: sanitizeText(body.color, 30) || 'emerald',
       conditions: JSON.stringify(Array.isArray(body.conditions) ? body.conditions : []),
+      timezone: isValidIanaTimezone(body.timezone) ? body.timezone : null,
       photoUrl: sanitizeText(body.photoUrl, 500) || null,
     },
   })

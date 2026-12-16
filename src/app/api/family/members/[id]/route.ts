@@ -8,6 +8,9 @@ import { createMedicationSchema } from '@/lib/schemas'
 import { scheduleDataForWrite, isMedicationDueOnDate } from '@/lib/medication-schedule'
 import { ensureTodayRemindersForMed, localReminderDate } from '@/lib/ensure-reminders'
 import { todayStr } from '@/lib/utils'
+import { canAddMedicationCount, entitlementsFor } from '@/lib/entitlements'
+import { isValidIanaTimezone, resolvePatientTimezone } from '@/lib/reminder-clock'
+import { isIllegibleDosage } from '@/lib/scan-review'
 export const dynamic = 'force-dynamic'
 
 async function assertMemberOwned(memberId: string, callerId: string) {
@@ -65,6 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     color: member.color,
     conditions: parseJsonCol(member.conditions, []),
     photoUrl: member.photoUrl,
+    timezone: member.timezone ?? null,
     medications: meds.map((m) => ({ ...m, times: parseTimes(m.times) })),
     reminders: todayReminders,
   })
@@ -99,16 +103,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return jsonError('Validation failed', 422, 'VALIDATION_ERROR', { fields })
   }
   const body = parsed.data
-
-  // Free-tier cap: same as POST /api/medications.
-  const FREE_MED_LIMIT = 3
-  const existingCount = await db.medication.count({
-    where: { familyMemberId: id, active: true },
-  })
-  if (existingCount >= FREE_MED_LIMIT) {
+  if (isIllegibleDosage(body.dosage)) {
     return jsonError(
-      `Free tier allows up to ${FREE_MED_LIMIT} medications per family member.`,
-      403,
+      'Dosage was not legible. Enter the exact strength from the prescription or ask a pharmacist — it will not be guessed.',
+      422,
+      'ILLEGIBLE_DOSAGE',
     )
   }
 
@@ -118,12 +117,33 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // value under which missed-dose escalation can fire.
   const owner = await db.user.findUnique({
     where: { id: member.family.ownerId },
-    select: { timezone: true },
+    select: { timezone: true, subscriptionTier: true },
   })
+  const linked = member.userId
+    ? await db.user.findUnique({ where: { id: member.userId }, select: { timezone: true } })
+    : null
+  // H7: schedule/reminders use the patient's zone, not the owner's.
+  const patientTimezone = resolvePatientTimezone(member.timezone, linked?.timezone, owner?.timezone)
+
+  // H10/M3: medication cap follows the family owner's published plan
+  // (Free 10 active total, Plus/Family Pro unlimited). The old hard-coded
+  // 3-per-member cap blocked paying Family Pro families.
+  if (entitlementsFor(owner?.subscriptionTier).maxMedications !== null) {
+    const existingCount = await db.medication.count({
+      where: { userId: member.family.ownerId, active: true, deletedAt: null },
+    })
+    if (!canAddMedicationCount(owner?.subscriptionTier, existingCount)) {
+      return jsonError(
+        'Free tier allows up to 10 medications. Upgrade to Plus for unlimited medications.',
+        403,
+        'PLAN_LIMIT_REACHED',
+      )
+    }
+  }
   const frequency = sanitizeText(body.frequency, 60) || 'Daily'
   const schedule = scheduleDataForWrite(
     { ...body, frequency },
-    localReminderDate(owner?.timezone).slice(0, 10),
+    localReminderDate(patientTimezone).slice(0, 10),
   )
 
   const med = await db.medication.create({
@@ -142,7 +162,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
 
   try {
-    const todayIso = localReminderDate(owner?.timezone)
+    const todayIso = localReminderDate(patientTimezone)
     if (isMedicationDueOnDate(schedule, todayIso)) {
       await ensureTodayRemindersForMed(med.id, body.times, todayIso, schedule)
     }
@@ -152,6 +172,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   await logAudit(u.id, 'family.member.med.add', `member=${id} med=${med.id}`)
   return jsonOk({ ...med, times: parseTimes(med.times) })
+}
+
+// PATCH /api/family/members/[id] — update the member's timezone (H7).
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const limited = rateLimit(req)
+  if (limited) return limited
+
+  const { response, user } = await requireAuthWithCsrf(req)
+  if (response || !user) return response!
+  const u = user!
+
+  const consentErr = checkConsent(u)
+  if (consentErr) return consentErr
+
+  const { id } = await params
+  const { error, member } = await assertMemberOwned(id, u.id)
+  if (error || !member) return jsonError(error, error === 'Forbidden' ? 403 : 404)
+
+  const body = await readJson<{ timezone?: unknown }>(req)
+  if (!body || !isValidIanaTimezone(body.timezone)) {
+    return jsonError('A valid IANA timezone is required', 422, 'VALIDATION_ERROR')
+  }
+  const updated = await db.familyMember.update({
+    where: { id },
+    data: { timezone: body.timezone },
+  })
+  await logAudit(u.id, 'family.member.timezone', `member=${id} timezone=${body.timezone}`)
+  return jsonOk({ id: updated.id, timezone: updated.timezone })
 }
 
 // DELETE /api/family/members/[id]

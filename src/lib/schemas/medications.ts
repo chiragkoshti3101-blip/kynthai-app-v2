@@ -14,9 +14,12 @@ const medicationBase = {
   stockRemaining:   z.number().int().nonnegative().optional().nullable(),
 }
 
+// H14: dose times are mandatory and explicit. There is no silent 09:00
+// default — an unreadable prescription must be completed by a human.
 const timeSchema = z.preprocess(
   (v) => (Array.isArray(v) ? v : v === undefined ? undefined : [v]),
-  z.array(z.string().regex(TIME_RE, 'Time must be HH:MM format')).default(['09:00'])
+  z.array(z.string().regex(TIME_RE, 'Time must be HH:MM format'))
+    .min(1, 'At least one dose time is required — no default time is substituted')
 )
 
 /**

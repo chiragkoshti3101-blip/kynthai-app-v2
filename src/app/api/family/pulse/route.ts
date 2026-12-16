@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireAuth, jsonError, jsonOk, parseJsonCol, checkConsent } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { todayStr } from '@/lib/utils'
+import { canAccessFeature } from '@/lib/entitlements'
 export const dynamic = 'force-dynamic'
 
 // GET /api/family/pulse — daily health pulse for all family members.
@@ -47,6 +48,20 @@ export async function GET(req: NextRequest) {
     }
   }
   if (!targetFamily) return jsonOk([])
+
+  // H10: caregiver dashboard pulse is a Family Pro entitlement (owner plan).
+  const ownerTier = targetFamily.ownerId === u.id
+    ? u.subscriptionTier
+    : (await db.user.findUnique({
+        where: { id: targetFamily.ownerId },
+        select: { subscriptionTier: true },
+      }))?.subscriptionTier
+  const gate = canAccessFeature(ownerTier, 'caregiver_dashboard')
+  if (!gate.allowed) {
+    return jsonError(gate.reason!, 403, {
+      code: 'PLAN_LIMIT_REACHED', feature: gate.feature, requiredTier: gate.requiredTier,
+    })
+  }
 
   const today = todayStr()
   const medIds = (targetFamily.members as any[]).flatMap((m: any) => (m.medications as any[]).map((med: any) => med.id))

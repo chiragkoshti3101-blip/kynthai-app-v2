@@ -152,6 +152,12 @@ export function FamilyAnalytics() {
         setData(null)
         return
       }
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}))
+        setError(body.error || 'Family adherence reports are included with Family Pro.')
+        setData(null)
+        return
+      }
       if (!res.ok) throw new Error('Failed to load')
       const json = (await res.json()) as AnalyticsResponse
       setData(json)

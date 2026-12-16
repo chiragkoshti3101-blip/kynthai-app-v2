@@ -82,6 +82,9 @@ export function Onboarding({
   const [termsAccepted, setTermsAccepted] = React.useState(false)
   const [dataProcessingAccepted, setDataProcessingAccepted] = React.useState(false)
   const [aiProcessingAccepted, setAiProcessingAccepted] = React.useState(false)
+  // H6: explicit missed-dose escalation consent, captured at onboarding
+  // instead of buried in settings toggles. Optional and off by default.
+  const [escalationConsent, setEscalationConsent] = React.useState(false)
 
   // Slide entrance animation — deferred until AFTER hydration. framer-motion
   // starts mount-driven animations in a layout effect, so the DOM style is
@@ -215,6 +218,22 @@ export function Onboarding({
               const d = await res.json().catch(() => ({}))
               throw new Error(d?.error || 'Could not save consent — please try again.')
             }
+            if (escalationConsent) {
+              // One explicit action arms follow-ups + caregiver sharing.
+              // Best-effort: the dashboard banner re-offers it if this fails,
+              // and alerts stay honestly "not armed" until it succeeds.
+              await fetch('/api/user/notification-prefs', {
+                method: 'PATCH',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  reminders: true,
+                  doseFollowUp: true,
+                  family: true,
+                  shareFollowUp: true,
+                }),
+              }).catch(() => null)
+            }
             setConsentSaving(false)
             setIndex(CONSENT_INDEX + 1) // consent → first-medication slide
           })
@@ -228,7 +247,7 @@ export function Onboarding({
     } else {
       goToAdjacent(1)
     }
-  }, [isConsentSlide, allConsentGiven, consentSaving, isMedSlide, onComplete, role, initialRole, goToAdjacent])
+  }, [isConsentSlide, allConsentGiven, consentSaving, isMedSlide, onComplete, role, initialRole, goToAdjacent, aiProcessingAccepted, escalationConsent])
 
   const prev = React.useCallback(() => goToAdjacent(-1), [goToAdjacent])
 
@@ -389,6 +408,21 @@ export function Onboarding({
                       provide insights. This choice is voluntary and can be
                       withdrawn anytime in Settings without affecting core service
                       functions.
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-3 rounded-xl border border-border bg-card/60 p-3">
+                    <Checkbox
+                      checked={escalationConsent}
+                      onCheckedChange={(v) => setEscalationConsent(Boolean(v))}
+                      className="mt-0.5"
+                    />
+                    <span className="text-xs leading-relaxed">
+                      <strong className="text-foreground">Optional missed-dose alerts</strong> —
+                      If selected, I consent to background follow-ups if a reminder
+                      is still pending after 15 minutes, and to sharing those
+                      follow-ups with my linked caregivers (Family Pro). No
+                      medicine details are sent, and I can turn this off anytime
+                      in Settings. Without it, missed-dose alerts stay off.
                     </span>
                   </label>
                 </div>

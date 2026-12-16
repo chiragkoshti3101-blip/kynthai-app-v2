@@ -183,13 +183,19 @@ export async function POST(req: NextRequest) {
     .map((m) => ({
       name: sanitizeText(m.name, 120),
       dosage: sanitizeText(m.dosage, 60),
-      times: Array.isArray(m.times) ? m.times.filter(Boolean) : [],
+      times: Array.isArray(m.times)
+        ? m.times.filter((t: unknown) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t))
+        : [],
       frequency: sanitizeText(m.frequency, 60) || 'Daily',
       instructions: sanitizeText(m.instructions, 500),
     }))
     .filter((m) => m.name && m.dosage)
 
   if (cleanedMeds.length === 0) return jsonError('Medications must include name + dosage', 400)
+  // H14: no silent 09:00 — the prescriber must specify dose times.
+  if (cleanedMeds.some((m) => m.times.length === 0)) {
+    return jsonError('Each medication must include at least one dose time (HH:MM)', 422, 'DOSE_TIME_REQUIRED')
+  }
 
   const inviteToken = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '')
   const inviteLink = `/invite?token=${inviteToken}`
@@ -208,7 +214,7 @@ export async function POST(req: NextRequest) {
 
   const medicationData = cleanedMeds.map(medication => ({
     id: randomUUID(), userId: patient!.id, name: medication.name, dosage: medication.dosage,
-    times: JSON.stringify(medication.times.length ? medication.times : ['09:00']),
+    times: JSON.stringify(medication.times),
     frequency: medication.frequency, instructions: medication.instructions || null, active: true,
   }))
   const prescriptionData = {

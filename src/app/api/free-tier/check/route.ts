@@ -16,16 +16,16 @@ export async function GET(req: NextRequest) {
   const feature = req.nextUrl.searchParams.get('feature');
 
   if (feature === 'ai') {
-    const allowed = await canUseAI(user.id);
+    const allowed = await canUseAI(user.id, user.subscriptionTier);
     return applyStandardHeaders(
-      NextResponse.json({ allowed, reason: allowed ? undefined : 'Daily AI limit reached' })
+      NextResponse.json({ allowed, reason: allowed ? undefined : 'Daily AI chat limit reached' })
     );
   }
 
   if (feature === 'medicine') {
-    const allowed = await canAddMedication(user.id);
+    const allowed = await canAddMedication(user.id, user.subscriptionTier);
     return applyStandardHeaders(
-      NextResponse.json({ allowed, reason: allowed ? undefined : 'Daily medication limit reached' })
+      NextResponse.json({ allowed, reason: allowed ? undefined : 'Medication limit reached for your plan' })
     );
   }
 

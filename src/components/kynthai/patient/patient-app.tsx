@@ -70,6 +70,7 @@ import { MedicationAlarmHost } from '@/components/medication/medication-alarm-ho
 import { WebAlertsBanner } from '@/components/kynthai/web-alerts-banner'
 import { InstallAppBanner } from '@/components/kynthai/install-app-banner'
 import { NotificationPermissionBanner } from '@/components/kynthai/notification-permission-banner';
+import { AlertsNotArmedBanner } from '@/components/kynthai/alerts-not-armed-banner';
 import { AiChat } from '@/components/medication/ai-chat';
 import { CareHub } from '@/components/kynthai/caretaker/care-hub';
 import { NotificationCenter } from '@/components/kynthai/notification-center';
@@ -1518,6 +1519,7 @@ function SosTab({ phone }: { phone?: string | null }) {
   const [stage, setStage] = React.useState<'idle' | 'triggering' | 'triggered'>('idle');
   const [response, setResponse] = React.useState<{
     notifiedContacts: { name: string }[];
+    recipients?: { name: string; delivered: boolean }[];
     summary: string;
   } | null>(null);
   // First family member with a phone number on file = the patient's entered contact.
@@ -1548,13 +1550,33 @@ function SosTab({ phone }: { phone?: string | null }) {
         .then((r) => r.json())
         .then((d) => d.token as string)
         .catch(() => null);
+      // Real device location only if the browser actually provides it;
+      // never send a placeholder and claim location was shared.
+      const position = await new Promise<GeolocationPosition | null>((resolve) => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve(pos),
+          () => resolve(null),
+          { timeout: 3000, maximumAge: 60000 },
+        );
+      });
       const res = await fetch('/api/emergency-sos', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
         },
-        body: JSON.stringify({ location: 'Patient app', notes: 'Emergency SOS', medicalInfo: '' }),
+        body: JSON.stringify({
+          notes: 'Emergency SOS',
+          medicalInfo: '',
+          ...(position
+            ? {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracyMeters: position.coords.accuracy,
+              }
+            : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (!res.ok) {
@@ -1570,7 +1592,8 @@ function SosTab({ phone }: { phone?: string | null }) {
       }
       setResponse({
         notifiedContacts: (data.notifiedContacts as { name: string }[]) ?? [],
-        summary: (data.summary as string) ?? 'SOS alert sent to your family and listed contacts.',
+        recipients: (data.recipients as { name: string; delivered: boolean }[]) ?? [],
+        summary: (data.summary as string) ?? 'SOS alert recorded.',
       });
     } catch {
       setResponse({
@@ -1589,8 +1612,9 @@ function SosTab({ phone }: { phone?: string | null }) {
             <Siren className="h-8 w-8 text-rose-600 dark:text-rose-400" />
           </div>
           <p className="text-sm text-muted-foreground text-center">
-            Alerts your family and listed contacts, and sends them a reminder text with your
-            location. It does not replace contacting local emergency services.
+            Alerts your family and listed contacts. If you allow location access,
+            your current location is included; otherwise no location is sent.
+            It does not replace contacting local emergency services.
           </p>
           {/* Always-available call actions — never hidden behind the trigger state */}
           <div className="space-y-3">
@@ -1657,13 +1681,18 @@ function SosTab({ phone }: { phone?: string | null }) {
                 {response.summary}
               </p>
               {response.notifiedContacts.length > 0 ? (
-                response.notifiedContacts.map((c, i) => (
+                (response.recipients?.length
+                  ? response.recipients
+                  : response.notifiedContacts.map((c) => ({ ...c, delivered: true }))
+                ).map((c, i) => (
                   <div
                     key={i}
                     className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/5 p-3"
                   >
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-rose-600" />
-                    <span className="text-sm font-medium">{c.name} notified</span>
+                    <span className="text-sm font-medium">
+                      {c.delivered ? `${c.name} notified` : `${c.name} — delivery not confirmed`}
+                    </span>
                   </div>
                 ))
               ) : (
@@ -1998,6 +2027,11 @@ export function PatientApp({ user }: { user: AuthUser }) {
       </header>
 
       <main id="main-content" className="mx-auto max-w-3xl w-full flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+        {!isDemo && (
+          <div className="mb-4">
+            <AlertsNotArmedBanner />
+          </div>
+        )}
         <AnimatePresence initial={false}>
           {tab === 'home' && (
             <FadeIn key="home">

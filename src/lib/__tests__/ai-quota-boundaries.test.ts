@@ -16,13 +16,13 @@ describe('shared AI quota boundaries', () => {
     m.reserve.mockResolvedValue(true);
     expect(await checkAiTier(user(), 'chat')).toBeNull();
     expect(await checkAiTier(user(), 'symptom-analyze')).toBeNull();
-    expect(m.reserve.mock.calls).toEqual([['quota-owner', 5], ['quota-owner', 5]]);
+    expect(m.reserve.mock.calls).toEqual([['quota-owner', 3], ['quota-owner', 3]]);
   });
   it('rejects exhausted reservations with a quota response', async () => {
     m.reserve.mockResolvedValue(false);
     const response = await checkAiTier(user(), 'chat');
     expect(response?.status).toBe(403);
-    expect(await response?.json()).toMatchObject({ limitReached: true, dailyLimit: 5, usedToday: 5 });
+    expect(await response?.json()).toMatchObject({ limitReached: true, dailyLimit: 3, usedToday: 3 });
   });
   it.each(['plus', 'pro', 'family_pro'])('does not consume free quota for %s', async tier => {
     expect(await checkAiTier(user(tier), 'chat')).toBeNull();

@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
 const FAQS = [
-  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Yes. Kynthai offers a free tier that includes smart medication reminders, caregiver alerts, drug interaction checking, and adherence tracking. No credit card required. Caregiver alerts are included in the free plan.' },
-  { q: 'What features does Kynthai free plan include?', a: 'The free plan includes 1 member profile, up to 10 medications, 3 AI chats per day, all smart reminders with snooze and streaks, drug interaction checks, and caregiver alerts. No credit card required.' },
-  { q: 'What is the best free pill reminder app with family sharing?', a: 'Kynthai is a free medication reminder app that supports family sharing, caregiver alerts, drug interaction checking, and adherence tracking. The free tier supports 1 member with up to 10 medications.' },
+  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Kynthai free tier includes smart medication reminders with snooze, drug interaction checking, and adherence tracking for 1 member. Missed-dose caregiver alerts are part of Family Pro. No credit card required to start free.' },
+  { q: 'What features does Kynthai free plan include?', a: 'The free plan includes 1 member profile, up to 10 medications, 3 AI chats per day, smart reminders with snooze and streaks, and drug interaction checks. No credit card required.' },
+  { q: 'What is the best free pill reminder app with family sharing?', a: 'Kynthai free tier supports 1 member with up to 10 medications, reminders with snooze, and drug interaction checking. Family sharing for up to 4 members with caregiver alerts is Family Pro.' },
   { q: 'Can I use a medication reminder app for multiple family members for free?', a: 'Kynthai free plan supports 1 member profile. For up to 4 family members with shared caregiver dashboards, the Family Pro plan ($39.99/month) is available. Launch pricing offers $19.99/month for the first 3 months.' },
   { q: 'Are free medication reminder apps effective?', a: 'Yes. Free medication reminder apps like Kynthai provide smart notifications, adherence tracking, and caregiver alerts that significantly improve medication adherence compared to phone alarms or pill organizers alone.' },
   { q: 'Do free medication reminder apps have ads?', a: 'Kynthai free plan does not include ads. The free tier is supported by paid plan upgrades. All core medication reminder and safety features are available without ads.' },
@@ -83,10 +83,9 @@ export default function FreeMedicationReminderAppPage() {
           <li><strong>1 member profile</strong> — Manage your own medications</li>
           <li><strong>Up to 10 medications</strong> — Enough for most individual regimens</li>
           <li><strong>3 AI chats per day</strong> — Ask health questions about your medications</li>
-          <li><strong>All smart reminders</strong> — Snooze, streaks, and escalation</li>
+          <li><strong>Smart reminders</strong> — Snooze and streaks</li>
           <li><strong>Drug interaction checks</strong> — Automatic safety screening</li>
-          <li><strong>Caregiver alerts</strong> — Missed-dose notifications to family</li>
-          <li><strong>Adherence tracking</strong> — Weekly insights and history</li>
+          <li><strong>Adherence tracking</strong> — Today&apos;s doses and history (weekly summary on Plus)</li>
           <li><strong>No ads</strong> — Clean, distraction-free experience</li>
           <li><strong>No credit card required</strong> — Start immediately</li>
         </ul>
@@ -118,7 +117,7 @@ export default function FreeMedicationReminderAppPage() {
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Medications</td><td className="py-2 pr-4">Up to 10</td><td className="py-2">Unlimited</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">AI Health Chat</td><td className="py-2 pr-4">3/day</td><td className="py-2">Unlimited</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Drug Interaction Checks</td><td className="py-2 pr-4">Yes</td><td className="py-2">Yes</td></tr>
-              <tr className="border-b border-slate-100"><td className="py-2 pr-4">Caregiver Alerts</td><td className="py-2 pr-4">Yes</td><td className="py-2">Yes</td></tr>
+              <tr className="border-b border-slate-100"><td className="py-2 pr-4">Caregiver Alerts</td><td className="py-2 pr-4">Family Pro</td><td className="py-2">Family Pro</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Adherence Tracking</td><td className="py-2 pr-4">Yes</td><td className="py-2">Yes + weekly insights</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Prescription Scanning</td><td className="py-2 pr-4">No</td><td className="py-2">Yes</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Ads</td><td className="py-2 pr-4">No</td><td className="py-2">No</td></tr>
@@ -129,11 +128,11 @@ export default function FreeMedicationReminderAppPage() {
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">How to Get Started with Kynthai Free</h2>
         <ol className="mt-4 list-decimal pl-6 space-y-2 text-slate-600">
           <li><strong>Download or register</strong> — Create a free account at kynthai.app/register (no credit card needed)</li>
-          <li><strong>Add your medications</strong> — Enter medication names, dosages, and schedules manually or by scanning prescriptions</li>
+          <li><strong>Add your medications</strong> — Enter medication names, dosages, and schedules manually (prescription scanning is on Plus)</li>
           <li><strong>Set up reminders</strong> — Configure smart reminder times with snooze options</li>
-          <li><strong>Enable caregiver alerts</strong> — Invite family members to receive missed-dose notifications</li>
+          <li><strong>Family alerts</strong> — Upgrade to Family Pro to invite family members to receive missed-dose notifications</li>
           <li><strong>Check interactions</strong> — Kynthai automatically checks for drug interactions when you add medications</li>
-          <li><strong>Track adherence</strong> — Review your medication history and weekly insights</li>
+          <li><strong>Track adherence</strong> — Review your medication history (weekly summary on Plus)</li>
         </ol>
 
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">

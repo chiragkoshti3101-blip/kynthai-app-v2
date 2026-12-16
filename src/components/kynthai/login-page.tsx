@@ -195,6 +195,7 @@ export function LoginPage({
   const [loading, setLoading] = React.useState(false);
   const [demoBusy, setDemoBusy] = React.useState(false);
   const [invitesLoading, setInvitesLoading] = React.useState(false);
+  const [inviteEscalationConsent, setInviteEscalationConsent] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [removedFromFamily, setRemovedFromFamily] = React.useState(false);
   // ── SECURITY: Cloudflare Turnstile (active only when the site key is set) ────
@@ -712,6 +713,19 @@ export function LoginPage({
 
                 {pendingInvites.length > 0 && (
                   <div className="mb-5 space-y-2">
+                    <label className="flex items-start gap-2 rounded-xl border border-border bg-card/60 p-3 text-xs leading-relaxed">
+                      <input
+                        type="checkbox"
+                        checked={inviteEscalationConsent}
+                        onChange={(e) => setInviteEscalationConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                      />
+                      <span>
+                        Also turn on missed-dose follow-up sharing with my family
+                        (Family Pro). No medicine details are sent; I can turn it
+                        off anytime in Settings.
+                      </span>
+                    </label>
                     {pendingInvites.map(inv => (
                       <div
                         key={inv.id}
@@ -739,7 +753,7 @@ export function LoginPage({
                                   'X-CSRF-Token': csrf,
                                 },
                                 credentials: 'include',
-                                body: JSON.stringify({ action: 'accept', inviteId: inv.id }),
+                                body: JSON.stringify({ action: 'accept', inviteId: inv.id, escalationConsent: inviteEscalationConsent }),
                               });
                               if (res.ok) {
                                 setPendingInvites(p => p.filter(i => i.id !== inv.id));
