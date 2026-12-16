@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-// Video-call tokens are short-lived HMAC-signed payloads. The signing key
+// Video-call tokens are short-lived signed payloads. The signing key
 // is derived from the server secret with scrypt (a slow KDF) rather than
 // using the raw secret directly as an HMAC key.
 let cachedKey: { secret: string; key: Buffer } | null = null;
@@ -18,7 +18,7 @@ export function signVideoToken(payload: Record<string, unknown>): string | null 
   const key = signingKey();
   if (!key) return null;
   const payloadJson = JSON.stringify(payload);
-  const signature = crypto.createHmac('sha256', key).update(payloadJson).digest('hex');
+  const signature = crypto.scryptSync(payloadJson, key, 32).toString('hex');
   return `${Buffer.from(payloadJson).toString('base64url')}.${signature}`;
 }
 
@@ -31,7 +31,7 @@ export function verifyVideoToken(
   if (!payloadB64 || !sig || token.split('.').length !== 2) return null;
   try {
     const payload = Buffer.from(payloadB64, 'base64url').toString('utf-8');
-    const expectedSig = crypto.createHmac('sha256', key).update(payload).digest('hex');
+    const expectedSig = crypto.scryptSync(payload, key, 32).toString('hex');
     if (sig.length !== expectedSig.length) return null;
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
     const data = JSON.parse(payload);
