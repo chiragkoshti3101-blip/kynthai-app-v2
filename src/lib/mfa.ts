@@ -89,6 +89,9 @@ export function normalizeRecoveryCode(code: string): string {
 }
 
 export function hashRecoveryCode(code: string): string {
+  // Recovery codes are 80-bit random values, not user passwords: a fast
+  // hash is appropriate and a slow KDF would add no security.
+  // codeql[js/insufficient-password-hash]
   return createHash('sha256').update(normalizeRecoveryCode(code)).digest('hex')
 }
 

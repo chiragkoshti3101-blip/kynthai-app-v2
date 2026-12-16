@@ -15,6 +15,8 @@ import { logAudit } from '@/lib/auth';
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function hashVerificationToken(token: string): string {
+  // Token is 256-bit random, not a user password: fast hash is appropriate.
+  // codeql[js/insufficient-password-hash]
   return createHash('sha256').update(token).digest('hex');
 }
 
