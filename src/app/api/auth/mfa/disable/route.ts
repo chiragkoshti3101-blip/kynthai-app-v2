@@ -38,6 +38,9 @@ export async function POST(req: NextRequest) {
     await unenrollMfaFactor(req, user.id)
     return jsonOk({ success: true, message: 'Two-factor authentication disabled' })
   } catch (error: any) {
+    if (error?.message === 'MFA_CODE_REPLAYED') {
+      return jsonError('That code was already used. Wait for the next code from your authenticator app.', 401, 'MFA_CODE_REPLAYED')
+    }
     if (error?.message === 'Invalid authentication code') {
       return jsonError('Incorrect code — two-factor authentication remains enabled.', 401)
     }

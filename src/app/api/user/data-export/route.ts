@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth, jsonError, jsonOk } from '@/lib/api-helpers'
+import { requireAuth, requireAuthWithCsrf, jsonError, readJson } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { logger } from '@/lib/logger'
+import { rateLimit } from '@/lib/security'
+import { verifyStepUp } from '@/lib/step-up'
 export const dynamic = 'force-dynamic'
 
 function safeParse<T>(val: string | null, fallback: T): T {
@@ -13,13 +15,33 @@ function safeParse<T>(val: string | null, fallback: T): T {
   }
 }
 
-// GET /api/user/data-export
-// US privacy right to data portability — returns all user data as JSON.
-// Includes all tables linked to the authenticated user.
+// M9: export is a full health-record dump, so it requires step-up auth
+// (password or MFA code) via POST. GET no longer returns data — a stolen
+// session cookie alone must not exfiltrate the record.
 export async function GET(req: NextRequest) {
   const { response, user } = await requireAuth(req)
   if (response || !user) return response!
+  return jsonError(
+    'Confirm your password or authenticator code to export your data.',
+    403,
+    'STEP_UP_REQUIRED',
+  )
+}
+
+const EXPORT_ROW_CAP = 5000
+
+// POST /api/user/data-export { password?, mfaCode? }
+// US privacy right to data portability — returns all user data as JSON.
+export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 5, 60 * 60_000)
+  if (limited) return limited
+  const { response, user } = await requireAuthWithCsrf(req)
+  if (response || !user) return response!
   const u = user!
+
+  const body = await readJson<{ password?: string; mfaCode?: string }>(req)
+  const stepUp = await verifyStepUp(u.id, body, 'data_export')
+  if (stepUp.ok === false) return jsonError(stepUp.message, 403, stepUp.code)
 
   try {
     const [ownedFamilyIds, memberIds] = await Promise.all([
@@ -57,6 +79,12 @@ export async function GET(req: NextRequest) {
       referralUsages,
       emergencyAlerts,
       auditLogs,
+      documents,
+      memberships,
+      complaints,
+      consultMessages,
+      refunds,
+      freeTierUsage,
     ] = await Promise.all([
       db.user.findUnique({
         where: { id: u.id },
@@ -86,13 +114,13 @@ export async function GET(req: NextRequest) {
       }),
       db.chronicCondition.findMany({ where: { patientId: u.id } }),
       db.family.findFirst({ where: { ownerId: u.id }, include: { members: true } }),
-      db.chatMessage.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'asc' } }),
+      db.chatMessage.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'asc' }, take: EXPORT_ROW_CAP }),
       db.labBooking.findMany({ where: { patientId: u.id }, include: { lab: true } }),
       db.reminder.findMany({
         where: { medication: { userId: u.id } },
         include: { medication: true },
       }),
-      db.notificationLog.findMany({ where: { userId: u.id } }),
+      db.notificationLog.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, take: EXPORT_ROW_CAP }),
       db.doctorProfile.findFirst({ where: { userId: u.id } }),
       db.labProfile.findFirst({ where: { userId: u.id } }),
       db.medicineOrder.findMany({ where: { patientId: u.id } }),
@@ -115,7 +143,29 @@ export async function GET(req: NextRequest) {
       db.referral.findMany({ where: { referrerId: u.id } }),
       db.referralUsage.findMany({ where: { OR: [{ usedById: u.id }, { referrerId: u.id }] } }),
       db.emergencyAlert.findMany({ where: { reporterId: u.id } }),
-      db.auditLog.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'desc' } }),
+      db.auditLog.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, take: EXPORT_ROW_CAP }),
+      // M9 completeness: document metadata (not storage paths/keys),
+      // non-owner family memberships, and previously omitted tables.
+      db.medicalDocument.findMany({
+        where: { OR: [{ userId: u.id }, { uploadedById: u.id }] },
+        select: {
+          id: true, type: true, category: true, title: true, description: true,
+          mimeType: true, fileSize: true, visibility: true, familyId: true,
+          uploadedAt: true,
+        },
+        take: EXPORT_ROW_CAP,
+      }),
+      db.familyMember.findMany({
+        where: { userId: u.id },
+        select: {
+          id: true, familyId: true, name: true, relation: true, role: true,
+          inviteStatus: true, createdAt: true,
+        },
+      }),
+      db.complaint.findMany({ where: { userId: u.id }, take: EXPORT_ROW_CAP }),
+      db.consultMessage.findMany({ where: { senderId: u.id }, take: EXPORT_ROW_CAP }),
+      db.refund.findMany({ where: { userId: u.id }, take: EXPORT_ROW_CAP }),
+      db.freeTierUsage.findMany({ where: { userId: u.id }, take: EXPORT_ROW_CAP }),
     ])
 
     const exportData = {
@@ -381,6 +431,23 @@ export async function GET(req: NextRequest) {
         resolvedAt: a.resolvedAt,
         deletedAt: a.deletedAt,
       })),
+      documents,
+      familyMemberships: memberships,
+      complaints: complaints.map((c) => ({
+        id: c.id, subject: c.subject, description: c.description,
+        category: c.category, status: c.status, createdAt: c.createdAt,
+      })),
+      consultMessages: consultMessages.map((m) => ({
+        id: m.id, appointmentId: m.appointmentId, content: m.content,
+        read: m.read, createdAt: m.createdAt,
+      })),
+      refunds: refunds.map((r) => ({
+        id: r.id, paymentId: r.paymentId, amount: r.amount, reason: r.reason,
+        status: r.status, createdAt: r.createdAt,
+      })),
+      freeTierUsage,
+      truncationNote:
+        'Collections are capped at 5000 rows each; contact support for a complete archive if a collection reaches the cap.',
       auditLogs: auditLogs.map((l) => ({
         id: l.id,
         action: l.action,
@@ -399,7 +466,7 @@ export async function GET(req: NextRequest) {
     })
   } catch (error) {
     // Security: never log raw DB errors — they may contain sensitive health data
-    logger.phiSafeError(error, 'user.data-export.GET')
+    logger.phiSafeError(error, 'user.data-export.POST')
     return jsonError('Failed to export data', 500)
   }
 }

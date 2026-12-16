@@ -33,6 +33,8 @@ export const PUBLIC_API_ALL_METHODS = [
   '/api/auth/resend-verification',
   '/api/auth/oauth',
   '/api/auth/oauth/callback',
+  // H1 second login step: authenticated by the pending-MFA cookie, not a session.
+  '/api/auth/mfa/login-verify',
   '/api/health',
   '/api/stripe/webhook',
   '/api/csp-report',

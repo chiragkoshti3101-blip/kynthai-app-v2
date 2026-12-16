@@ -54,12 +54,15 @@ export async function getAuthUser(): Promise<AuthUser | null> {
         // Get user profile for role
         const p = await db.user.findUnique({
           where: { id: user.id },
-          select: { id: true, email: true, role: true, name: true, isDemo: true },
+          select: { id: true, email: true, role: true, name: true, isDemo: true, mfaEnrolledAt: true },
         });
         // SECURITY (C3): demo sessions are rejected entirely in production,
         // including on getAuthUser paths that bypass requireAuth.
         if (p && isProductionEnvironment() && isDemoSessionUser(p)) return null;
-        if (p) {
+        // H1: a Supabase-only session never completed the app TOTP factor.
+        // MFA-enrolled accounts must present an MFA-verified local session
+        // (checked in the fallback below), so do not return here.
+        if (p && !p.mfaEnrolledAt) {
           return {
             id: p.id,
             email: p.email,
@@ -74,21 +77,15 @@ export async function getAuthUser(): Promise<AuthUser | null> {
     }
 
     // ── 2. Fallback: local HMAC session cookie ──────────────────────────
-    const { verifySessionToken, sessionIssuedAt } = await import('./session-signing');
+    const { parseSessionToken } = await import('./session-signing');
+    const { isLocalSessionRevoked } = await import('./local-session-revocation');
     const localSessionCookie = cookieStore.get('kynthai-session');
     if (localSessionCookie?.value) {
-      const userId = await verifySessionToken(localSessionCookie.value);
-      // Revocation check (Node runtime — see lib/api-helpers.ts requireAuth):
-      // unexpired revoked_sessions rows invalidate the fallback session.
-      let active = userId;
-      if (userId) {
+      const claims = await parseSessionToken(localSessionCookie.value);
+      let active = claims?.userId ?? null;
+      if (claims) {
         try {
-          const revoked = await db.revokedSession.findFirst({
-            where: { userId, expiresAt: { gt: new Date() }, revokedAt: { gte: sessionIssuedAt(localSessionCookie.value) } },
-            orderBy: { revokedAt: 'desc' },
-            take: 1,
-          });
-          if (revoked) active = null;
+          if (await isLocalSessionRevoked(claims)) active = null;
         } catch (err) {
           // A database failure must not turn a signed but revoked session into
           // an authenticated session. Deny access until revocation state is
@@ -97,12 +94,14 @@ export async function getAuthUser(): Promise<AuthUser | null> {
           active = null;
         }
       }
-      if (active) {
+      if (active && claims) {
         const user = await db.user.findUnique({
           where: { id: active },
-          select: { id: true, email: true, role: true, name: true, isDemo: true },
+          select: { id: true, email: true, role: true, name: true, isDemo: true, mfaEnrolledAt: true },
         });
         if (user && isProductionEnvironment() && isDemoSessionUser(user)) return null;
+        // H1: MFA-enrolled accounts need an MFA-verified session claim.
+        if (user?.mfaEnrolledAt && !claims.mfaVerified) return null;
         if (user) {
           return {
             id: user.id,

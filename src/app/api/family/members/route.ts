@@ -4,6 +4,8 @@ import { logAudit } from '@/lib/auth'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit, checkConsent } from '@/lib/api-helpers'
 import { createMemberSchema, familyMembersQuerySchema } from '@/lib/schemas'
+import { acceptedMembershipWhere } from '@/lib/family-auth'
+import crypto from 'crypto'
 export const dynamic = 'force-dynamic'
 
 // POST /api/family/members — add a member to the caller's family.
@@ -69,7 +71,7 @@ export async function POST(req: NextRequest) {
   const isOwner = family.ownerId === u.id
   if (!isOwner) {
     const memberRecord = await db.familyMember.findFirst({
-      where: { familyId: family.id, userId: u.id }
+      where: acceptedMembershipWhere(u.id, family.id)
     })
     const memberRole = memberRecord?.role ?? 'viewer'
     const canManage = memberRole === 'caretaker' || memberRole === 'owner'
@@ -86,10 +88,42 @@ export async function POST(req: NextRequest) {
     return jsonError('Maximum 4 family members', 400);
   }
 
+  // H3 consent: a real account can never be attached directly. Adding
+  // someone else's userId creates a PENDING invite addressed to their
+  // email (userId stays null, so no access flows) that only they can
+  // accept via POST /api/family/invite. Direct-add is only for unlinked
+  // owner-managed profiles, or the caller's own profile.
+  const targetUserId = body.userId || null
+  let inviteEmail: string | null = null
+  let inviteToken: string | null = null
+  let inviteStatus = 'accepted'
+  let linkedUserId: string | null = null
+  if (targetUserId && targetUserId !== u.id) {
+    const target = await db.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, email: true },
+    })
+    if (!target) return jsonError('User not found', 404, 'USER_NOT_FOUND')
+    const already = await db.familyMember.findFirst({
+      where: {
+        familyId: family.id,
+        OR: [{ userId: target.id }, { inviteEmail: target.email }],
+      },
+      select: { id: true },
+    })
+    if (already) return jsonError('Already a member or invited', 409, 'ALREADY_MEMBER')
+    inviteEmail = target.email
+    inviteToken = crypto.randomBytes(32).toString('hex')
+    inviteStatus = 'pending'
+    linkedUserId = null
+  } else if (targetUserId === u.id) {
+    linkedUserId = u.id
+  }
+
   const member = await db.familyMember.create({
     data: {
       familyId: family.id,
-      userId: body.userId || null,
+      userId: linkedUserId,
       name,
       relation: sanitizeText(body.relation, 60) || 'self',
       age: Number(body.age) || null,
@@ -97,9 +131,24 @@ export async function POST(req: NextRequest) {
       color: sanitizeText(body.color, 30) || 'emerald',
       conditions: JSON.stringify(Array.isArray(body.conditions) ? body.conditions : []),
       photoUrl: sanitizeText(body.photoUrl, 500) || null,
+      inviteEmail,
+      inviteToken,
+      inviteStatus,
+      inviteExpiresAt: inviteStatus === 'pending'
+        ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        : null,
     },
   })
 
-  await logAudit(u.id, 'family.member.add', `member=${member.id} family=${family.id}`)
-  return jsonOk(member)
+  await logAudit(
+    u.id,
+    inviteStatus === 'pending' ? 'family.member.invite' : 'family.member.add',
+    `member=${member.id} family=${family.id} inviteStatus=${inviteStatus}`,
+  )
+  return jsonOk({
+    ...member,
+    // Never echo the invite token back to the inviter.
+    inviteToken: undefined,
+    pendingConsent: inviteStatus === 'pending',
+  })
 }

@@ -26,7 +26,7 @@ import { logger } from '@/lib/logger';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils'
 import { isNativeShell, isStandaloneDisplay } from '@/lib/native-shell';
-import { getCsrfToken } from '@/lib/client-fetch';
+import { getCsrfToken, adoptCsrfToken } from '@/lib/client-fetch';
 import { KynthaiBrand } from './logo';
 import { TurnstileWidget, type TurnstileWidgetHandle } from './turnstile-widget';
 import { runDemoLogin, demoRolePath, type DemoRole, DEMO_ROLES } from '@/lib/demo-login';
@@ -197,6 +197,17 @@ export function LoginPage({
   const [invitesLoading, setInvitesLoading] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [removedFromFamily, setRemovedFromFamily] = React.useState(false);
+  // H1: second-factor step after password succeeds for MFA accounts.
+  const [mfaRequired, setMfaRequired] = React.useState(false);
+  // OAuth/magic-link MFA gate redirects to /login?mfa=required.
+  React.useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('mfa') === 'required') {
+        setMfaRequired(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+  const [mfaCode, setMfaCode] = React.useState('');
   // ── SECURITY: Cloudflare Turnstile (active only when the site key is set) ────
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null);
@@ -364,7 +375,7 @@ export function LoginPage({
       return;
     }
 
-    if (turnstileSiteKey && !captchaToken) {
+    if (turnstileSiteKey && !captchaToken && !mfaRequired) {
       toast({
         title: 'Security check required',
         description: 'Please complete the human verification before continuing.',
@@ -409,7 +420,20 @@ export function LoginPage({
 
       // Timezone rides with login so the reminder cron fires doses on the
       // user's local wall clock — every login self-heals scheduling accuracy.
-      const data = (await apiCall('/auth/login', { email, password, captchaToken: effectiveCaptcha, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })) as AuthUser & { isUserMinor?: boolean; consentAccepted?: boolean; dataProcessingConsent?: boolean; aiTrainingConsent?: boolean; removedFromFamily?: boolean };
+      const data = (mfaRequired
+        ? await apiCall('/auth/mfa/login-verify', { code: mfaCode.trim() })
+        : await apiCall('/auth/login', { email, password, captchaToken: effectiveCaptcha, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })) as AuthUser & { isUserMinor?: boolean; consentAccepted?: boolean; dataProcessingConsent?: boolean; aiTrainingConsent?: boolean; removedFromFamily?: boolean; mfaRequired?: boolean; csrfToken?: string };
+      // H1: password accepted, second factor required — show code entry.
+      if (data.mfaRequired) {
+        setMfaRequired(true);
+        setFormError(null);
+        toast({
+          title: 'Two-factor authentication',
+          description: 'Enter the code from your authenticator app to finish signing in.',
+        });
+        return;
+      }
+      adoptCsrfToken(data.csrfToken);
       // Family-removal gate: a member removed from Family Pro is signed out
       // server-side. Their next login (within 24h) returns removedFromFamily
       // instead of a session — show the removed screen, don't log them in.
@@ -981,6 +1005,31 @@ export function LoginPage({
                     </div>
                   </div>
 
+                  {mfaRequired && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mfa-code">
+                        Authenticator code <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="mfa-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="6-digit code or recovery code"
+                        value={mfaCode}
+                        onChange={e => {
+                          setMfaCode(e.target.value)
+                          setFormError(null)
+                        }}
+                        required
+                      />
+                      <p className="text-[0.8125rem] text-muted-foreground">
+                        Two-factor authentication is on for this account. Enter the
+                        current code from your authenticator app, or a recovery code.
+                      </p>
+                    </div>
+                  )}
+
                   {mode === 'register' && (
                   <label className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/30 p-3">
                     <Checkbox
@@ -1028,7 +1077,7 @@ export function LoginPage({
                     className="min-h-11 w-full gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25 hover:from-emerald-600 hover:to-teal-700"
                   >
                     {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {mode === 'signin' ? 'Sign In' : 'Create Account'}
+                    {mfaRequired ? 'Verify code' : mode === 'signin' ? 'Sign In' : 'Create Account'}
                     {!loading && <ArrowRight className="h-4 w-4" />}
                   </Button>
                 </form>

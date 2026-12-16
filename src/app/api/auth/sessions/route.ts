@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { rateLimit } from '@/lib/security';
+import { rateLimit, getIp } from '@/lib/security';
 import { requireAuthWithCsrf, requireAuth, readJson, jsonError, jsonOk } from '@/lib/api-helpers';
 import { isMfaEnrolled } from '@/lib/mfa';
 import { logAudit } from '@/lib/auth';
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       lastSignIn: user.updatedAt.toISOString(),
       isCurrent: true,
       userAgent: req.headers.get('user-agent')?.slice(0, 200) || 'Unknown',
-      ip: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'Unknown',
+      ip: getIp(req),
     });
 
     await logAudit(user.id, 'auth.sessions.list', 'Active sessions listed');

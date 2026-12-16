@@ -4,6 +4,9 @@ import { getSupabaseProfile } from '@/lib/supabase/sync';
 import { checkCsrf } from '@/lib/csrf';
 import { createServerClient } from '@supabase/ssr';
 import { clearPortalRoleCookie } from '@/lib/portal-role-cookie';
+import { parseSessionToken, MFA_PENDING_COOKIE } from '@/lib/session-signing';
+import { revokeLocalSessionJti, revokeAllLocalSessions } from '@/lib/local-session-revocation';
+import { rotateCsrfCookie } from '@/lib/csrf';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
@@ -32,6 +35,23 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // M7: revoke the local session server-side so a copied cookie dies at
+  // logout, not just in this browser. Per-jti when available; legacy
+  // tokens (no jti) revoke user-wide.
+  try {
+    const localCookie = req.cookies.get('kynthai-session')?.value;
+    if (localCookie) {
+      const claims = await parseSessionToken(localCookie);
+      if (claims?.jti) {
+        await revokeLocalSessionJti(claims.userId, claims.jti, 'logout');
+      } else if (claims) {
+        await revokeAllLocalSessions(claims.userId, 'logout_all');
+      }
+    }
+  } catch {
+    // Logout must still clear cookies if revocation storage is unavailable.
+  }
+
   // Sign out from Supabase
   await supabase.auth.signOut();
 
@@ -42,20 +62,25 @@ export async function POST(req: NextRequest) {
   res.headers.append('Set-Cookie', 'kynthai-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
   clearPortalRoleCookie(res);
 
-  // Parse cookies from raw Cookie header and clear them all
+  // Parse cookies from raw Cookie header and clear them all (incl. any
+  // pending-MFA token).
   const cookieHeader = req.headers.get('cookie') ?? '';
   const cookiePairs = cookieHeader.split(';');
   for (const pair of cookiePairs) {
     const name = pair.trim().split('=')[0];
-    // Keep the CSRF token: it is not a credential, only a double-submit
-    // value. Clearing it while the browser still holds the matching token
-    // makes the very next sign-in fail with "CSRF token mismatch".
     if (name?.trim() === 'kynthai-csrf') continue;
     if (name && name.trim()) {
-      // Use append to add multiple Set-Cookie headers
       res.headers.append('Set-Cookie', `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     }
   }
+  res.headers.append(
+    'Set-Cookie',
+    `${MFA_PENDING_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`,
+  );
+  // M7: rotate CSRF at the auth boundary instead of keeping the
+  // pre-auth token. The client refetches /api/auth/csrf before sign-in,
+  // which returns this rotated value from the cookie.
+  await rotateCsrfCookie(res, req);
 
   return res;
 }

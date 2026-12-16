@@ -24,8 +24,12 @@ export async function GET(req: NextRequest) {
     include: { medications: { where: { active: true } } },
   })
 
-  const memberIds = members.map((m) => m.id)
-  const medIds = members.flatMap((m) => m.medications.map((med) => med.id))
+  // H3: pending linked accounts have not consented; their activity is
+  // excluded until they accept. Unlinked owner-managed profiles included.
+  const consentedMembers = members.filter(
+    (m) => m.userId === null || m.inviteStatus === 'accepted',
+  )
+  const medIds = consentedMembers.flatMap((m) => m.medications.map((med) => med.id))
 
   // Fetch reminders from the last 7 days to build activity feed
   const sevenDaysAgo = new Date()

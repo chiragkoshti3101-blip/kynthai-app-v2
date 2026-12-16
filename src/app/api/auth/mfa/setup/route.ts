@@ -23,9 +23,25 @@ export async function POST(req: NextRequest) {
     const { response, user } = await requireAuth(req)
     if (response || !user) return response ?? jsonError('Authentication required', 401)
 
-    const result = await enrollMfaFactor(req, user.id, user.email)
+    // H1 step-up: re-enrolment needs the current code or password; first
+    // enrolment needs the password when the account has one.
+    const raw = await readJson<{ code?: string; password?: string }>(req).catch(() => null)
+    const result = await enrollMfaFactor(req, user.id, user.email, {
+      code: raw?.code,
+      password: raw?.password,
+    })
     return jsonOk(result)
   } catch (error: any) {
+    if (error?.message === 'MFA_STEP_UP_REQUIRED') {
+      return jsonError(
+        'Confirm your current authenticator code or password to change two-factor authentication.',
+        403,
+        'MFA_STEP_UP_REQUIRED',
+      )
+    }
+    if (error?.message === 'MFA_CODE_REPLAYED') {
+      return jsonError('That code was already used. Wait for the next code.', 401, 'MFA_CODE_REPLAYED')
+    }
     return jsonError(error?.message || 'MFA setup failed', 400)
   }
 }

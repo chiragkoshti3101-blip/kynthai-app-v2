@@ -15,6 +15,7 @@ import { rateLimit } from '@/lib/security';
 import { jsonError, jsonOk, readJson } from '@/lib/api-helpers';
 import { checkCsrf } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
+import { safeOAuthRedirectTo } from '@/lib/oauth-redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,9 @@ export async function POST(req: NextRequest) {
     );
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const redirectTo = body.redirectTo || `${appUrl}/api/auth/oauth/callback`;
+    // M6: client-supplied redirectTo is allowlisted to the server callback
+    // on the app origin; anything else is replaced, never forwarded.
+    const redirectTo = safeOAuthRedirectTo(body.redirectTo, appUrl);
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
