@@ -140,7 +140,11 @@ export function isCleanPlainText(buffer: Buffer): boolean {
     return false;
   }
   const head = text.slice(0, 4096).toLowerCase();
-  if (/<\s*(html|script|svg|iframe|body|head)[\s>]/i.test(head)) return false;
+  // Plain substring checks (no HTML-filtering regexp): any markup opener
+  // means this is not clean plain text.
+  for (const tag of ['<html', '<script', '<svg', '<iframe', '<body', '<head', '<!doctype']) {
+    if (head.includes(tag)) return false;
+  }
   if (head.startsWith('#!')) return false; // shebang script
   return true;
 }
