@@ -9,6 +9,8 @@ export function verifyVideoToken(
   if (!payloadB64 || !sig || token.split('.').length !== 2) return null;
   try {
     const payload = Buffer.from(payloadB64, 'base64url').toString('utf-8');
+    // HMAC signature verification with a server secret — not password hashing.
+    // codeql[js/insufficient-password-hash]
     const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('hex');
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
     const data = JSON.parse(payload);
