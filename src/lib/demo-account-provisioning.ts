@@ -1,10 +1,12 @@
 /**
  * Server-only provisioning for the seeded demo identities.
  *
- * The public demo must work on a deployed host, where the demo rows may never
- * have been seeded (and where `ensureDemoUsers()` refuses to run by design).
- * Both demo sign-in paths call this first, so a demo login self-heals its own
- * account row instead of dead-ending on "Invalid credentials".
+ * Non-production only (C3): demo login is blocked in production, so demo
+ * rows are never provisioned there. On a dev/preview host where the demo
+ * rows may never have been seeded, both demo sign-in paths call this first
+ * so a demo login self-heals its own account row instead of dead-ending on
+ * "Invalid credentials". The password comes from the server-only
+ * DEMO_ACCOUNT_PASSWORD env var; when it is unset this fails closed.
  *
  * Scope is deliberately tiny: only the four allowlisted demo addresses, always
  * flagged `isDemo: true` (which is what keeps the session read-only and out of
@@ -14,7 +16,9 @@
  */
 import { db } from './db'
 import { hashPassword } from './auth'
-import { DEMO_LOGIN_PASSWORD, isDemoLoginAccount } from './demo-accounts'
+import { isDemoLoginAccount } from './demo-accounts'
+import { getDemoAccountPassword } from './demo-password'
+import { isProductionEnvironment } from './demo-policy'
 
 const DEMO_PROFILES: Record<string, { name: string; role: 'patient' | 'doctor' | 'lab' | 'caretaker' }> = {
   'patient@demo.kynthai.app': { name: 'Sarah Johnson', role: 'patient' },
@@ -28,10 +32,10 @@ const DEMO_PROFILES: Record<string, { name: string; role: 'patient' | 'doctor' |
  * demo flag. No-op for any address that is not an allowlisted demo identity.
  */
 export async function ensureDemoAccount(email: string): Promise<void> {
-  // SECURITY (H2): in production the demo password must never be written
+  // SECURITY (C3): in production the demo password must never be written
   // back onto an account, and demo accounts must never be auto-created or
   // pre-consented. Provisioning is a dev/preview-only convenience.
-  if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+  if (isProductionEnvironment()) {
     return
   }
   if (!isDemoLoginAccount(email)) return
@@ -39,7 +43,11 @@ export async function ensureDemoAccount(email: string): Promise<void> {
   const profile = DEMO_PROFILES[normalized]
   if (!profile) return
 
-  const password = await hashPassword(DEMO_LOGIN_PASSWORD)
+  // Fail closed when DEMO_ACCOUNT_PASSWORD is not configured: never fall
+  // back to a known/hardcoded demo password.
+  const demoPassword = getDemoAccountPassword()
+  if (!demoPassword) return
+  const password = await hashPassword(demoPassword)
   const existing = await db.user.findUnique({ where: { email: normalized } })
 
   if (existing) {

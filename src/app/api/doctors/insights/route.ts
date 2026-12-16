@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/security';
 import { requireAuth, jsonError, jsonOk } from '@/lib/api-helpers';
 import { logger } from '@/lib/logger';
 import { todayStr, dateStr } from '@/lib/utils';
+import { TREATMENT_LINK_APPOINTMENT_STATUSES } from '@/lib/treatment-relationship';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
@@ -80,8 +81,14 @@ export async function GET(req: NextRequest) {
     });
   }
   try {
+    // Consented links only (C2): medication/adherence insights are clinical
+    // data and must not include patients who have not accepted this doctor.
     const appointments = await db.appointment.findMany({
-      where: { doctorId: profile.id },
+      where: {
+        doctorId: profile.id,
+        status: { in: [...TREATMENT_LINK_APPOINTMENT_STATUSES] },
+        deletedAt: null,
+      },
       include: { patient: true },
     });
     const patientIds = Array.from(new Set<string>(appointments.map(a => a.patientId)));

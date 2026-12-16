@@ -22,7 +22,14 @@ import { isUserBlocked } from '@/lib/fraud-guard';
 import { getSupabaseProfile } from '@/lib/supabase/sync';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
-import { DEMO_LOGIN_PASSWORD, isDemoLoginAccount } from '@/lib/demo-accounts';
+import { isDemoLoginAccount } from '@/lib/demo-accounts';
+import { getDemoAccountPassword } from '@/lib/demo-password';
+import {
+  isDemoIdentityEmail,
+  isDemoLoginBlocked,
+  isDemoSessionUser,
+  isProductionEnvironment,
+} from '@/lib/demo-policy';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
@@ -55,12 +62,17 @@ export async function POST(req: NextRequest) {
     const { email, password, captchaToken, timezone } = loginResult.data;
     if (!isValidEmail(email)) return jsonError('Valid email is required', 400);
 
+    // SECURITY (C3): demo identities can never sign in to production — no
+    // exceptions, regardless of password or CAPTCHA. Checked before CAPTCHA
+    // so there is no demo CAPTCHA bypass on a production deployment.
+    if (isDemoLoginBlocked(email)) {
+      return jsonError('Demo accounts are not available on this deployment.', 403, 'DEMO_DISABLED');
+    }
 
-    // Skip CAPTCHA only for the seeded, read-only demo accounts so QA can sign
-    // in without Turnstile friction. The prod-domain addresses (e.g.
-    // admin@kynthai.app) are real staff accounts and must KEEP CAPTCHA —
-    // exempting them enabled unthrottled credential-stuffing against admin.
-    const isDemoEmail = email.toLowerCase().endsWith('@demo.kynthai.app');
+    // Outside production only, skip CAPTCHA for demo identities so QA can
+    // sign in without Turnstile friction. In production the check above has
+    // already refused demo identities and nobody skips CAPTCHA.
+    const isDemoEmail = !isProductionEnvironment() && isDemoIdentityEmail(email);
 
     // ── CAPTCHA verification ──────────────────────────────────────────
     if (isCaptchaConfigured() && !isDemoEmail) {
@@ -77,22 +89,26 @@ export async function POST(req: NextRequest) {
     const lockoutErr = await checkAccountLockout(email, ip);
     if (lockoutErr) return lockoutErr;
 
-    // Retire the historical publicly shipped seed password on deployed hosts.
-    // This protects existing seeded accounts without changing real passwords.
-    // The seeded demo identities are the one exception: the public product demo
-    // signs in with them, so they keep that password. Real accounts — including
-    // staff/admin addresses — are still blocked from using it.
+    // Retire the shared demo password on production hosts for EVERY account,
+    // with no demo-identity exemption (demo identities are already refused
+    // above). The password value is only known server-side via
+    // DEMO_ACCOUNT_PASSWORD; when it is not configured there is nothing to
+    // compare against, and purging/rotating any legacy demo rows (see
+    // docs/security/demo-account-purge-runbook.md) is the control.
+    const demoPassword = getDemoAccountPassword();
     if (
-      process.env.NODE_ENV === 'production' &&
-      password === DEMO_LOGIN_PASSWORD &&
-      !isDemoLoginAccount(email)
+      isProductionEnvironment() &&
+      demoPassword !== null &&
+      password === demoPassword
     ) {
       return jsonError('Demo credentials are disabled. Reset your password to sign in.', 403, 'DEMO_DISABLED');
     }
 
-    // Demo sign-in self-heals its own seeded row (allowlisted addresses only),
-    // so the public demo works on a host where the demo data was never seeded.
-    if (isDemoLoginAccount(email)) {
+    // Non-production demo sign-in self-heals its own seeded row (allowlisted
+    // addresses only), so the demo works on a host where the demo data was
+    // never seeded. Provisioning itself also refuses in production and when
+    // DEMO_ACCOUNT_PASSWORD is unset.
+    if (!isProductionEnvironment() && isDemoLoginAccount(email)) {
       try {
         const { ensureDemoAccount } = await import('@/lib/demo-account-provisioning');
         await ensureDemoAccount(email);
@@ -204,10 +220,18 @@ export async function POST(req: NextRequest) {
     // The revoked_sessions row (7-day TTL) keeps stale sessions dead.
     // Family removed check skipped (requires DB access)
 
-    // Demo identities sign in with a public password, so the session must be
-    // tagged demo in the database: that flag is what puts the portal in
-    // read-only demo mode and keeps demo sessions out of admin writes.
-    if (isDemoLoginAccount(user.email) && !user.isDemo) {
+    // SECURITY (C3) backstop: even if the submitted email was not a demo
+    // identity, never issue a production session for a demo-flagged or
+    // demo-identity account resolved through Supabase/local auth.
+    if (isProductionEnvironment() && isDemoSessionUser(user)) {
+      await logAudit(user.id, 'auth.login.demo-blocked', `role=${user.role}`, 'security');
+      return jsonError('Demo accounts are not available on this deployment.', 403, 'DEMO_DISABLED');
+    }
+
+    // Outside production, demo identities must be tagged demo in the
+    // database: that flag is what puts the session in server-enforced
+    // read-only mode (requireAuth) and keeps it out of admin writes.
+    if (!isProductionEnvironment() && isDemoLoginAccount(user.email) && !user.isDemo) {
       try {
         user = await db.user.update({ where: { id: user.id }, data: { isDemo: true } });
       } catch (demoFlagError) {

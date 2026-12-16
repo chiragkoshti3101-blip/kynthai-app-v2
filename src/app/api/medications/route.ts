@@ -16,6 +16,7 @@ import {
   jsonPage,
 } from '@/lib/api-helpers';
 import { createMedicationSchema, medicationsQuerySchema } from '@/lib/schemas';
+import { scheduleDataForWrite, isMedicationDueOnDate } from '@/lib/medication-schedule';
 export const dynamic = 'force-dynamic';
 
 // SECURITY: cap the number of reminder times per medication to prevent
@@ -158,14 +159,25 @@ export async function POST(req: NextRequest) {
     reminderTimezone = owner?.timezone || reminderTimezone;
   }
 
+  // Structured schedule (C5): explicit fields win, otherwise derive from
+  // the legacy frequency string anchored at the owner's local today.
+  const frequency = sanitizeText(body.frequency, 60) || 'Daily';
+  const schedule = scheduleDataForWrite(
+    { ...(body as Record<string, unknown>), frequency } as Parameters<typeof scheduleDataForWrite>[0],
+    localReminderDate(reminderTimezone).slice(0, 10),
+  );
+
   const med = await db.medication.create({
     data: {
+      // Owner is always the creating account (the family owner on the
+      // familyMemberId path, enforced above) — never null (C4).
       userId: u.id,
       familyMemberId,
       name,
       dosage,
       times: JSON.stringify(times),
-      frequency: sanitizeText(body.frequency, 60) || 'Daily',
+      frequency,
+      ...schedule,
       instructions: sanitizeText(body.instructions, 500) || null,
       notes: sanitizeText(body.notes, 500) || null,
       color: sanitizeText(body.color, 30) || 'emerald',
@@ -179,7 +191,10 @@ export async function POST(req: NextRequest) {
 
   await logAudit(u.id, 'medication.create', `med=${med.id}`);
   try {
-    await ensureTodayRemindersForMed(med.id, times, localReminderDate(reminderTimezone));
+    const todayIso = localReminderDate(reminderTimezone);
+    if (isMedicationDueOnDate(schedule, todayIso)) {
+      await ensureTodayRemindersForMed(med.id, times, todayIso, schedule);
+    }
   } catch {
     /* reminder rows are best-effort; cron backfills */
   }

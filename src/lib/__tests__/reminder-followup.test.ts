@@ -133,8 +133,49 @@ it('keeps the signed-in owner scope and never treats a stale write as a success'
   m.reminder.updateMany.mockResolvedValue({ count: 0 })
   expect((await runFollowUps({ userId: 'one' })).escalated).toBe(0)
   expect(m.user.findMany.mock.calls[0][0].where).toEqual({ id: 'one' })
-  expect(m.medication.findMany.mock.calls[0][0].where.userId).toEqual({ in: ['one'] })
+  // C4: owned meds plus legacy family meds with a null owner.
+  expect(m.medication.findMany.mock.calls[0][0].where.OR).toEqual([
+    { userId: { in: ['one'] } },
+    { userId: null, familyMemberId: { not: null } },
+  ])
   expect(await recordAcceptedFollowUp({ ...dose, reminderCount: -1 })).toBe(false)
+})
+
+it('escalates a legacy family med with userId null via the family owner (C4)', async () => {
+  m.medication.findMany.mockResolvedValue([{ id: 'med', userId: null, familyMemberId: 'link' }])
+  m.familyMember.findMany.mockImplementation(async ({ where }) => {
+    if (where.id?.in) return [{ id: 'link', family: { ownerId: 'one', deletedAt: null } }]
+    if (where.id === 'link') return [{ userId: null, familyId: 'house', role: 'patient' }]
+    return []
+  })
+  m.family.findFirst.mockResolvedValue({ ownerId: 'one' })
+  expect((await run()).escalated).toBe(1)
+  expect(m.send.mock.calls.map(([target]) => target.userId)).toEqual(['one'])
+})
+
+it('does not escalate a null-owner med whose family owner is not eligible (C4)', async () => {
+  m.medication.findMany.mockResolvedValue([{ id: 'med', userId: null, familyMemberId: 'link' }])
+  m.familyMember.findMany.mockResolvedValue([
+    { id: 'link', family: { ownerId: 'someone-else', deletedAt: null } },
+  ])
+  expect((await run()).checked).toBe(0)
+  expect(m.send).not.toHaveBeenCalled()
+})
+
+it('never escalates PRN or non-due weekly doses even if a row exists (C5)', async () => {
+  // Dose date 2026-11-17 is a Tuesday.
+  m.medication.findMany.mockResolvedValue([{ ...med, scheduleType: 'prn', frequency: 'As needed' }])
+  expect((await run()).skipped).toBe(1)
+  m.medication.findMany.mockResolvedValue([
+    { ...med, scheduleType: 'weekly', daysOfWeek: [1], frequency: 'Weekly' },
+  ])
+  expect((await run()).skipped).toBe(1)
+  expect(m.send).not.toHaveBeenCalled()
+  // Same med on its due weekday (Monday 2026-11-16) does escalate.
+  m.reminder.findMany.mockResolvedValue([{ ...dose, date: new Date('2026-11-16T00:00:00Z') }])
+  vi.setSystemTime(new Date('2026-11-17T00:12:00Z'))
+  // 23:55 dose on the 16th is 17 minutes old at 00:12 on the 17th.
+  expect((await run()).escalated).toBe(1)
 })
 
 it('yields after a complete account page and resumes without leaking account identifiers', async () => {

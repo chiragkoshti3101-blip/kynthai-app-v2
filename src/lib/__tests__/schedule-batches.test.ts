@@ -94,4 +94,33 @@ describe('synthetic schedule batches', () => {
     mocks.insert.mockRejectedValueOnce(new Error('offline'))
     await expect(ensureTodayRemindersForAllActive()).rejects.toThrow('offline')
   })
+
+  it('creates no rows for weekly off-day, PRN or finished meds (C5)', async () => {
+    vi.useFakeTimers()
+    try {
+      // Monday 2026-11-16, owner in UTC.
+      vi.setSystemTime(new Date('2026-11-16T12:00:00Z'))
+      mocks.meds.mockResolvedValue([
+        { id: 'weekly-wed', userId: 'one', familyMemberId: null, times: '["08:00"]',
+          scheduleType: 'weekly', daysOfWeek: [3], frequency: 'Weekly' },
+        { id: 'prn', userId: 'one', familyMemberId: null, times: '["08:00"]',
+          scheduleType: 'prn', frequency: 'As needed' },
+        { id: 'finished', userId: 'one', familyMemberId: null, times: '["08:00"]',
+          scheduleType: 'daily', endDate: new Date('2026-11-15T00:00:00Z'), frequency: 'Daily' },
+        { id: 'weekly-mon', userId: 'one', familyMemberId: null, times: '["08:00"]',
+          scheduleType: 'weekly', daysOfWeek: [1], frequency: 'Weekly' },
+      ])
+      mocks.users.mockResolvedValue([{ id: 'one', timezone: 'UTC' }])
+      mocks.members.mockResolvedValue([])
+      mocks.rows.mockResolvedValue([])
+      mocks.insert.mockReset().mockResolvedValue({ count: 1 })
+      expect(await ensureTodayRemindersForAllActive()).toBe(1)
+      expect(mocks.insert).toHaveBeenCalledWith({
+        data: [{ medicationId: 'weekly-mon', time: '08:00', date: expect.any(String), status: 'pending' }],
+        skipDuplicates: true,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -29,6 +29,18 @@ const FREQUENCIES = [
   'Custom',
 ]
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** Structured schedule (C5) sent alongside the display frequency text. */
+function scheduleForFrequency(frequency: string, daysOfWeek: number[]) {
+  if (frequency === 'As needed') return { scheduleType: 'prn' as const }
+  if (frequency === 'Every other day') return { scheduleType: 'interval' as const, intervalDays: 2 }
+  if (frequency === 'Weekly' || frequency === 'Custom') {
+    return { scheduleType: 'weekly' as const, daysOfWeek }
+  }
+  return { scheduleType: 'daily' as const }
+}
+
 interface AddMedicationProps {
   onAdded?: () => void
   onClose?: () => void
@@ -59,6 +71,9 @@ export function AddMedication({ onAdded, onClose, familyMemberId, isDemo, onCrea
   const [color, setColor] = useState('emerald')
   const [timeWindowEnd, setTimeWindowEnd] = useState('09:00')
   const [reminderInterval, setReminderInterval] = useState(10)
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([new Date().getDay()])
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   const [parsing, setParsing] = useState(false)
   const [scheduleText, setScheduleText] = useState('')
@@ -164,6 +179,9 @@ export function AddMedication({ onAdded, onClose, familyMemberId, isDemo, onCrea
           name,
           dosage,
           frequency,
+          ...scheduleForFrequency(frequency, daysOfWeek),
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
           times,
           instructions,
           notes,
@@ -277,6 +295,68 @@ export function AddMedication({ onAdded, onClose, familyMemberId, isDemo, onCrea
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        {(frequency === 'Weekly' || frequency === 'Custom') && (
+          <div className="space-y-2">
+            <Label>Days of the week</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {WEEKDAYS.map((day, i) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={daysOfWeek.includes(i)}
+                  onClick={() =>
+                    setDaysOfWeek((prev) =>
+                      prev.includes(i) ? prev.filter((d) => d !== i) : [...prev, i].sort(),
+                    )
+                  }
+                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+                    daysOfWeek.includes(i)
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-input bg-background'
+                  }`}
+                >
+                  {day}
+                </button>
+              ))}
+            </div>
+            {daysOfWeek.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Pick at least one day, or reminders will use today&apos;s weekday.
+              </p>
+            )}
+          </div>
+        )}
+
+        {frequency === 'As needed' && (
+          <p className="text-xs text-muted-foreground">
+            As-needed medicines are not reminded automatically.
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="med-start">Start date (optional)</Label>
+            <input
+              id="med-start"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm outline-none"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="med-end">End date (optional)</Label>
+            <input
+              id="med-end"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm outline-none"
+            />
           </div>
         </div>
 

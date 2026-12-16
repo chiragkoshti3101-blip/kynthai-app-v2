@@ -13,14 +13,15 @@ describe('isSeedDemoDisabled', () => {
     expect(isSeedDemoDisabled()).toBe(true)
   })
 
-  it('can be explicitly allowed in production', () => {
+  it('cannot be re-enabled in production by ALLOW_SEED_DEMO (C3)', () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('ALLOW_SEED_DEMO', 'true')
-    expect(isSeedDemoDisabled()).toBe(false)
+    expect(isSeedDemoDisabled()).toBe(true)
   })
 
   it('is allowed outside production', () => {
     vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('VERCEL_ENV', 'preview')
     vi.stubEnv('ALLOW_SEED_DEMO', '')
     expect(isSeedDemoDisabled()).toBe(false)
   })

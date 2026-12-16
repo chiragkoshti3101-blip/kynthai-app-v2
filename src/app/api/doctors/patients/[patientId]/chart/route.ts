@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { jsonError, jsonOk, parseJsonCol, requireAuth } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
 import { logAudit } from '@/lib/auth'
+import { treatmentLinkAppointmentWhere } from '@/lib/treatment-relationship'
 import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
@@ -40,16 +41,13 @@ export async function GET(
     if (!doctor) return jsonError('Doctor profile not found', 404)
     if (!doctor.verified) return jsonError('Doctor verification is required to access charts', 403)
 
-    // A prescription or appointment is the treatment relationship. Do not
+    // A prescription or a patient-consented appointment is the treatment
+    // relationship. A doctor-created invitation the patient has not
+    // accepted (pending_patient_acceptance) grants nothing (C2). Do not
     // allow a doctor to enumerate arbitrary patients by changing the URL.
     const [appointmentLink, prescriptionLink] = await Promise.all([
       db.appointment.findFirst({
-        where: {
-          doctorId: doctor.id,
-          patientId,
-          status: { in: ['pending', 'confirmed', 'rescheduled', 'completed'] },
-          deletedAt: null,
-        },
+        where: treatmentLinkAppointmentWhere(doctor.id, patientId),
         select: { id: true },
       }),
       db.prescription.findFirst({

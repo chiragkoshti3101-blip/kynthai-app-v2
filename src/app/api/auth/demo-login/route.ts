@@ -5,14 +5,24 @@ import { rateLimitProduction,  rateLimit, getIp, isValidEmail } from '@/lib/secu
 import { jsonError, jsonOk, readJson } from '@/lib/api-helpers';
 import { signSessionToken } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
-import { loginSchema } from '@/lib/schemas';
-import { DEMO_LOGIN_PASSWORD, isDemoLoginAccount } from '@/lib/demo-accounts';
+import { isDemoLoginAccount } from '@/lib/demo-accounts';
+import { getDemoAccountPassword } from '@/lib/demo-password';
+import { isProductionEnvironment } from '@/lib/demo-policy';
 import { logSecurityEvent } from '@/lib/security-audit';
 import { logger } from '@/lib/logger';
 import bcrypt from 'bcryptjs';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * POST /api/auth/demo-login — non-production demo sign-in.
+ *
+ * The client sends only the demo email; it never knows the demo password
+ * (C3). The server supplies the credential from the server-only
+ * DEMO_ACCOUNT_PASSWORD env var and verifies it against the seeded row.
+ * In production this endpoint does not exist, and when the env var is
+ * unset demo login fails closed.
+ */
 export async function POST(req: NextRequest) {
   try {
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
@@ -31,32 +41,32 @@ export async function POST(req: NextRequest) {
       return jsonError('Too many failed login attempts from this network. Try again later.', 423);
     }
 
-    const rawBody = await readJson(req);
-    if (!rawBody) return jsonError('Validation failed', 422, 'VALIDATION_ERROR');
-    const loginResult = loginSchema.safeParse(rawBody);
-    if (!loginResult.success) {
-      const fields: Record<string, string> = {};
-      for (const issue of loginResult.error.issues) {
-        fields[String(issue.path.join('.') || 'body')] = issue.message;
-      }
-      return jsonError('Validation failed', 422, 'VALIDATION_ERROR', { fields });
-    }
-    // SECURITY (H2): the demo password is public knowledge, and the seeded
-    // demo identities carry real provider roles (doctor, lab, caretaker).
-    // On production this endpoint is disabled entirely; demos run on
-    // preview deployments only.
-    if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+    // SECURITY (C3): demo identities carry real provider roles (doctor, lab,
+    // caretaker). On production this endpoint is disabled entirely and
+    // unconditionally; demos run on dev/preview deployments only.
+    if (isProductionEnvironment()) {
       return jsonError('Demo login is not available on this deployment', 404, 'NOT_FOUND');
     }
 
-    const { email, password } = loginResult.data;
+    const rawBody = await readJson(req);
+    if (!rawBody) return jsonError('Validation failed', 422, 'VALIDATION_ERROR');
+    const email = typeof (rawBody as { email?: unknown }).email === 'string'
+      ? ((rawBody as { email: string }).email).trim().toLowerCase()
+      : '';
     if (!isValidEmail(email)) return jsonError('Valid email is required', 400);
 
-    // Only the seeded demo identities may use this convenience endpoint, and
-    // only with the demo password. Everything else looks like it does not
-    // exist, so the endpoint can't be used to probe live accounts.
-    if (!isDemoLoginAccount(email) || password !== DEMO_LOGIN_PASSWORD) {
+    // Only the seeded demo identities may use this convenience endpoint.
+    // Everything else looks like it does not exist, so the endpoint can't
+    // be used to probe live accounts. Any password sent by a client is
+    // ignored — the credential is server-side only.
+    if (!isDemoLoginAccount(email)) {
       return jsonError('Not found', 404, 'NOT_FOUND');
+    }
+
+    // Fail closed when DEMO_ACCOUNT_PASSWORD is not configured.
+    const demoPassword = getDemoAccountPassword();
+    if (!demoPassword) {
+      return jsonError('Demo login is not configured on this deployment', 503, 'DEMO_NOT_CONFIGURED');
     }
 
     // Self-heal the seeded row (allowlisted addresses only) so the demo works
@@ -70,12 +80,12 @@ export async function POST(req: NextRequest) {
 
     // ── Local Prisma Auth: verify against local database ──────────────────
     const user = await db.user.findUnique({ where: { email } });
-    if (!user || !user.password) {
+    if (!user || !user.password || user.isDemo !== true) {
       await logSecurityEvent('unknown', 'auth.login.failed', `ip=${ip} email=${email}`);
       return jsonError('Invalid credentials', 401, 'INVALID_CREDENTIALS');
     }
 
-    const valid = await bcrypt.compare(password, user.password);
+    const valid = await bcrypt.compare(demoPassword, user.password);
     if (!valid) {
       await logSecurityEvent(user.id, 'auth.login.failed', `ip=${ip} email=${email}`);
       return jsonError('Invalid credentials', 401, 'INVALID_CREDENTIALS');
@@ -87,6 +97,7 @@ export async function POST(req: NextRequest) {
       consentAccepted: user.consentAccepted ?? false,
       dataProcessingConsent: user.dataProcessingConsent ?? false,
       aiTrainingConsent: user.aiTrainingConsent ?? false,
+      isDemo: user.isDemo,
     });
     if (consentErr) return consentErr;
 

@@ -1,7 +1,14 @@
 import { db } from '@/lib/db'
 import { parseTimes } from '@/lib/parse-times'
 import { clockParts, DEFAULT_TZ } from '@/lib/reminder-clock'
+import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { todayStr } from '@/lib/utils'
+
+/** Schedule columns every reminder-creation query must select (C5). */
+export const SCHEDULE_SELECT = {
+  scheduleType: true, daysOfWeek: true, intervalDays: true,
+  startDate: true, endDate: true, frequency: true, createdAt: true,
+} as const
 
 export function localReminderDate(timezone?: string | null): string {
   try {
@@ -11,12 +18,18 @@ export function localReminderDate(timezone?: string | null): string {
   }
 }
 
-/** Create today's pending reminder rows for a medication (idempotent). */
+/**
+ * Create today's pending reminder rows for a medication (idempotent).
+ * When the medication's schedule is supplied, non-due dates (weekly off-day,
+ * interval off-day, PRN, before start / after end) create nothing.
+ */
 export async function ensureTodayRemindersForMed(
   medicationId: string,
   timesRaw: unknown,
   dateIso: string = todayStr(),
+  schedule?: MedicationScheduleFields | null,
 ): Promise<number> {
+  if (schedule && !isMedicationDueOnDate(schedule, dateIso)) return 0
   const times = parseTimes(timesRaw)
   let created = 0
   for (const time of times) {
@@ -45,10 +58,11 @@ export async function ensureTodayRemindersForAllActive(): Promise<number> {
   let after: string | undefined
   let created = 0
   while (true) {
-    const meds: { id: string; times: string; userId: string | null; familyMemberId: string | null }[] =
+    const meds: ({ id: string; times: string; userId: string | null; familyMemberId: string | null } &
+      MedicationScheduleFields)[] =
       await db.medication.findMany({
         where: { active: true, deletedAt: null, ...(after ? { id: { gt: after } } : {}) },
-        select: { id: true, times: true, userId: true, familyMemberId: true },
+        select: { id: true, times: true, userId: true, familyMemberId: true, ...SCHEDULE_SELECT },
         orderBy: { id: 'asc' }, take: size,
       })
     if (!meds.length) break
@@ -71,7 +85,10 @@ export async function ensureTodayRemindersForAllActive(): Promise<number> {
         (m.userId && zones.get(m.userId)) || DEFAULT_TZ
       let date: string
       try { date = clockParts(zone, now).isoDate } catch { date = clockParts(DEFAULT_TZ, now).isoDate }
-      return { id: m.id, date, times: [...new Set(parseTimes(m.times))] }
+      // C5: only due dates get rows — weekly/interval off-days, PRN and
+      // out-of-course dates are skipped entirely.
+      const due = isMedicationDueOnDate(m, date)
+      return { id: m.id, date, times: due ? [...new Set(parseTimes(m.times))] : [] }
     })
     // Include all statuses so a taken or skipped dose is never scheduled again.
     const dates = [...new Set(planned.map(p => p.date))]

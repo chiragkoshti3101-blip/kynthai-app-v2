@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { logAudit } from '@/lib/auth'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit } from '@/lib/api-helpers'
-import { AppointmentStatus } from '@prisma/client'
+import { hasConsentedAppointmentLink } from '@/lib/treatment-relationship'
 import { US_STATES } from '@/lib/patient-verify'
 import { sendInvite, sendFollowUp, sendNotification } from '@/lib/notifications'
 import { logger } from '@/lib/logger'
@@ -158,16 +158,26 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // IDOR: verify this doctor actually treats this patient
-  const treatmentLink = await db.appointment.findFirst({
-    where: {
-      doctorId: profile.id,
-      patientId: patient.id,
-      status: { in: ['confirmed', 'completed', 'pending', 'rescheduled'] as AppointmentStatus[] },
-      deletedAt: null,
-    },
-  })
-  if (!treatmentLink) return jsonError('Forbidden — you do not treat this patient', 403)
+  // IDOR + consent (C2): prescribing requires a patient-consented
+  // appointment link. An unaccepted doctor invitation
+  // (pending_patient_acceptance) — or a prior prescription alone — is not
+  // enough to issue a new prescription.
+  const treatmentLink = await hasConsentedAppointmentLink(profile.id, patient.id)
+  if (!treatmentLink) {
+    await logAudit({
+      userId: u.id,
+      action: 'doctor.prescribe',
+      category: 'access',
+      resourceType: 'User',
+      resourceId: patient.id,
+      httpMethod: 'POST',
+      httpPath: req.nextUrl.pathname,
+      statusCode: 403,
+      outcome: 'forbidden',
+      details: 'Prescribing denied: no patient-consented treatment relationship',
+    })
+    return jsonError('Forbidden — you do not treat this patient', 403)
+  }
 
   const cleanedMeds = body.medications
     .map((m) => ({

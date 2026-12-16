@@ -7,7 +7,8 @@ import { rateLimit } from '@/lib/security'
 import { logger } from '@/lib/logger'
 import { sendReminder } from '@/lib/notifications'
 import { clockParts, DEFAULT_TZ, isDueNow } from '@/lib/reminder-clock'
-import { ensureTodayRemindersForAllActive } from '@/lib/ensure-reminders'
+import { ensureTodayRemindersForAllActive, SCHEDULE_SELECT } from '@/lib/ensure-reminders'
+import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -19,7 +20,7 @@ type ReminderWithOwner = {
   id: string
   date: Date
   time: string
-  medication: {
+  medication: MedicationScheduleFields & {
     id: string
     name: string | null
     dosage: string | null
@@ -101,11 +102,12 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
     if (last === after) throw new Error('Reminder page did not advance')
     after = last
     const medicationIds = [...new Set(rows.map(r => r.medicationId))]
-    const meds: { id: string; userId: string | null; familyMemberId: string | null;
-      name: string | null; dosage: string | null; active: boolean }[] = await db.medication.findMany({
-      where: { id: { in: medicationIds }, active: true, deletedAt: null },
-      select: { id: true, userId: true, familyMemberId: true, name: true, dosage: true, active: true },
-    })
+    const meds: ({ id: string; userId: string | null; familyMemberId: string | null;
+      name: string | null; dosage: string | null; active: boolean } & MedicationScheduleFields)[] =
+      await db.medication.findMany({
+        where: { id: { in: medicationIds }, active: true, deletedAt: null },
+        select: { id: true, userId: true, familyMemberId: true, name: true, dosage: true, active: true, ...SCHEDULE_SELECT },
+      })
     const ids = [...new Set(meds.flatMap(m => m.userId ? [m.userId] : []))]
     const memberIds = [...new Set(meds.flatMap(m => m.familyMemberId ? [m.familyMemberId] : []))]
     type Medication = NonNullable<ReminderWithOwner['medication']>
@@ -185,6 +187,13 @@ async function run(req: NextRequest) {
         // A reminder belongs to the owner-local calendar date. Never fire a
         // yesterday/tomorrow row merely because the HH:MM matches server time.
         if (rowDate !== ownerClock.dateStr) {
+          skipped++
+          continue
+        }
+
+        // C5: never fire a row that exists for a non-due date (legacy rows
+        // created before structured schedules, PRN, finished courses).
+        if (!isMedicationDueOnDate(medication, rowDate)) {
           skipped++
           continue
         }

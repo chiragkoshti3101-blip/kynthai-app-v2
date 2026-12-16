@@ -5,6 +5,7 @@ import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson } from '@
 import { logAudit } from '@/lib/auth'
 import { sanitizeText } from '@/lib/security'
 import { consultMessageSchema } from '@/lib/schemas/security'
+import { DOCTOR_INVITATION_STATUS } from '@/lib/treatment-relationship'
 export const dynamic = 'force-dynamic'
 
 /** Experimental API — backend-only; no production patient UI consumes this route yet. */
@@ -67,6 +68,15 @@ export async function POST(req: NextRequest) {
   const isPatient = user.role === 'patient' && appt.patientId === user.id
   if (!isDoctor && !isPatient) return jsonError('Forbidden', 403)
 
+  // C2: an unaccepted doctor invitation is not a consultation. Messaging
+  // must not become a side channel to the patient — and must never flip
+  // the appointment into a treatment link (see the status update below).
+  // The patient accepts/declines via
+  // /api/doctors/patients/invitations/:appointmentId instead.
+  if (appt.status === DOCTOR_INVITATION_STATUS) {
+    return jsonError('Invitation pending patient acceptance', 403, 'INVITATION_PENDING')
+  }
+
   const senderRole = user.role === 'doctor' ? 'doctor' : 'patient'
   const message = await db.consultMessage.create({
     data: {
@@ -78,7 +88,13 @@ export async function POST(req: NextRequest) {
     },
   })
 
-  await db.appointment.update({ where: { id: appt.id }, data: { status: 'confirmed' } })
+  // Only a patient-booked/accepted `pending` appointment auto-confirms on
+  // first message. Never resurrect cancelled/completed/no_show rows, and
+  // never confirm an unaccepted doctor invitation (blocked above) — that
+  // would manufacture a treatment relationship without patient consent.
+  if (appt.status === 'pending') {
+    await db.appointment.update({ where: { id: appt.id }, data: { status: 'confirmed' } })
+  }
 
   return jsonOk({ message })
 }

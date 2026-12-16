@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  * POST/GET /api/system/seed-demo
  * Auth: Authorization: Bearer $CRON_SECRET
  *
- * Upserts production demo accounts with password Demo@2024 so QA can sign in.
+ * Upserts demo accounts (non-production only; refused in production) with a random password.
  * Both email domains are created (@kynthai.app and @demo.kynthai.app).
  */
 const DEMOS: Array<{ email: string; name: string; role: string }> = [
@@ -30,6 +30,7 @@ const DEMOS: Array<{ email: string; name: string; role: string }> = [
 ]
 
 async function run(req: NextRequest) {
+  // SECURITY (C3): refused unconditionally in production — no env override.
   if (isSeedDemoDisabled()) {
     return jsonError('Not found', 404)
   }

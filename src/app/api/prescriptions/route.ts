@@ -16,6 +16,7 @@ import {
   parseJsonCol,
   checkConsent,
 } from '@/lib/api-helpers'
+import { treatmentLinkAppointmentWhere } from '@/lib/treatment-relationship'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,13 +53,10 @@ export async function GET(req: NextRequest) {
           where: { id: patientId },
           select: { consentAccepted: true, dataProcessingConsent: true },
         }),
+        // Consented appointments only; an unaccepted doctor invitation
+        // (pending_patient_acceptance) is not a treatment link (C2).
         db.appointment.findFirst({
-          where: {
-            patientId,
-            doctorId: profile.id,
-            status: { in: ['confirmed', 'completed', 'pending', 'rescheduled'] as any },
-            deletedAt: null,
-          },
+          where: treatmentLinkAppointmentWhere(profile.id, patientId),
           select: { id: true },
         }),
         db.prescription.findFirst({
