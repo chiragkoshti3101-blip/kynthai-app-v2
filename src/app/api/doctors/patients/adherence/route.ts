@@ -4,6 +4,7 @@ import { logAudit } from '@/lib/auth'
 import { rateLimit } from '@/lib/security'
 import { requireAuth, jsonError, jsonOk } from '@/lib/api-helpers'
 import { todayStr, dateStr } from '@/lib/utils'
+import { TREATMENT_LINK_APPOINTMENT_STATUSES } from '@/lib/treatment-relationship'
 export const dynamic = 'force-dynamic'
 
 // GET /api/doctors/patients/adherence
@@ -23,8 +24,14 @@ export async function GET(req: NextRequest) {
   if (!profile) return jsonError('Doctor profile not found. Submit verification first.', 404)
   if (!profile.verified) return jsonError('Only verified doctors may view patient adherence', 403)
 
+  // Consented links only (C2): adherence/medication counts are clinical
+  // data and must not be exposed for unaccepted invitations.
   const appointments = await db.appointment.findMany({
-    where: { doctorId: profile.id },
+    where: {
+      doctorId: profile.id,
+      status: { in: [...TREATMENT_LINK_APPOINTMENT_STATUSES] },
+      deletedAt: null,
+    },
     include: { patient: true },
   })
   const patientIds = Array.from(new Set(appointments.map(((a: any) => a.patientId))))

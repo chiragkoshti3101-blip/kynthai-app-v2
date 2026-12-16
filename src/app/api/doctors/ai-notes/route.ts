@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/security"
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson } from "@/lib/api-helpers"
 import { logAudit } from '@/lib/auth'
+import { treatmentLinkAppointmentWhere } from '@/lib/treatment-relationship'
 import { logger } from "@/lib/logger"
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
     patientId = apt.patientId
   }
   if (!patientId) return jsonError("patientId or appointmentId required", 400)
-  const treatmentLink = await db.appointment.findFirst({ where: { doctorId: profile.id, patientId } })
+  // Consented link only: unaccepted doctor invitation grants nothing (C2).
+  const treatmentLink = await db.appointment.findFirst({ where: treatmentLinkAppointmentWhere(profile.id, patientId) })
   if (!treatmentLink) return jsonError("You do not treat this patient", 403)
   const interactions = checkDrugInteractions(body.medications || [])
   const diagnosis = body.diagnosis || buildDiagnosis(rawSymptoms)

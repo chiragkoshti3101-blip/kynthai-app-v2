@@ -28,6 +28,10 @@ enum UserRole {
 }
 
 enum AppointmentStatus {
+  // Doctor-initiated invitation to an existing patient. Grants NO chart,
+  // document or prescribing access until the patient accepts, which moves
+  // the appointment to `pending`. See src/lib/treatment-relationship.ts.
+  pending_patient_acceptance
   pending
   confirmed
   rescheduled
@@ -466,7 +470,14 @@ model Medication {
   dosage              String?
   dosage_enc          String?             @map("dosage_enc")
   times               String
-  frequency           String
+  frequency           String // display text only; scheduler reads the structured fields below
+  // Structured schedule (C5): 'daily' | 'weekly' | 'interval' | 'prn'.
+  // Null on pre-migration rows = derive from frequency (see medication-schedule.ts).
+  scheduleType        String?
+  daysOfWeek          Int[]               @default([]) // weekly: 0=Sunday … 6=Saturday
+  intervalDays        Int? // interval: every N days (2 = every other day)
+  startDate           DateTime? // first due date; also the interval anchor
+  endDate             DateTime? // last due date, inclusive; null = open-ended
   instructions        String?
   instructions_enc    String?             @map("instructions_enc")
   notes               String?

@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { signSessionToken } from '@/lib/session-signing';
+import { isDemoLoginBlocked, isDemoSessionUser, isProductionEnvironment } from '@/lib/demo-policy';
 
 /**
  * Auth callback route — handles OAuth (Google, GitHub, etc.) and magic link flows.
@@ -45,9 +46,17 @@ export async function GET(request: NextRequest) {
       let syncedUserId: string | undefined;
       try {
         const { data: { user } } = await supabase.auth.getUser();
+        // SECURITY (C3): OAuth/magic-link must not create a production
+        // session for a demo identity or demo-flagged profile.
+        if (user && isDemoLoginBlocked(user.email)) {
+          return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
+        }
         if (user) {
           const { syncSupabaseUser } = await import('@/lib/supabase/sync');
           const profile = await syncSupabaseUser(user);
+          if (isProductionEnvironment() && profile && isDemoSessionUser(profile)) {
+            return NextResponse.redirect(`${origin}/login?error=demo_disabled`);
+          }
           syncedUserId = profile?.id ?? user.id;
         }
       } catch {

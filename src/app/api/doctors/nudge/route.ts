@@ -4,6 +4,7 @@ import { logAudit } from '@/lib/auth'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit } from '@/lib/api-helpers'
 import { sendNudge } from '@/lib/notifications'
+import { treatmentLinkAppointmentWhere } from '@/lib/treatment-relationship'
 export const dynamic = 'force-dynamic'
 
 // POST /api/doctors/nudge
@@ -26,9 +27,10 @@ export async function POST(req: NextRequest) {
   if (!profile) return jsonError('Doctor profile not found. Submit verification first.', 404)
   if (!profile.verified) return jsonError('Only verified doctors may nudge patients', 403)
 
-  // IDOR: ensure patient is linked to this doctor.
+  // IDOR + consent (C2): only a patient-consented appointment link puts a
+  // patient in this doctor's panel; an unaccepted invitation does not.
   const linked = await db.appointment.findFirst({
-    where: { doctorId: profile.id, patientId: body.patientId },
+    where: treatmentLinkAppointmentWhere(profile.id, body.patientId),
   })
   if (!linked) return jsonError('Patient is not in your panel', 403)
 

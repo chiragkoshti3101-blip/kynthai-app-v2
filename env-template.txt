@@ -76,5 +76,6 @@ NEXT_PUBLIC_ENABLE_HIPAA_MODE=true
 NEXT_PUBLIC_ENABLE_CCPA_MODE=true
 NEXT_PUBLIC_ENABLE_STRIPE_US=true
 NEXT_PUBLIC_ENABLE_DEMO=false
+DEMO_ACCOUNT_PASSWORD=
 
 # ─── AI / ML ────────────────────────────────────────────────────────────────

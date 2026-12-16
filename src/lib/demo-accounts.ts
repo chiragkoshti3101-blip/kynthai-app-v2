@@ -1,14 +1,16 @@
 /**
- * The public product demo signs in with seeded, read-only identities that all
- * share one password. That password is retired for every other account on a
- * deployed host (see the DEMO_DISABLED guard in /api/auth/login), so this
- * allowlist is the single place that decides which identities may use it.
+ * The four seeded demo identities that may use the demo sign-in flow on
+ * non-production deployments (see demo-policy.ts: demo login is blocked
+ * unconditionally in production).
  *
- * Admin is deliberately NOT a demo sign-in: it can read every account, and the
- * demo only ever needs the four user-facing portals.
+ * The shared demo password is NOT defined here and must never be hardcoded
+ * in client-shipped code. It is read server-side only from the
+ * DEMO_ACCOUNT_PASSWORD environment variable (see demo-password.ts); when
+ * that variable is unset, demo login fails closed.
+ *
+ * Admin is deliberately NOT a demo sign-in: it can read every account, and
+ * the demo only ever needs the four user-facing portals.
  */
-export const DEMO_LOGIN_PASSWORD = 'Demo@2024'
-
 export const DEMO_LOGIN_EMAILS: readonly string[] = [
   'patient@demo.kynthai.app',
   'priya@demo.kynthai.app',

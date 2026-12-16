@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { logAudit } from '@/lib/auth'
+import { treatmentLinkAppointmentWhere } from '@/lib/treatment-relationship'
 import { rateLimit, sanitizeText } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson } from '@/lib/api-helpers'
 import { createDoctorNoteSchema } from '@/lib/schemas/security'
@@ -80,8 +81,9 @@ export async function POST(req: NextRequest) {
   const patient = await db.user.findUnique({ where: { id: body.patientId } })
   if (!patient) return jsonError('Patient not found', 404)
 
+  // Consented link only: unaccepted doctor invitation grants nothing (C2).
   const treatmentLink = await db.appointment.findFirst({
-    where: { doctorId: profile.id, patientId: patient.id },
+    where: treatmentLinkAppointmentWhere(profile.id, patient.id),
   })
   if (!treatmentLink) return jsonError('You do not treat this patient', 403)
 

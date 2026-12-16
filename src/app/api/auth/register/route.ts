@@ -25,6 +25,7 @@ import { verifyTurnstileToken, isCaptchaConfigured } from '@/lib/captcha';
 import { checkEnrollmentGate } from '@/lib/fraud-guard';
 import { createSafeServerClient } from '@/lib/supabase/get-server-client';
 import { withTimeout } from '@/lib/with-timeout';
+import { isDemoIdentityEmail } from '@/lib/demo-policy';
 export const dynamic = 'force-dynamic';
 
 const WEAK_PASSWORDS = new Set([
@@ -90,6 +91,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isValidEmail(email)) return jsonError('Valid email is required', 400);
+
+    // SECURITY (C3): demo identities are seeded synthetic accounts, never
+    // self-registered — in any environment. Allowing registration of a
+    // demo address would let a stranger claim a demo identity (and, outside
+    // production, a read-only provider portal) before it is seeded.
+    if (isDemoIdentityEmail(email)) {
+      return jsonError('Registration is not available for this account. Contact support if you believe this is a mistake.', 403, 'DEMO_DISABLED');
+    }
 
     // ── CAPTCHA verification ──────────────────────────────────────────
     if (isCaptchaConfigured()) {

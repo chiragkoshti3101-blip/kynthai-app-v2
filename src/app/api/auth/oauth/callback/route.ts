@@ -15,6 +15,7 @@ import { logAudit } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 import { signSessionToken } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
+import { isDemoLoginBlocked, isDemoSessionUser, isProductionEnvironment } from '@/lib/demo-policy';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,10 +56,25 @@ export async function GET(req: NextRequest) {
 
     const user = data.user;
 
+    // SECURITY (C3): OAuth must not become a side door for demo identities
+    // in production. Refuse before profile sync and before any session
+    // cookie from the exchange is applied to the response.
+    if (isDemoLoginBlocked(user.email)) {
+      await logAudit(user.id, 'auth.oauth.demo-blocked', 'demo identity refused in production', 'security');
+      return NextResponse.redirect(`${origin}/auth?error=demo_disabled`);
+    }
+
     // Sync the user profile to Prisma
     try {
       const { syncSupabaseUser } = await import('@/lib/supabase/sync');
       const profile = await syncSupabaseUser(user);
+
+      // Backstop: a demo-flagged profile never gets a production session,
+      // even if its email is not a known demo identity.
+      if (isProductionEnvironment() && profile && isDemoSessionUser(profile)) {
+        await logAudit(user.id, 'auth.oauth.demo-blocked', 'demo profile refused in production', 'security');
+        return NextResponse.redirect(`${origin}/auth?error=demo_disabled`);
+      }
 
       // Determine the correct portal redirect based on role
       const role = profile?.role || 'patient';

@@ -8,6 +8,8 @@ import { recordAudit, recordAuditSync, AuditContext, AuditCategory } from './aud
 import { rateLimit, rateLimitProduction, getIp } from './security';
 import { checkCsrf } from './csrf';
 import { db, isDatabaseConfigured } from './db';
+import { demoSessionDenial, isDemoSessionUser, isProductionEnvironment } from './demo-policy';
+import { getDemoAccountPassword } from './demo-password';
 import type { User } from '@prisma/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
@@ -389,6 +391,26 @@ export async function requireAuth(
     deletedAt: null,
   } as User;
 
+  // SECURITY (C3): server-side demo-session enforcement, centralised here
+  // so every requireAuth/requireRole/requireAdmin route inherits it.
+  // Production: demo sessions are rejected entirely (any method) — a stale
+  // or pre-existing demo cookie must not read or write real data.
+  // Non-production: demo sessions are read-only — non-GET requests are
+  // denied except auth logout/session endpoints (see demo-policy.ts).
+  const demoDenial = demoSessionDenial(user, req.method, req.nextUrl.pathname);
+  if (demoDenial === 'production') {
+    return {
+      response: jsonError('Demo accounts are not available on this deployment.', 403, 'DEMO_DISABLED'),
+      user: null,
+    };
+  }
+  if (demoDenial === 'read-only') {
+    return {
+      response: jsonError('Demo accounts are read-only.', 403, 'DEMO_READ_ONLY'),
+      user: null,
+    };
+  }
+
   // US privacy enforcement: block any unconsented user from accessing sensitive health data endpoints.
   // The consent-granting endpoint itself (PATCH /api/user/consent) opts out via
   // skipConsentCheck — otherwise a user who has never consented could never
@@ -438,23 +460,21 @@ export async function requireRole(
 }
 
 /**
- * Pure, unit-testable guard: seeded demo / known-credential accounts must
- * never reach admin writes on a real production deployment. The demo admin
- * is provisioned with a known password (Demo@2024) and CAPTCHA is skipped
- * for @demo. accounts, so this is the credential-independent backstop.
+ * Pure, unit-testable guard: seeded demo accounts must never reach admin
+ * endpoints on a production deployment. requireAuth already rejects demo
+ * sessions entirely in production; this remains as the credential- and
+ * route-independent backstop for requireAdmin.
  *
- * Keyed on VERCEL_ENV (the real deploy target), NOT NODE_ENV: the E2E test
- * server also runs NODE_ENV=production but is a plain `next start` (no
- * VERCEL_ENV) and intentionally exercises the demo admin.
+ * Production fails closed on EITHER signal (NODE_ENV or VERCEL_ENV, see
+ * demo-policy.ts). Note this also blocks the demo admin on a plain
+ * `next start` E2E harness (NODE_ENV=production, no VERCEL_ENV) — E2E must
+ * use a non-production build or a real test admin, never a demo identity.
  */
 export function isDemoAdminBlockedInProduction(user: {
   isDemo?: boolean;
   email?: string | null;
 }): boolean {
-  return (
-    process.env.VERCEL_ENV === 'production' &&
-    (user.isDemo === true || user.email === 'admin@demo.kynthai.app')
-  );
+  return isProductionEnvironment() && isDemoSessionUser(user);
 }
 
 export async function requireAdmin(
@@ -641,7 +661,7 @@ export function assertOwnership(sessionUserId: string, resourceUserId?: string |
 export function checkAiConsent(
   user: { aiTrainingConsent: boolean; isDemo?: boolean },
 ): NextResponse | null {
-  if (user.isDemo && process.env.NODE_ENV !== 'production') return null;
+  if (user.isDemo && !isProductionEnvironment()) return null;
   if (!user.aiTrainingConsent) {
     return applyStandardHeaders(
       NextResponse.json(
@@ -662,9 +682,10 @@ export function checkConsent(
   },
   req?: NextRequest
 ): NextResponse | null {
-  // Demo accounts bypass consent ONLY in dev — never in production, even if ENABLE_DEMO=true.
-  // This prevents accidental privacy violations if demo mode is misconfigured.
-  if (user.isDemo && process.env.NODE_ENV !== 'production') return null;
+  // Demo accounts bypass consent ONLY outside production — never in
+  // production, even if ENABLE_DEMO=true. This prevents accidental privacy
+  // violations if demo mode is misconfigured.
+  if (user.isDemo && !isProductionEnvironment()) return null;
 
   if (!user.consentAccepted) {
     return applyStandardHeaders(
@@ -793,10 +814,13 @@ export async function auditSecurity(
  * Demo accounts are NEVER created in production regardless of flags.
  */
 export async function ensureDemoUsers(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') return;
+  if (isProductionEnvironment()) return;
   if (process.env.ENABLE_DEMO !== 'true') return;
   const { hashPassword } = await import('./auth');
-  const DEMO_PASSWORD = await hashPassword('Demo@2024');
+  // Fail closed: no DEMO_ACCOUNT_PASSWORD configured, no demo seeding.
+  const demoPassword = getDemoAccountPassword();
+  if (!demoPassword) return;
+  const DEMO_PASSWORD = await hashPassword(demoPassword);
   const demos = [
     { email: 'patient@demo.kynthai.app', name: 'Demo Patient', role: 'patient' },
     { email: 'caretaker@demo.kynthai.app', name: 'Demo Family', role: 'caretaker' },

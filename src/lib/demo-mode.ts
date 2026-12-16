@@ -10,15 +10,18 @@ export function isDemoEnabled(): boolean {
 }
 
 /**
- * Explicit demo sign-in is safe to expose in production because it performs a
- * normal, authenticated login against the seeded read-only account. Keep this
- * separate from isDemoEnabled(): that flag also controls the development-only
- * unauthenticated portal bypass used by local previews and middleware.
+ * Demo sign-in is a non-production convenience only (C3): demo identities
+ * are blocked at login and demo sessions are rejected entirely in
+ * production (see demo-policy.ts), so the "Try the demo" UI must not be
+ * offered there either. NODE_ENV is inlined into client bundles, which
+ * makes this check effective in the browser; the server-side login block
+ * remains authoritative. Keep this separate from isDemoEnabled(): that
+ * flag also controls the development-only unauthenticated portal bypass
+ * used by local previews and middleware.
  */
 export function isDemoLoginEnabled(): boolean {
-  // The "Try the demo" sign-in logs into the seeded, read-only demo identities.
-  // It is part of the public product demo, so it is ON by default; a deployment
-  // that does not want it can set NEXT_PUBLIC_ENABLE_DEMO_LOGIN=false.
+  if (process.env.NODE_ENV === 'production') return false
+  if (process.env.VERCEL_ENV === 'production') return false
   const explicit = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN
   return explicit !== 'false'
 }

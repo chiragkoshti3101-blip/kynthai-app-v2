@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 import { clockParts, DEFAULT_TZ } from '@/lib/reminder-clock'
+import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
+import { SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { sendNotification } from '@/lib/notifications'
 
 const GROUP = 50
@@ -14,7 +16,23 @@ type Account = {
 type Dose = {
   id: string; date: Date; time: string; medicationId: string; reminderCount: number
 }
-type Medicine = { id: string; userId: string; familyMemberId: string | null }
+type Medicine = {
+  id: string; userId: string | null; familyMemberId: string | null
+  /** Resolved owner: userId, or the family owner for legacy null rows (C4). */
+  ownerId: string
+} & MedicationScheduleFields
+
+/**
+ * Owner account for a medication. Family-path meds were historically stored
+ * with userId null (C4); their owner is the family owner, resolved via
+ * familyMember -> family. Returns null when neither exists.
+ */
+export function resolveMedicationOwnerId(
+  med: { userId: string | null; familyMemberId: string | null },
+  familyOwnerId?: string | null,
+): string | null {
+  return med.userId ?? familyOwnerId ?? null
+}
 type Outcome = 'escalated' | 'skipped' | 'failed'
 
 function settings(user: Account) {
@@ -119,7 +137,7 @@ async function recipients(med: Medicine, owner: Account, dueAt: number) {
 }
 
 async function processDose(dose: Dose, med: Medicine, background: boolean, now: Date): Promise<Outcome> {
-  const owner = await account(med.userId)
+  const owner = await account(med.ownerId)
   if (!owner || !settings(owner)) return 'skipped'
   const due = dueTime(dose, owner, now)
   if (due === null || (background && !allowsFollowUp(owner, due, false))) return 'skipped'
@@ -189,12 +207,42 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
     if (eligible.length) {
       let cursor: string | undefined
       for (;;) {
-        const meds: Medicine[] = await db.medication.findMany({
-          where: { userId: { in: eligible.map(u => u.id) }, active: true, deletedAt: null,
+        // C4: also load legacy family meds stored with userId null; their
+        // owner is resolved via familyMember -> family below and only
+        // processed on the page that contains that owner, so escalation
+        // works even before the backfill migration runs.
+        const rows: (Omit<Medicine, 'ownerId'>)[] = await db.medication.findMany({
+          where: {
+            OR: [
+              { userId: { in: eligible.map(u => u.id) } },
+              { userId: null, familyMemberId: { not: null } },
+            ],
+            active: true, deletedAt: null,
             ...(cursor ? { id: { gt: cursor } } : {}) },
-          select: { id: true, userId: true, familyMemberId: true }, orderBy: { id: 'asc' }, take: GROUP,
+          select: { id: true, userId: true, familyMemberId: true, ...SCHEDULE_SELECT },
+          orderBy: { id: 'asc' }, take: GROUP,
         })
-        if (!meds.length) break
+        if (!rows.length) break
+        const eligibleIds = new Set(eligible.map(u => u.id))
+        const unresolved = rows.filter(m => !m.userId && m.familyMemberId)
+        const familyOwners = new Map<string, string>()
+        if (unresolved.length) {
+          const members: { id: string; family: { ownerId: string; deletedAt: Date | null } | null }[] =
+            await db.familyMember.findMany({
+              where: { id: { in: [...new Set(unresolved.map(m => m.familyMemberId!))] } },
+              select: { id: true, family: { select: { ownerId: true, deletedAt: true } } },
+            })
+          for (const member of members) {
+            if (member.family && !member.family.deletedAt) {
+              familyOwners.set(member.id, member.family.ownerId)
+            }
+          }
+        }
+        const meds: Medicine[] = rows.flatMap(m => {
+          const ownerId = resolveMedicationOwnerId(
+            m, m.familyMemberId ? familyOwners.get(m.familyMemberId) : null)
+          return ownerId && eligibleIds.has(ownerId) ? [{ ...m, ownerId }] : []
+        })
         const byId = new Map(meds.map(m => [m.id, m]))
         const byOwner = new Map(eligible.map(u => [u.id, u]))
         const doses: Dose[] = await db.reminder.findMany({
@@ -208,15 +256,19 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
             stats.checked++
             try {
               const med = byId.get(dose.medicationId)
-              const owner = med && byOwner.get(med.userId)
-              if (!med || !owner || dueTime(dose, owner, now) === null) { stats.skipped++; return }
+              const owner = med && byOwner.get(med.ownerId)
+              // C5: never escalate a dose on a non-due date (PRN, weekly /
+              // interval off-day, outside the course) even if a legacy
+              // reminder row exists for it.
+              if (!med || !owner || !isMedicationDueOnDate(med, dose.date) ||
+                  dueTime(dose, owner, now) === null) { stats.skipped++; return }
               const outcome = await processDose(dose, med, background, now)
               stats[outcome]++
             } catch { stats.failed++ }
           }))
         }
-        if (meds.length < GROUP) break
-        const last = meds[meds.length - 1].id
+        if (rows.length < GROUP) break
+        const last = rows[rows.length - 1].id
         if (last === cursor) throw new Error('Medication page did not advance')
         cursor = last
       }

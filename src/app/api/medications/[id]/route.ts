@@ -14,6 +14,7 @@ import {
 import { updateMedicationSchema } from '@/lib/schemas';
 import { toISODateTime } from '@/lib/utils';
 import { userOwnsMedication } from '@/lib/medication-access';
+import { scheduleDataForWrite, isMedicationDueOnDate, toDateStr } from '@/lib/medication-schedule';
 export const dynamic = 'force-dynamic';
 
 // GET /api/medications/[id]
@@ -76,6 +77,25 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.color !== undefined) data.color = sanitizeText(body.color, 30);
   if (body.active !== undefined) data.active = !!body.active;
   if (body.stockRemaining !== undefined) data.stockRemaining = Number(body.stockRemaining) ?? null;
+  // C4: self-heal legacy family meds stored with a null owner. Ownership
+  // was just verified, so the caller is the family owner in that case.
+  if (!med.userId && med.familyMemberId) data.userId = u.id;
+  // C5: structured schedule. Explicit fields merge over the stored ones; a
+  // frequency-only change re-derives the schedule from the new text.
+  const scheduleTouched = body.frequency !== undefined || body.scheduleType !== undefined ||
+    body.daysOfWeek !== undefined || body.intervalDays !== undefined ||
+    body.startDate !== undefined || body.endDate !== undefined;
+  if (scheduleTouched) {
+    const merged = {
+      scheduleType: body.scheduleType ?? (body.frequency !== undefined ? undefined : med.scheduleType),
+      daysOfWeek: body.daysOfWeek ?? med.daysOfWeek,
+      intervalDays: body.intervalDays ?? med.intervalDays,
+      startDate: body.startDate !== undefined ? body.startDate : toDateStr(med.startDate),
+      endDate: body.endDate !== undefined ? body.endDate : toDateStr(med.endDate),
+      frequency: (data.frequency as string | undefined) ?? med.frequency,
+    };
+    Object.assign(data, scheduleDataForWrite(merged, new Date().toISOString().slice(0, 10)));
+  }
 
   const updated = await db.medication.update({ where: { id }, data });
 
@@ -85,14 +105,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   // one drug" bug). Drop pending rows from today onward — taken/missed history
   // is preserved — and regenerate today's rows from the new times immediately
   // (future days regenerate via the daily schedule cron/GET auto-create).
-  if (body.times !== undefined) {
+  if (body.times !== undefined || scheduleTouched) {
     try {
       const todayDate = new Date();
       todayDate.setHours(0, 0, 0, 0);
       await db.reminder.deleteMany({
         where: { medicationId: id, date: { gte: todayDate }, status: 'pending' },
       });
-      const times = parseTimes(updated.times);
+      // C5: regenerate today only when the new schedule is due today.
+      const times = isMedicationDueOnDate(updated, todayDate.toISOString().slice(0, 10))
+        ? parseTimes(updated.times) : [];
       const todayIso = new Date(toISODateTime(todayDate.toISOString().slice(0, 10)));
       for (const t of times) {
         await db.reminder.upsert({

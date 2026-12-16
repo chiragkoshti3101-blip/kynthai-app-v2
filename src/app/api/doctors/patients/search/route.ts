@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, jsonError, jsonOk } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
+import { TREATMENT_LINK_APPOINTMENT_STATUSES } from '@/lib/treatment-relationship'
 import { logger } from '@/lib/logger'
 export const dynamic = 'force-dynamic'
 
@@ -31,8 +32,14 @@ export async function GET(req: NextRequest) {
     })
     if (!profile) return jsonOk({ patients: [] })
 
+    // Consented links only (C2): patients who have not accepted this
+    // doctor's invitation must not surface in panel search.
     const linkedAppointments = await db.appointment.findMany({
-      where: { doctorId: profile.id },
+      where: {
+        doctorId: profile.id,
+        status: { in: [...TREATMENT_LINK_APPOINTMENT_STATUSES] },
+        deletedAt: null,
+      },
       select: { patientId: true },
     })
     const linkedPatientIds = [...new Set(linkedAppointments.map((a: any) => a.patientId))]

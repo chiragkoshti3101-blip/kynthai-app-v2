@@ -27,6 +27,15 @@ curl() {
       body='{"status":"ok","checks":{"database":"ok"}}' ;;
     */api/reminders/schedule)
       body='{"medicationsScanned":1,"remindersCreated":1}' ;;
+    */api/reminders/escalate)
+      echo escalate >> "$TRACE"
+      case "$CASE" in
+        server) status=503 ;;
+        partial) fail=1 ;;
+        timeout) return 28 ;;
+      esac
+      body="{\"checked\":true,\"failed\":$fail,\"example\":\"SYNTHETIC_BODY_MARKER\"}"
+      if [[ "$CASE" == malformed ]]; then body='SYNTHETIC_BODY_MARKER'; fi ;;
     */api/reminders/send?mode=*)
       mode="${path##*=}"
       echo "$mode" >> "$TRACE"

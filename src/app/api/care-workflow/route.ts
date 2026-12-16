@@ -6,6 +6,7 @@ import { sanitizeText } from '@/lib/security'
 import { checkCsrf } from '@/lib/csrf'
 import { logger } from '@/lib/logger'
 import { sendNotification } from '@/lib/notifications'
+import { TREATMENT_LINK_APPOINTMENT_STATUSES } from '@/lib/treatment-relationship'
 export const dynamic = 'force-dynamic'
 
 // GET /api/care-workflow — Full care timeline for a patient.
@@ -31,9 +32,15 @@ export async function GET(req: NextRequest) {
       targetPatientId = patientId || u.id
     } else if (u.role === 'doctor') {
       if (!patientId) return jsonError('patientId required for doctors', 400)
-      // Verify doctor treats this patient
+      // Verify doctor treats this patient. Consented appointments only: an
+      // unaccepted doctor invitation is not a treatment link (C2).
       const link = await db.appointment.findFirst({
-        where: { patientId, doctor: { userId: u.id } },
+        where: {
+          patientId,
+          doctor: { userId: u.id },
+          status: { in: [...TREATMENT_LINK_APPOINTMENT_STATUSES] },
+          deletedAt: null,
+        },
       })
       if (!link) return jsonError('You do not treat this patient', 403)
       targetPatientId = patientId

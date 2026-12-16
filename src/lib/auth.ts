@@ -7,12 +7,15 @@ import { createServerClient } from '@supabase/ssr';
 import { db } from './db';
 import { recordAuditSync } from './audit-logger';
 import { auditUserId } from './audit-actor';
+import { treatmentLinkAppointmentWhere } from './treatment-relationship';
+import { isDemoSessionUser, isProductionEnvironment } from './demo-policy';
 
 export interface AuthUser {
   id: string;
   email: string;
   role: string;
   name?: string;
+  isDemo?: boolean;
 }
 
 /**
@@ -51,14 +54,18 @@ export async function getAuthUser(): Promise<AuthUser | null> {
         // Get user profile for role
         const p = await db.user.findUnique({
           where: { id: user.id },
-          select: { id: true, email: true, role: true, name: true },
+          select: { id: true, email: true, role: true, name: true, isDemo: true },
         });
+        // SECURITY (C3): demo sessions are rejected entirely in production,
+        // including on getAuthUser paths that bypass requireAuth.
+        if (p && isProductionEnvironment() && isDemoSessionUser(p)) return null;
         if (p) {
           return {
             id: p.id,
             email: p.email,
             role: p.role,
             name: p.name || undefined,
+            isDemo: p.isDemo,
           };
         }
       }
@@ -93,14 +100,16 @@ export async function getAuthUser(): Promise<AuthUser | null> {
       if (active) {
         const user = await db.user.findUnique({
           where: { id: active },
-          select: { id: true, email: true, role: true, name: true },
+          select: { id: true, email: true, role: true, name: true, isDemo: true },
         });
+        if (user && isProductionEnvironment() && isDemoSessionUser(user)) return null;
         if (user) {
           return {
             id: user.id,
             email: user.email,
             role: user.role,
             name: user.name || undefined,
+            isDemo: user.isDemo,
           };
         }
       }
@@ -293,13 +302,10 @@ export async function canAccessDocument(
         where: { id: document.userId },
         select: { consentAccepted: true, dataProcessingConsent: true },
       }),
+      // Consented appointments only: a doctor's unaccepted invitation
+      // (pending_patient_acceptance) is not a treatment relationship (C2).
       db.appointment.findFirst({
-        where: {
-          doctorId: profile.id,
-          patientId: document.userId,
-          status: { in: ['pending', 'confirmed', 'rescheduled', 'completed'] },
-          deletedAt: null,
-        },
+        where: treatmentLinkAppointmentWhere(profile.id, document.userId),
         select: { id: true },
       }),
       db.prescription.findFirst({

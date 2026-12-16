@@ -5,6 +5,8 @@ import { sanitizeText, rateLimit } from '@/lib/security'
 import { parseTimes } from '@/lib/parse-times'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit, parseJsonCol, checkConsent, validateBody, isResponseError } from '@/lib/api-helpers'
 import { createMedicationSchema } from '@/lib/schemas'
+import { scheduleDataForWrite, isMedicationDueOnDate } from '@/lib/medication-schedule'
+import { ensureTodayRemindersForMed, localReminderDate } from '@/lib/ensure-reminders'
 import { todayStr } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 
@@ -110,19 +112,43 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     )
   }
 
+  // C4: owner is the family owner (not null, not the calling caretaker) —
+  // the follow-up sweep loads meds by owner and requires
+  // family.ownerId === owner for managed profiles, so this is the only
+  // value under which missed-dose escalation can fire.
+  const owner = await db.user.findUnique({
+    where: { id: member.family.ownerId },
+    select: { timezone: true },
+  })
+  const frequency = sanitizeText(body.frequency, 60) || 'Daily'
+  const schedule = scheduleDataForWrite(
+    { ...body, frequency },
+    localReminderDate(owner?.timezone).slice(0, 10),
+  )
+
   const med = await db.medication.create({
     data: {
       familyMemberId: id,
-      userId: null,
+      userId: member.family.ownerId,
       name:       sanitizeText(body.name, 120),
       dosage:     sanitizeText(body.dosage, 60),
       times:      JSON.stringify(body.times),
-      frequency:  sanitizeText(body.frequency, 60) || 'Daily',
+      frequency,
+      ...schedule,
       instructions: body.instructions || null,
       color:      sanitizeText(body.color, 30) || 'emerald',
       active:     true,
     },
   })
+
+  try {
+    const todayIso = localReminderDate(owner?.timezone)
+    if (isMedicationDueOnDate(schedule, todayIso)) {
+      await ensureTodayRemindersForMed(med.id, body.times, todayIso, schedule)
+    }
+  } catch {
+    /* reminder rows are best-effort; cron backfills */
+  }
 
   await logAudit(u.id, 'family.member.med.add', `member=${id} med=${med.id}`)
   return jsonOk({ ...med, times: parseTimes(med.times) })

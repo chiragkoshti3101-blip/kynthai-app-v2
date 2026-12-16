@@ -6,6 +6,7 @@ import { parseTimes } from '@/lib/parse-times'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit, checkConsent } from '@/lib/api-helpers'
 import { ReminderStatus } from '@prisma/client'
 import { todayStr, toISODateTime } from '@/lib/utils'
+import { isMedicationDueOnDate } from '@/lib/medication-schedule'
 export const dynamic = 'force-dynamic'
 
 // GET /api/reminders?date=YYYY-MM-DD&familyMemberId=...
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
   const medIds = meds.map((m) => m.id)
   const candidates: { medicationId: string; date: string; time: string }[] = []
   for (const med of meds) {
+    // C5: no auto-created rows on non-due dates (weekly/interval off-days,
+    // PRN, before start / after end).
+    if (!isMedicationDueOnDate(med, rawDate.slice(0, 10))) continue
     // ponytail: parseTimes tolerates legacy comma-format rows instead of
     // skipping them (previous behavior) — a corrupt row degrades to 09:00.
     const times = parseTimes(med.times)

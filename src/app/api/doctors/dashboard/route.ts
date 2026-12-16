@@ -7,6 +7,7 @@ import { doctorLoyaltyTier, effectiveFeePct, DOCTOR_BASE_FEE_PCT } from '@/lib/c
 import { getDoctorTierConfig } from '@/lib/doctor-subscription'
 import { isDemoUser } from '@/lib/demo-mode'
 import { ensureDemoDoctorProfile } from '@/lib/demo-profiles'
+import { TREATMENT_LINK_APPOINTMENT_STATUSES } from '@/lib/treatment-relationship'
 export const dynamic = 'force-dynamic'
 
 // GET /api/doctors/dashboard
@@ -42,8 +43,13 @@ export async function GET(req: NextRequest) {
   const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
   const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 1)
 
+  // Consented links only (C2): unaccepted invitations must not surface
+  // patient identity or visit history on the dashboard.
   const appointments = await db.appointment.findMany({
-    where: { doctorId: profile.id },
+    where: {
+      doctorId: profile.id,
+      status: { in: [...TREATMENT_LINK_APPOINTMENT_STATUSES, 'cancelled', 'no_show'] },
+    },
     include: { patient: true },
     orderBy: { scheduledAt: 'desc' },
     take: 200,

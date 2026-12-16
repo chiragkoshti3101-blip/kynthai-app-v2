@@ -1,0 +1,42 @@
+-- Audit C2: a verified doctor could add any existing patient by
+-- email/ID/phone, which created a `pending` appointment that every
+-- treatment-relationship check (chart, documents, prescribing) treated as
+-- consent. Doctor-added patients now start as invitations in a dedicated
+-- status that grants no clinical access until the patient accepts
+-- (acceptance moves the row to `pending`).
+--
+-- Apply BEFORE deploying the code that writes this status: inserts with an
+-- unknown enum value fail closed (the add-patient request errors), they do
+-- not silently grant access. `ADD VALUE` may run inside a transaction on
+-- PostgreSQL 12+ as long as the new value is not used in the same
+-- transaction; this migration does not use it.
+--
+-- The slot-overlap exclusion constraint intentionally does not cover
+-- `pending_patient_acceptance`: an unaccepted invitation must not hold a
+-- clinic slot. Acceptance re-checks overlap and surfaces 409 if the slot
+-- was taken in the meantime.
+
+ALTER TYPE "AppointmentStatus"
+  ADD VALUE IF NOT EXISTS 'pending_patient_acceptance';
+
+-- Backfill consideration (NOT executed automatically):
+-- Existing `pending` rows are indistinguishable between patient-booked
+-- appointments (consent given, must keep working) and doctor-created panel
+-- adds (no consent). Blindly converting all `pending` rows would break
+-- legitimate patient bookings, so no data migration is performed here.
+-- Before/with this deploy, ops should review pending appointments that look
+-- doctor-created (the old add-patient path used reason 'Initial
+-- consultation' at the doctor's consultationFee with commission 0) and,
+-- for any the patient did not book, either cancel them or move them to
+-- 'pending_patient_acceptance' so the patient can accept/decline:
+--
+--   SELECT a."id", a."doctorId", a."patientId", a."scheduledAt", a."createdAt"
+--   FROM "appointments" a
+--   WHERE a.status = 'pending'
+--     AND a."deletedAt" IS NULL
+--     AND a.reason = 'Initial consultation'
+--     AND a.commission = 0;
+--
+-- Likewise review prescriptions/chart access that may have been obtained
+-- through such rows; a pre-existing prescription still counts as a legacy
+-- treatment link for read access (see src/lib/treatment-relationship.ts).
