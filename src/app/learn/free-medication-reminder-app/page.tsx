@@ -7,18 +7,18 @@ const FAQS = [
   { q: 'What features does Kynthai free plan include?', a: 'The free plan includes 1 member profile, up to 10 medications, 3 AI chats per day, smart reminders with snooze and streaks, and drug interaction checks. No credit card required.' },
   { q: 'What is the best free pill reminder app with family sharing?', a: 'Kynthai free tier supports 1 member with up to 10 medications, reminders with snooze, and drug interaction checking. Family sharing for up to 4 members with caregiver alerts is Family Pro.' },
   { q: 'Can I use a medication reminder app for multiple family members for free?', a: 'Kynthai free plan supports 1 member profile. For up to 4 family members with shared caregiver dashboards, the Family Pro plan ($39.99/month) is available. Launch pricing offers $19.99/month for the first 3 months.' },
-  { q: 'Are free medication reminder apps effective?', a: 'Yes. Free medication reminder apps like Kynthai provide smart notifications, adherence tracking, and caregiver alerts that significantly improve medication adherence compared to phone alarms or pill organizers alone.' },
+  { q: 'Are free medication reminder apps effective?', a: 'Yes. Free medication reminder apps like Kynthai provide smart notifications and adherence tracking that significantly improve medication adherence compared to phone alarms or pill organizers alone.' },
   { q: 'Do free medication reminder apps have ads?', a: 'Kynthai free plan does not include ads. The free tier is supported by paid plan upgrades. All core medication reminder and safety features are available without ads.' },
 ]
 
 export const metadata: Metadata = {
-  title: 'Free Medication Reminder App with Caregiver Alerts — Kynthai',
+  title: 'Free Medication Reminder App — Kynthai',
   description:
-    'Find the best free medication reminder app with caregiver alerts, family sharing, and drug interaction checking. Kynthai free plan includes smart reminders and safety features. No credit card required.',
+    'Free medication reminder app with smart reminders, snooze, and drug interaction checking for up to 10 medications. Caregiver missed-dose alerts are available on Family Pro. No credit card required.',
   alternates: { canonical: 'https://kynthai.app/learn/free-medication-reminder-app' },
   openGraph: {
-    title: 'Free Medication Reminder App with Caregiver Alerts',
-    description: 'Best free medication reminder app with caregiver alerts, family sharing, and drug interaction checking.',
+    title: 'Free Medication Reminder App',
+    description: 'Free medication reminder app with smart reminders and drug interaction checking. Caregiver alerts on Family Pro.',
     url: 'https://kynthai.app/learn/free-medication-reminder-app',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Medication Reminder App' }],
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Medication Reminder App with Caregiver Alerts',
-    description: 'Best free medication reminder app with caregiver alerts and family sharing.',
+    title: 'Free Medication Reminder App',
+    description: 'Free medication reminder app with smart reminders. Caregiver alerts on Family Pro.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
@@ -43,7 +43,7 @@ export default function FreeMedicationReminderAppPage() {
           <Link href="/">Kynthai</Link> · <Link href="/learn">Learn</Link> · Free Medication Reminder App
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">
-          Free Medication Reminder App with Caregiver Alerts
+          Free Medication Reminder App
         </h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
@@ -55,7 +55,7 @@ export default function FreeMedicationReminderAppPage() {
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
-          Finding a free medication reminder app that actually works — with caregiver alerts, drug
+          Finding a free medication reminder app that actually works — with smart reminders, drug
           interaction checking, and no ads — can be challenging. This guide covers what to look for
           in a free medication reminder app and why Kynthai offers the best free tier for families.
         </p>
