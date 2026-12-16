@@ -29,6 +29,32 @@ describe('isProductionEnvironment (fail closed on either signal)', () => {
     expect(isProductionEnvironment({ NODE_ENV: 'development', VERCEL_ENV: 'preview' })).toBe(false)
     expect(isProductionEnvironment({})).toBe(false)
   })
+
+  const ciFixtureEnv = {
+    NODE_ENV: 'production',
+    DATABASE_BACKEND: 'ci-prisma',
+    CI: 'true',
+    DATABASE_URL: 'postgresql://postgres:postgres@172.18.0.2:5432/test',
+    DIRECT_URL: 'postgresql://postgres:postgres@172.18.0.2:5432/test',
+    ENCRYPTION_KEY: 'a'.repeat(64),
+    ENCRYPTION_TRANSITIONAL: 'false',
+    E2E_FIXTURE_PASSWORD: 'x'.repeat(40),
+  }
+
+  it('exempts only the fail-closed isolated CI fixture from production', () => {
+    expect(isProductionEnvironment(ciFixtureEnv)).toBe(false)
+    expect(isDemoLoginBlocked('patient@demo.kynthai.app', ciFixtureEnv)).toBe(false)
+    // Demo sessions stay read-only in the fixture.
+    expect(demoSessionDenial(demoUser, 'GET', '/api/medications', ciFixtureEnv)).toBeNull()
+    expect(demoSessionDenial(demoUser, 'POST', '/api/medications', ciFixtureEnv)).toBe('read-only')
+  })
+
+  it('stays production when the CI fixture claim is unsafe or on Vercel', () => {
+    expect(isProductionEnvironment({ ...ciFixtureEnv, VERCEL_ENV: 'production' })).toBe(true)
+    expect(isProductionEnvironment({ ...ciFixtureEnv, DATABASE_URL: 'postgresql://u:p@db.example.com:5432/test' })).toBe(true)
+    expect(isProductionEnvironment({ ...ciFixtureEnv, CI: 'false' })).toBe(true)
+    expect(isProductionEnvironment({ NODE_ENV: 'production', DATABASE_BACKEND: 'ci-prisma' })).toBe(true)
+  })
 })
 
 describe('isDemoLoginBlocked', () => {

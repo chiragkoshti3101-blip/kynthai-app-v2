@@ -10,16 +10,34 @@
  * enough. A plain `next start` (NODE_ENV=production, no VERCEL_ENV) and a
  * Vercel production deployment (both set) are both production. Demo
  * identities are blocked at login and demo sessions are rejected entirely
- * in production; outside production demo sessions are read-only.
+ * in production; outside production demo sessions are read-only. The one
+ * exception is the fail-closed isolated CI fixture (see ci-fixture.ts),
+ * which runs a production build against a disposable seeded database.
  */
+import { isCiFixture } from './ci-fixture'
 
 export type DemoEnv = {
   NODE_ENV?: string
   VERCEL_ENV?: string
+  [key: string]: string | undefined
 }
 
 export function isProductionEnvironment(env: DemoEnv = process.env): boolean {
-  return env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production'
+  if (env.VERCEL_ENV === 'production') return true
+  if (env.NODE_ENV !== 'production') return false
+  // The isolated CI fixture runs a production build (`next start`) against a
+  // disposable seeded database so E2E can exercise demo logins. isCiFixture
+  // is fail-closed: CI=true, no Vercel/hosting signals, no Supabase
+  // credentials, loopback/Docker-bridge test database only, strong fixture
+  // password. Anything else claiming ci-prisma throws there and stays
+  // production here. Real production can never satisfy it (VERCEL_ENV is
+  // checked first and isCiFixture rejects any Vercel signal).
+  try {
+    if (isCiFixture(env)) return false
+  } catch {
+    return true
+  }
+  return true
 }
 
 /**
