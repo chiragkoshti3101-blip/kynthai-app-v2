@@ -90,9 +90,10 @@ export default function MedicationRemindersPage() {
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
-          Medication data is treated as sensitive consumer health data. It is encrypted in transit (TLS 1.3)
-          and at rest (AES-256-GCM). Medication names, doses, and schedules are never shared with third parties
-          for advertising. You can export or delete your medication data at any time from your account.
+          Medication data is treated as sensitive consumer health data. It is encrypted in transit (TLS)
+          and sensitive fields are encrypted at rest (AES-256-GCM). Medication data is never sold or
+          shared for advertising; AI features you use may send relevant context to a configured AI
+          provider (see the privacy policy). You can export or delete your medication data at any time.
         </p>
         <p className="mt-3 leading-relaxed text-slate-600">
           <strong>Not a medical device:</strong> Kynthai reminders are organizational tools. They do not

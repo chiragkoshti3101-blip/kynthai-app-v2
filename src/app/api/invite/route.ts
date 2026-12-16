@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, readJson, audit } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
+import { bearerTokenWhere } from '@/lib/bearer-token'
 export const dynamic = 'force-dynamic'
 
 // GET /api/invite?token=... — validate a prescription invite token (public).
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
   if (!token) return jsonError('token is required', 400)
 
   const prescription = await db.prescription.findFirst({
-    where: { inviteToken: token } as any,
+    where: bearerTokenWhere('inviteToken_hash', 'inviteToken', token) as any,
     include: { patient: true, doctor: { include: { user: true } } },
   })
   if (!prescription) return jsonError('Invalid or expired invite token', 404)
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
   const token = sanitizeText(body.token, 200)
 
   const prescription = await db.prescription.findFirst({
-    where: { inviteToken: token } as any,
+    where: bearerTokenWhere('inviteToken_hash', 'inviteToken', token) as any,
     include: { patient: true, doctor: true },
   })
   if (!prescription) return jsonError('Invalid or expired invite token', 404)
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
   }
   await db.prescription.update({
     where: { id: prescription.id },
-    data: { inviteStatus: 'accepted', inviteToken: null } as any,
+    data: { inviteStatus: 'accepted', inviteToken: null, inviteToken_hash: null } as any,
   })
   await logAudit(u.id, 'invite.accept', `prescription=${prescription.id}`)
   return jsonOk({ accepted: true, prescriptionId: prescription.id, inviteStatus: 'accepted' })

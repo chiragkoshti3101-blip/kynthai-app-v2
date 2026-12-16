@@ -9,6 +9,7 @@ import { sendReminder } from '@/lib/notifications'
 import { clockParts, DEFAULT_TZ, isDueNow } from '@/lib/reminder-clock'
 import { ensureTodayRemindersForAllActive, SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
+import { catchupDecision, lateMinutes } from '@/lib/reminder-staleness'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -167,6 +168,7 @@ async function run(req: NextRequest) {
     let scanned = 0
     let sent = 0
     let skipped = 0
+    let skippedStale = 0
     let failed = 0
     const channels: Record<string, number> = {}
 
@@ -198,13 +200,20 @@ async function run(req: NextRequest) {
           continue
         }
 
-        const due = mode === 'tick'
-          ? isDueNow(reminder.time, ownerClock, 8)
-          : reminder.time <= ownerClock.timeStr
-        if (!due) {
+        // H11 staleness: catch-up never fires an hours-old dose as if it
+        // were due now, and late sends are labelled late (see
+        // reminder-staleness.ts). Escalation covers the older window.
+        const decision = mode === 'tick'
+          ? (isDueNow(reminder.time, ownerClock, 8) ? 'send' : 'not-due')
+          : catchupDecision(reminder.time, ownerClock.timeStr)
+        if (decision === 'not-due' || decision === 'skip-stale') {
+          if (decision === 'skip-stale') skippedStale++
           skipped++
           continue
         }
+        const lateBy = decision === 'send-late'
+          ? (lateMinutes(reminder.time, ownerClock.timeStr) ?? 0)
+          : 0
 
         const recipients = recipientsFor(medication)
         if (recipients.length === 0) {
@@ -247,7 +256,7 @@ async function run(req: NextRequest) {
               reminder.time,
               {},
               dedupeKey,
-              { reminderId: reminder.id, medicationId: medication.id },
+              { reminderId: reminder.id, medicationId: medication.id, lateMinutes: lateBy },
             )
             const channel = route.channel || 'none'
             channels[channel] = (channels[channel] || 0) + 1
@@ -291,6 +300,7 @@ async function run(req: NextRequest) {
       due: scanned,
       sent,
       skipped,
+      skippedStale,
       failed,
       ensured,
       channels,

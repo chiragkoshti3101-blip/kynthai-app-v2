@@ -76,7 +76,7 @@ function HonestSocialProof() {
                 {[
                   'Transparent pricing in USD — no hidden fees, no surprise charges.',
                   'Your data belongs to you — export or delete anytime, no questions asked.',
-                  'Privacy-first architecture — data encrypted in transit (TLS 1.3); uploaded documents and prescription images encrypted at rest with AES-256-GCM.',
+                  'Privacy-first architecture — data encrypted in transit (TLS); uploaded documents and prescription images encrypted at rest with AES-256-GCM.',
                   'No health data is ever sold to third parties.',
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2 text-sm text-muted-foreground">

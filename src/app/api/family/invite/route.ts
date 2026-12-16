@@ -13,6 +13,7 @@ import {
 import { inviteSchema } from '@/lib/schemas';
 import { sendNotification } from '@/lib/notifications';
 import crypto from 'crypto';
+import { hashBearerToken, matchesBearerToken } from '@/lib/bearer-token';
 
 /** Constant-time string comparison to prevent timing attacks on tokens. */
 function safeTokenCompare(a: string, b: string): boolean {
@@ -106,7 +107,9 @@ export async function POST(req: NextRequest) {
         relation: sanitizeText(body.relation, 60),
         inviteEmail: email,
         inviteToken: token,
-        relationVerificationToken: relationToken,
+        // H4: digest at rest only.
+        relationVerificationToken: null,
+        relationVerificationToken_hash: hashBearerToken(relationToken),
         inviteStatus: 'pending',
         inviteExpiresAt,
         role: body.inviteeRole === 'caretaker' ? 'caretaker' : 'patient',
@@ -166,7 +169,9 @@ export async function POST(req: NextRequest) {
     if (body.relationVerificationToken) {
       const tokenMatches =
         safeTokenCompare(pending.inviteToken ?? '', body.relationVerificationToken) ||
-        safeTokenCompare(pending.relationVerificationToken ?? '', body.relationVerificationToken);
+        matchesBearerToken(body.relationVerificationToken,
+          (pending as any).relationVerificationToken_hash,
+          pending.relationVerificationToken);
       if (!tokenMatches) {
         return jsonError(
           'Invalid verification token. Please use the link sent to your email.',
@@ -183,6 +188,7 @@ export async function POST(req: NextRequest) {
         inviteStatus: 'accepted',
         inviteToken: null,
         relationVerificationToken: null,
+        relationVerificationToken_hash: null,
       },
     });
     await logAudit(u.id, 'family.invite.accept', `familyMemberId=${pending.id}`);

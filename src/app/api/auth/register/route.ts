@@ -16,6 +16,7 @@ import {
   readJson,
   ensureDemoUsers,
   checkConsent,
+  isAdminAllowlistedEmail,
 } from '@/lib/api-helpers';
 import { registerSchema } from '@/lib/schemas';
 import { db } from '@/lib/db';
@@ -96,6 +97,12 @@ export async function POST(req: NextRequest) {
     // self-registered — in any environment. Allowing registration of a
     // demo address would let a stranger claim a demo identity (and, outside
     // production, a read-only provider portal) before it is seeded.
+    // SECURITY (Low): an ADMIN_EMAILS allowlisted address grants admin
+    // access by email alone, so it must never be claimable through
+    // self-registration. Provision the admin account out of band.
+    if (isAdminAllowlistedEmail(email)) {
+      return jsonError('Registration is not available for this account. Contact support if you believe this is a mistake.', 403, 'ADMIN_EMAIL_RESERVED');
+    }
     if (isDemoIdentityEmail(email)) {
       return jsonError('Registration is not available for this account. Contact support if you believe this is a mistake.', 403, 'DEMO_DISABLED');
     }

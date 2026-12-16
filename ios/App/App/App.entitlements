@@ -4,5 +4,10 @@
 <dict>
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<!-- H12: dose reminders use time-sensitive interruption level. The
+	     Time Sensitive Notifications capability must also be enabled on
+	     the App ID in the Apple Developer portal, or signing will fail. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 </dict>
 </plist>

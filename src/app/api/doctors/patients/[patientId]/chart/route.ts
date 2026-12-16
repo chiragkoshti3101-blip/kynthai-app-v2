@@ -135,6 +135,7 @@ export async function GET(
             resultsNote: true,
             resultUploadedAt: true,
             shareToken: true,
+            shareToken_hash: true,
             shareExpiresAt: true,
             resultsSharedWith: true,
             lab: { select: { labName: true } },
@@ -284,21 +285,23 @@ export async function GET(
         // A lab result note is part of the report; disclose it only when the
         // patient shared this booking with the requesting doctor's profile.
         notes: booking.notes,
-        resultsNote: booking.shareToken && booking.shareExpiresAt && booking.shareExpiresAt > now &&
+        resultsNote: (booking.shareToken || (booking as any).shareToken_hash) && booking.shareExpiresAt && booking.shareExpiresAt > now &&
           (booking.resultsSharedWith.length === 0 || booking.resultsSharedWith.includes(doctor.id))
           ? booking.resultsNote
           : null,
         resultUploadedAt: booking.resultUploadedAt?.toISOString() ?? null,
         resultsShared: Boolean(
-          booking.shareToken &&
+          (booking.shareToken || (booking as any).shareToken_hash) &&
           booking.shareExpiresAt &&
           booking.shareExpiresAt > now &&
           (booking.resultsSharedWith.length === 0 || booking.resultsSharedWith.includes(doctor.id))
         ),
-        resultDownloadPath: booking.resultsFile && booking.shareToken && booking.shareExpiresAt &&
-          booking.shareExpiresAt > now &&
-          (booking.resultsSharedWith.length === 0 || booking.resultsSharedWith.includes(doctor.id))
-          ? `/api/lab-bookings/${booking.id}/results/file?share=${encodeURIComponent(booking.shareToken)}`
+        // H4: no plaintext token is stored, so none can be embedded here.
+        // The file route authorizes a verified, recipient-scoped doctor.
+        resultDownloadPath: booking.resultsFile && (booking.shareToken || (booking as any).shareToken_hash) &&
+          booking.shareExpiresAt && booking.shareExpiresAt > now &&
+          booking.resultsSharedWith.includes(doctor.id)
+          ? `/api/lab-bookings/${booking.id}/results/file`
           : null,
       })),
       consultationNotes: consultationNotes.map((note) => ({

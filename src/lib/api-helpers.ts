@@ -19,10 +19,20 @@ if (!rawAdminEmails && process.env.NODE_ENV === 'production') {
   console.error('CRITICAL: ADMIN_EMAILS env var not set. Admin access disabled.');
 }
 export const ADMIN_EMAILS = rawAdminEmails
-  ? rawAdminEmails.split(',').map(e => e.trim())
+  ? rawAdminEmails.split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
   : process.env.NODE_ENV === 'production'
     ? []
     : ['admin@demo.kynthai.app', 'admin@demo.com'];
+
+/**
+ * True when an email is on the ADMIN_EMAILS allowlist (case-insensitive).
+ * Allowlisted addresses must never be self-registered: whoever registers
+ * one first would inherit admin access (Low). Registration rejects them;
+ * the admin account is provisioned out of band.
+ */
+export function isAdminAllowlistedEmail(email: string | null | undefined): boolean {
+  return !!email && ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
 
 // ---------------------------------------------------------------------------
 // CORS
@@ -491,7 +501,7 @@ export async function requireAdmin(
     };
   }
   const isRoleAdmin = r.user.role === 'admin';
-  const isEmailAdmin = ADMIN_EMAILS.length > 0 && ADMIN_EMAILS.includes(r.user.email);
+  const isEmailAdmin = isAdminAllowlistedEmail(r.user.email);
   if (!isRoleAdmin && !isEmailAdmin) {
     return { response: jsonError('Forbidden — admin only', 403), user: null };
   }
@@ -625,7 +635,7 @@ export async function requireSystemToken(req: NextRequest) {
   }
   const r = await requireAuth(req);
   if (r.response || !r.user) return r;
-  if (r.user.role !== 'admin' && !ADMIN_EMAILS.includes(r.user.email)) {
+  if (r.user.role !== 'admin' && !isAdminAllowlistedEmail(r.user.email)) {
     return {
       response: jsonError('Forbidden — system token or admin role required', 403),
       user: null,

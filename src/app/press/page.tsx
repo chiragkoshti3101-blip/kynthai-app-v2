@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 const FAQS = [
   { q: 'What is Kynthai?', a: 'Kynthai is a web app for family medication reminders and caregiver coordination, built for adult children in the United States managing medications for aging parents. It is operated by Kynthai LLC, a Missouri limited liability company.' },
   { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Koshti, based in Harrisonville, Missouri.' },
-  { q: 'Is Kynthai a web app or a phone app?', a: 'Kynthai is currently a web app. There is no native iOS app and no Google Play listing yet.' },
+  { q: 'Is Kynthai a web app or a phone app?', a: 'Kynthai is a web app. An optional Android APK may be available on the download page. There is no iOS app and no App Store or Google Play listing yet.' },
   { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free consumer plan with medication reminders, interaction screening and up to 10 medications. Paid consumer plans start at $19.99/month. Doctor, lab and employer offerings are separate.' },
 ]
 

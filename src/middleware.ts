@@ -271,7 +271,7 @@ function inferResourceId(pathname: string): string | undefined {
 
 // ── Security headers ──────────────────────────────────────────────────────────
 
-function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
+function applyHeaders(res: NextResponse, pathname: string, requestId: string, req?: NextRequest) {
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -332,10 +332,12 @@ function applyHeaders(res: NextResponse, pathname: string, requestId: string) {
   // over plain HTTP permanently locks browsers (esp. Safari) into https:// for
   // this origin, breaking local/dev non-TLS serving. Determine TLS from the
   // forwarded proto / x-forwarded-proto header (Caddy/ELB) or req url.
+  // Read the REQUEST's forwarded proto / URL scheme. The previous code read
+  // response headers (never set), so HSTS never fired in production.
   const isHttps =
-    (res as any).requestProtocol === 'https' ||
-    res.headers.get('x-forwarded-proto') === 'https' ||
-    false;
+    req?.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' ||
+    req?.headers.get('x-forwarded-ssl') === 'on' ||
+    req?.nextUrl.protocol === 'https:'
   const csp = isProd
     ? [
         "default-src 'self'",
@@ -555,7 +557,7 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
     pathname === '/favicon.ico' ||
     pathname.startsWith('/apple')
   ) {
-    applyHeaders(res, pathname, requestId);
+    applyHeaders(res, pathname, requestId, req);
     return res;
   }
 
@@ -563,7 +565,7 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
   const corsResponse = handleCorsPreflight(req);
   if (corsResponse !== null) {
     corsResponse.headers.set('Vary', 'Origin');
-    applyHeaders(corsResponse, pathname, requestId);
+    applyHeaders(corsResponse, pathname, requestId, req);
     return corsResponse;
   }
 
@@ -591,13 +593,13 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
   const portalRole = expectedPortalRole(pathname);
   if (portalRole && !isApi && supabaseUser && sessionRoleCookie && !portalRoleAllowed(sessionRoleCookie, pathname)) {
     const redirect = NextResponse.redirect(new URL('/login?error=portal_forbidden', req.url));
-    applyHeaders(redirect, pathname, requestId);
+    applyHeaders(redirect, pathname, requestId, req);
     return redirect;
   }
 
   if (isPortalPath(pathname) && !isApi && !supabaseUser && !isDemoMode) {
     const redirect = NextResponse.redirect(new URL('/login', req.url));
-    applyHeaders(redirect, pathname, requestId);
+    applyHeaders(redirect, pathname, requestId, req);
     // Never let an authentication redirect be stored as a public response.
     redirect.headers.set('Cache-Control', 'private, no-store');
     redirect.headers.set('Pragma', 'no-cache');
@@ -637,7 +639,7 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && isApi && !isSystemApi(pathname)) {
     const csrfError = await checkCsrf(req);
     if (csrfError) {
-      applyHeaders(csrfError, pathname, requestId);
+      applyHeaders(csrfError, pathname, requestId, req);
       return csrfError;
     }
   }
@@ -647,7 +649,7 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
     const sessionUser = supabaseUser;
 
     if (!sessionUser && !isPublicApi(pathname, method) && !isSystemApi(pathname)) {
-      applyHeaders(res, pathname, requestId);
+      applyHeaders(res, pathname, requestId, req);
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
@@ -663,6 +665,6 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
     }
   }
 
-  applyHeaders(res, pathname, requestId);
+  applyHeaders(res, pathname, requestId, req);
   return res;
 }

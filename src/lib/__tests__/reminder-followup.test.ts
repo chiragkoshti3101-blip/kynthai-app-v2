@@ -55,7 +55,9 @@ it('observes the grace period across midnight and never writes dose status', asy
   const update = m.reminder.updateMany.mock.calls[0][0]
   expect(update.where).toMatchObject({ id: 'row', status: 'pending', deletedAt: null, escalated: false, reminderCount: 2 })
   expect(update.data).toEqual({ escalated: true, escalatedAt: expect.any(Date), reminderCount: 3 })
-  vi.setSystemTime(new Date('2026-11-18T00:56:00Z'))
+  // H11: escalation catch-up window is 15-240 min, so 61 min late still
+  // escalates (dedupe is the escalated-flag CAS); beyond 240 it stops.
+  vi.setSystemTime(new Date('2026-11-18T04:00:00Z'))
   expect((await run()).skipped).toBe(1)
   expect(m.send).toHaveBeenCalledTimes(1)
 })

@@ -453,7 +453,7 @@ export function PatientIdentityConfirmation({
                 <div>
                   <h3 className="text-lg font-semibold">Help us confirm you&apos;re a real person</h3>
                   <p className="mt-1 text-sm text-muted-foreground max-w-sm mx-auto">
-                    Complete a few quick steps to unlock full access. Your data is encrypted and never shared.
+                    Complete a few quick steps to unlock full access. Your data is encrypted and never sold or shared for advertising.
                   </p>
                 </div>
                 <div className="grid sm:grid-cols-3 gap-3 max-w-lg mx-auto">
@@ -773,7 +773,7 @@ export function PatientIdentityConfirmation({
           <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           <p className="text-[0.625rem] text-muted-foreground leading-relaxed">
             Your identity documents are encrypted and only used for verification purposes.
-            They are never shared with third parties. You can request deletion at any time.
+            They are never sold or shared for advertising. You can request deletion at any time.
           </p>
         </div>
       </CardContent>

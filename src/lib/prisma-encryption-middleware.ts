@@ -20,12 +20,12 @@
  *   are not reversible and must never be used for range or substring search.
  *
  * Transitional mode
- * ----------------
- * When ENCRYPTION_TRANSITIONAL=true (default until migration completes):
- * - Reads fall back to original plaintext columns if encrypted counterpart is NULL.
- * - This allows rolling out the schema changes without immediately losing access
- *   to existing data. Run the data-migration script separately to populate the
- *   encrypted columns, then set ENCRYPTION_TRANSITIONAL=false.
+ * -----------------
+ * OFF by default (fail closed). Only an explicit ENCRYPTION_TRANSITIONAL=true
+ * opt-in makes reads fall back to plaintext columns when *_enc is NULL.
+ * Temporary migration aid only: run
+ * scripts/encrypt-existing-data.mjs, verify zero plaintext-only
+ * rows, then remove the opt-in. Prisma and REST paths share this gate.
  *
  * Key management
  * -------------
@@ -222,23 +222,15 @@ function getEncCounterpart(model: string, fieldName: string): string | null {
 }
 
 /**
- * Transitional encryption mode.
- *
- * DEFAULT: true until the controlled backfill has populated every *_enc
- * column and lookup-hash column. This is the only safe rollout default when
- * existing rows may still contain plaintext.
- *
- * - When `false`: reads use ONLY encrypted counterpart columns. Any row where
- *   the encrypted counterpart is NULL returns null for that field. This is the
- *   secure, post-backfill behavior.
- *
- * - When `true`: reads fall back to the original plaintext column when the
- *   encrypted counterpart is NULL. This is ONLY acceptable during an active
- *   database migration. Complete the controlled backfill and verification
- *   before disabling this mode.
+ * Transitional encryption mode (H4): plaintext fallback is OFF by default.
+ * Default (env unset or anything other than exact "true"): reads use ONLY
+ * encrypted counterpart columns; *_enc NULL returns null, never plaintext.
+ * ENCRYPTION_TRANSITIONAL=true is an explicit, temporary backfill opt-in.
+ * Read at call time so an early import cannot freeze the gate on.
  */
-/** Fallback to legacy plaintext columns when *_enc is null (until backfill completes). */
-const TRANSITIONAL = process.env.ENCRYPTION_TRANSITIONAL !== 'false'
+export function isEncryptionTransitional(): boolean {
+  return process.env.ENCRYPTION_TRANSITIONAL === 'true'
+}
 
 function encryptPayload(value: unknown): string | null {
   if (value === null || value === undefined || value === '') return null
@@ -341,10 +333,10 @@ function decryptResult(result: Record<string, unknown>, model: string): void {
       const decrypted = decryptPayload(encVal, field.decode, `${model}.${field.as}`)
       if (decrypted !== null && decrypted !== '') {
         ;(result as any)[field.as] = decrypted
-      } else if (!TRANSITIONAL || !hasPlaintext || !(result as any)[field.as]) {
+      } else if (!isEncryptionTransitional() || !hasPlaintext || !(result as any)[field.as]) {
         ;(result as any)[field.as] = null
       }
-    } else if (!TRANSITIONAL || !hasPlaintext || !(result as any)[field.as]) {
+    } else if (!isEncryptionTransitional() || !hasPlaintext || !(result as any)[field.as]) {
       // In strict mode, a missing ciphertext is not exposed as plaintext.
       ;(result as any)[field.as] = null
     }
@@ -682,9 +674,19 @@ export function decryptSensitiveFields(result: Record<string, unknown>, model: s
   const result2 = { ...result }
   for (const field of fields) {
     const encVal = result[field.enc]
-    if (typeof encVal === 'string') {
+    const hasEncrypted = Object.prototype.hasOwnProperty.call(result, field.enc)
+    const hasPlaintext = Object.prototype.hasOwnProperty.call(result, field.as)
+    if (!hasEncrypted && !hasPlaintext) continue
+    if (typeof encVal === 'string' && encVal.length > 0) {
       const decrypted = decryptPayload(encVal, field.decode, `${model}.${field.as}`)
-      if (decrypted !== null) result2[field.as] = decrypted
+      if (decrypted !== null && decrypted !== '') {
+        result2[field.as] = decrypted
+      } else if (!isEncryptionTransitional() || !result[field.as]) {
+        result2[field.as] = null
+      }
+    } else if (!isEncryptionTransitional() || !result[field.as]) {
+      // H4: REST adapter previously returned plaintext unconditionally.
+      result2[field.as] = null
     }
     delete result2[field.enc]
     if (field.search) delete result2[field.search]

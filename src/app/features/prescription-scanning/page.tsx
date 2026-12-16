@@ -62,7 +62,7 @@ export default function PrescriptionScanningPage() {
           <li>Works best with clear, well-lit photos of printed labels.</li>
           <li>Handwritten prescriptions may not be recognized reliably.</li>
           <li>Requires an internet connection — scanning is processed by AI inference servers.</li>
-          <li>Scanned images are encrypted at rest (AES-256-GCM) and never used to train AI models.</li>
+          <li>Scanned images are encrypted at rest (AES-256-GCM). Scanning sends the image to a configured AI inference provider (see the privacy policy sub-processor list); provider retention/training terms apply.</li>
         </ul>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Feature status</h2>
@@ -96,9 +96,10 @@ export default function PrescriptionScanningPage() {
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
-          Prescription images are encrypted at rest (AES-256-GCM) and transmitted over TLS 1.3.
-          Images are processed by AI inference providers under data-processing agreements.
-          Health data is not used to train vendor AI models. You can delete scanned images at any time.
+          Prescription images are encrypted at rest (AES-256-GCM) and transmitted over TLS.
+          Images are processed by a configured AI inference provider (NVIDIA NIM, OpenAI, or
+          Cline — see the privacy policy sub-processor list for what is sent and the retention
+          caveats). You can delete scanned images at any time.
         </p>
 
         <div className="mt-10 flex flex-wrap gap-3">

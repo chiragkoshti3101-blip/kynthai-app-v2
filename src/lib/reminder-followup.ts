@@ -3,6 +3,7 @@ import { clockParts, DEFAULT_TZ } from '@/lib/reminder-clock'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { sendNotification } from '@/lib/notifications'
+import { inEscalationWindow } from '@/lib/reminder-staleness'
 
 const GROUP = 50
 const ACCOUNT_FIELDS = {
@@ -62,7 +63,10 @@ function dueTime(dose: Dose, owner: Account, now: Date) {
   const scheduled = Date.parse(dose.date.toISOString().slice(0, 10) + 'T' + dose.time + ':00Z')
   const current = Date.parse(clock.dateStr + 'T' + clock.timeStr + ':00Z')
   const minutes = (current - scheduled) / 60_000
-  if (!Number.isFinite(minutes) || minutes < 15 || minutes > 60) return null
+  // H11: escalation catch-up window is 15-240 min (was 15-60), so a worker
+  // outage longer than an hour no longer loses the escalation forever.
+  // Dedupe is the escalated flag CAS in recordAcceptedFollowUp.
+  if (!Number.isFinite(minutes) || !inEscalationWindow(minutes)) return null
   const at = Math.floor(now.getTime() / 60_000) * 60_000 - minutes * 60_000
   // Skip a nonexistent local time instead of inferring a dose across a clock change.
   const local = clockParts(zone, new Date(at))
