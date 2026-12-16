@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { PLUS_MONTHLY_LABEL, FAMILY_MONTHLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Kynthai vs Pill Reminder — Medication App Comparison',
   description:
@@ -70,7 +71,7 @@ export default function VsPillReminderPage() {
             <tr className="border-b border-slate-200"><td className="py-2">Missed-dose escalation</td><td className="py-2">✅ Yes</td><td className="py-2">❌ No</td></tr>
             <tr className="border-b border-slate-200"><td className="py-2">Health insights/reports</td><td className="py-2">✅ Weekly AI</td><td className="py-2">⚠️ Basic</td></tr>
             <tr className="border-b border-slate-200"><td className="py-2">Free tier</td><td className="py-2">✅ 10 meds</td><td className="py-2">✅ Yes</td></tr>
-            <tr className="border-b border-slate-200"><td className="py-2">Paid plans</td><td className="py-2">$19.99-39.99/mo</td><td className="py-2">Free (premium optional)</td></tr>
+            <tr className="border-b border-slate-200"><td className="py-2">Paid plans</td><td className="py-2">{PLUS_MONTHLY_LABEL}–{FAMILY_MONTHLY_LABEL}/mo</td><td className="py-2">Free (premium optional)</td></tr>
             <tr className="border-b border-slate-200"><td className="py-2">Privacy (no ads)</td><td className="py-2">✅ Yes</td><td className="py-2">✅ Yes</td></tr>
           </tbody>
         </table>

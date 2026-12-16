@@ -17,9 +17,6 @@ export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
 
-  const tierErr = await checkAiTier(user, 'health report')
-  if (tierErr) return tierErr
-
   if (!isAiAvailable()) {
     return NextResponse.json(
       {
@@ -30,6 +27,10 @@ export async function POST(req: NextRequest) {
       { status: 503 },
     )
   }
+
+  // M1: quota reserved after provider-availability validation.
+  const tierErr = await checkAiTier(user, 'health report')
+  if (tierErr) return tierErr
 
   // Audit: health report generation (accesses medication + journal + lab sensitive health data)
   await logAudit(user.id, 'health.report.generate', { resourceType: 'HealthScore' })
@@ -120,7 +121,7 @@ export async function POST(req: NextRequest) {
 
         messages: [
           {
-            role: 'assistant',
+            role: 'system',
             content: `You are Dr. Kynthai, generating a comprehensive monthly health report for a patient. This report should be thorough, personalized, and actionable.
 
 Return ONLY valid JSON (no markdown) with this exact shape:

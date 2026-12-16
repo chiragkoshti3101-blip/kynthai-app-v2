@@ -6,6 +6,7 @@ import { withAiTimeout, AiTimeoutError, AI_TIMEOUTS } from '@/lib/ai-timeout'
 import { logger } from '@/lib/logger'
 import { logAudit } from '@/lib/auth'
 import { sanitizeSymptomAnalysisOutput } from '@/lib/clinical-ai-output'
+import { prescreenAiMessage, AI_DISCLAIMER } from '@/lib/ai-safety'
 export const dynamic = 'force-dynamic'
 
 // Hard caps to prevent prompt-inflation / DoS.
@@ -16,9 +17,6 @@ const MAX_MED_LEN = 120
 export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
-
-  const tierErr = await checkAiTier(user, 'symptom analysis')
-  if (tierErr) return tierErr
 
   // Audit: symptom analysis (AI feature accessing user medications/allergies sensitive health data)
   await logAudit(user.id, 'symptom.analyze')
@@ -51,7 +49,33 @@ export async function POST(req: NextRequest) {
 
     const withSearch = body.withSearch !== false // default true
 
+    // M1: deterministic red-flag / emergency / self-harm pre-screen.
+    // Runs before quota and before the LLM, so urgent guidance (911/988)
+    // is never gated by either.
+    const prescreen = prescreenAiMessage(symptoms)
+    if (prescreen) {
+      await logAudit(user.id, 'symptom.prescreen', { kind: prescreen.kind })
+      return NextResponse.json({
+        analysis: sanitizeSymptomAnalysisOutput({
+          possibleCauses: [],
+          selfCareTips: [],
+          otcOptions: [],
+          redFlags: [prescreen.message],
+          whenToSeeDoctor: prescreen.message,
+          disclaimer: AI_DISCLAIMER,
+        }),
+        sources: [],
+        prescreen: prescreen.kind,
+      })
+    }
+
     if (!isAiAvailable()) return jsonOk({ analysis: null, message: 'AI symptom analysis requires NVIDIA_API_KEY. For urgent symptoms, contact a healthcare provider immediately.' })
+
+    // M1: quota is reserved only after the request has validated and
+    // the AI provider is actually available — failed/invalid requests
+    // must not burn the free daily allowance.
+    const tierErr = await checkAiTier(user, 'symptom analysis')
+    if (tierErr) return tierErr
     
     // Optionally search the web for related context
     let searchResults: { name: string; url: string; snippet: string }[] = []
@@ -80,7 +104,7 @@ export async function POST(req: NextRequest) {
 
         messages: [
           {
-            role: 'assistant',
+            role: 'system',
             content: `You are Kynthai's AI symptom analyzer. A user describes their symptoms; provide a helpful, safe, educational analysis.
 
 Return ONLY valid JSON (no markdown) with this exact shape:

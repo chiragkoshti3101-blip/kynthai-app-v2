@@ -17,7 +17,7 @@
 | 6 | **Operational Readiness** | `docs/INCIDENT_RESPONSE.md` — P0-P4 severity definitions, runbooks, escalation, postmortem template | `bd28ea5` | Jul 30 |
 | 7 | **Release Engineering** | Post-deploy smoke tests step in `deploy.yml` after health check | `bd28ea5` | Jul 30 |
 | 8 | **Secrets** | `generate_production_secrets.js` — all fake keys replaced with `placeholder_` prefix + WARNING comments | `bd28ea5` | Jul 30 |
-| 9 | **TypeScript Strict Mode** | `strict: true` — 0 errors | `197aa17` | Jul 30 |
+| 9 | **TypeScript Strict Mode** | ⚠️ Not currently enabled: `tsconfig.json` has `strict: false` (this row previously claimed `strict: true`) | `197aa17` | Jul 30 |
 | 10 | **Connection Pooling** | `directUrl` in Prisma schema + PgBouncer config | `197aa17` | Jul 30 |
 | 11 | **API Versioning** | `/api/v1/*` → `/api/*` middleware rewrite | `197aa17` | Jul 30 |
 | 12 | **Test Secrets** | Removed hardcoded `ENCRYPTION_KEY`/`SUPABASE_SERVICE_ROLE_KEY` fallbacks from vitest.config.ts | `98ae1a6` | Jul 29 |

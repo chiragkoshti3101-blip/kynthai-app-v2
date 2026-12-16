@@ -23,9 +23,6 @@ export async function POST(req: NextRequest) {
   if (response || !user) return response!
   const u = user!
 
-  const tierErr = await checkAiTier(user, 'insights')
-  if (tierErr) return tierErr
-
   // Audit: AI insights access (queries user's medication + adherence sensitive health data)
   await logAudit(user.id, 'insights.read', { resourceType: 'HealthScore' })
 
@@ -105,13 +102,17 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAiAvailable()) return NextResponse.json({ insights: [], message: 'AI insights require NVIDIA_API_KEY in .env' })
+
+    // M1: quota reserved after validation/provider check.
+    const tierErr = await checkAiTier(user, 'insights')
+    if (tierErr) return tierErr
     
     const completion = await withAiTimeout(
       createChatCompletion({
 
         messages: [
             {
-              role: 'assistant',
+              role: 'system',
               content: `You are Kynthai's AI health analyst. Analyze the user's medication adherence data and provide actionable, personalized insights.
 
 Return ONLY valid JSON (no markdown, no extra text) with this exact shape:

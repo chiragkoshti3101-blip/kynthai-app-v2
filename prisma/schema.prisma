@@ -82,6 +82,16 @@ model User {
   emailVerified              DateTime?          // timestamp when email was verified
   subscriptionTier           SubscriptionTier @default(free)
   stripeCustomerId           String?          @unique
+  // Stripe Subscriptions state (H9). Written ONLY by the Stripe webhook;
+  // subscriptionTier follows these fields, never the other way round.
+  stripeSubscriptionId       String?          @unique
+  stripeSubscriptionStatus   String? // active | trialing | past_due | canceled | ...
+  subscriptionCurrentPeriodEnd DateTime?
+  subscriptionCancelAtPeriodEnd Boolean       @default(false)
+  // Ordering guard for webhook replays (Low): last applied event's
+  // Stripe `created` (unix seconds) + id, per user.
+  stripeLastEventId          String?
+  stripeLastEventCreated     Int?
   sessionToken               String?
   sessionExpiry              DateTime?
   consentAccepted            Boolean          @default(false)
@@ -616,6 +626,17 @@ model EmergencyAlert {
   @@index([familyId])
   @@index([reporterId])
   @@map("emergency_alerts")
+}
+
+// Processed Stripe webhook events — event-id idempotency (H9/Low).
+// Insert-first: a duplicate id means the event was already applied.
+model StripeWebhookEvent {
+  id           String   @id // Stripe event id (evt_...)
+  type         String
+  eventCreated Int? // Stripe event.created, unix seconds
+  processedAt  DateTime @default(now())
+
+  @@map("stripe_webhook_events")
 }
 
 model Payment {

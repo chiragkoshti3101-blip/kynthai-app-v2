@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 import { COMPANY } from '@/lib/company'
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'About Kynthai — family medication web app and company (2026)',
   description:
@@ -37,7 +38,7 @@ const FACTS = [
   ['Launch market', 'United States'],
   ['Product status', 'Web app only. No native iOS app and no Google Play listing yet.'],
   ['Core features', 'Medication reminders, missed-dose caregiver alerts, shared medication list, prescription scanning (AI-assisted), interaction screening (informational), pill identifier (suggestion only), AI Health Assistant (preview)'],
-  ['Consumer plans', 'Free · Plus $19.99/mo or $119/yr · Family Pro $39.99/mo or $249/yr. Doctor, lab and employer offerings are separate.'],
+  ['Consumer plans', 'Free · Plus ' + PLUS_MONTHLY_LABEL + '/mo or ' + PLUS_YEARLY_LABEL + '/yr · Family Pro ' + FAMILY_MONTHLY_LABEL + '/mo or ' + FAMILY_YEARLY_LABEL + '/yr. Doctor, lab and employer offerings are separate.'],
   ['Clinical status', 'Not a doctor, pharmacy, hospital or emergency service. No diagnosis or treatment claims. Not FDA-approved or cleared.'],
   ['Privacy status', 'Not a HIPAA-covered entity and does not claim HIPAA compliance. No sale of health data.'],
   ['Support', 'support@kynthai.app'],

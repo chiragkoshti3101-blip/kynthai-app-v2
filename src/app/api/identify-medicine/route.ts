@@ -41,9 +41,6 @@ export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
 
-  const tierErr = await checkAiTier(user, 'medicine identification')
-  if (tierErr) return tierErr
-
   // Audit: medicine identification (AI call)
   await logAudit(user.id, 'medicine.identify')
 
@@ -79,6 +76,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAiAvailable()) return NextResponse.json({ identified: false, message: 'AI medicine identification requires NVIDIA_API_KEY. Try searching by name instead.' })
+
+    // M1: quota reserved after validation/provider check.
+    const tierErr = await checkAiTier(user, 'medicine identification')
+    if (tierErr) return tierErr
     
     const aiResponse = await withAiTimeout(
       createChatCompletion({

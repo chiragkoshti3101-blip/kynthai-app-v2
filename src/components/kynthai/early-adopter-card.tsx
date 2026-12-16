@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAppStore } from '@/lib/store';
-import { formatPrice } from '@/lib/currency';
+import { formatPrice, FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 
 interface EarlyAdopterCardProps {
   onSelect: (type: 'individual' | 'family') => void;
@@ -54,13 +54,13 @@ export function EarlyAdopterCard({ onSelect }: EarlyAdopterCardProps) {
           </div>
           <div className="flex items-baseline gap-2 mb-3">
             <>
-              <span className="text-3xl font-bold text-emerald-600">$9.99</span>
+              <span className="text-3xl font-bold text-emerald-600">{LEGACY_PLUS_MONTHLY_LABEL}</span>
               <span className="text-muted-foreground">/month for 3 months</span>
             </>
           </div>
           <div className="flex flex-col gap-1 text-sm text-muted-foreground mb-3">
-            <span>Then $19.99/month · launch offer is monthly-only</span>
-            <span className="text-xs">Renews automatically at $19.99/month. Taxes may apply.</span>
+            <span>Then {PLUS_MONTHLY_LABEL}/month · launch offer is monthly-only</span>
+            <span className="text-xs">Renews automatically at {PLUS_MONTHLY_LABEL}/month. Taxes may apply.</span>
           </div>
           <Button onClick={() => handleSelect('individual')} className="min-h-11 w-full" variant="outline">
             Choose Plus
@@ -78,12 +78,12 @@ export function EarlyAdopterCard({ onSelect }: EarlyAdopterCardProps) {
             </Badge>
           </div>
           <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-3xl font-bold text-emerald-600">$19.99</span>
+            <span className="text-3xl font-bold text-emerald-600">{LEGACY_FAMILY_MONTHLY_LABEL}</span>
             <span className="text-muted-foreground">/month for 3 months</span>
           </div>
           <div className="flex flex-col gap-1 text-sm text-muted-foreground mb-3">
-            <span>Then $39.99/month · launch offer is monthly-only</span>
-            <span className="text-xs">Renews automatically at $39.99/month. Taxes may apply.</span>
+            <span>Then {FAMILY_MONTHLY_LABEL}/month · launch offer is monthly-only</span>
+            <span className="text-xs">Renews automatically at {FAMILY_MONTHLY_LABEL}/month. Taxes may apply.</span>
           </div>
           <Button onClick={() => handleSelect('family')} className="min-h-11 w-full" variant="outline">
             Choose Family Pro
