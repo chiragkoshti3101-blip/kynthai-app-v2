@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   let targetFamily = ownedFamily
   if (!ownedFamily) {
     const membership = (await db.familyMember.findFirst({
-      where: { userId: u.id, inviteStatus: 'accepted' },
+      where: { userId: u.id },
     })) as any
     if (membership) {
       targetFamily = await db.family.findFirst({

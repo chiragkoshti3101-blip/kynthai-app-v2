@@ -581,9 +581,7 @@ model FamilyMember {
   inviteToken               String?
   inviteToken_enc           String?      @map("inviteToken_enc")
   inviteToken_hash          String?      @map("inviteToken_hash")
-  // H3: default pending — a linked account grants nothing until it accepts.
-  // Unlinked owner-managed profiles are created explicitly as accepted.
-  inviteStatus              String       @default("pending")
+  inviteStatus              String       @default("accepted")
   inviteExpiresAt           DateTime?
   timezone                  String? // IANA zone of this member (patient); dose wall-clock uses it (H7). Null = linked user, then owner.
   relationVerificationToken String? // token proving the invitee's relationship identity

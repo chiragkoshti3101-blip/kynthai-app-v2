@@ -1,8 +1,7 @@
 import { z, ZodError } from 'zod';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { parseSessionToken } from './session-signing';
-import { isLocalSessionRevoked } from './local-session-revocation';
+import { verifySessionToken, sessionIssuedAt } from './session-signing';
 import { logAudit, getSessionUser } from './auth';
 import { withTimeout } from './with-timeout';
 import { recordAudit, recordAuditSync, AuditContext, AuditCategory } from './audit-logger';
@@ -269,28 +268,32 @@ export async function requireAuth(
     console.error('[auth] Supabase session validation unavailable:', error);
   }
 
-  // Fallback: local kynthai-session cookie — HMAC verified, with claims
-  // (jti for per-session revocation, mfaVerified for the H1 gate).
+  // Fallback: local kynthai-session cookie for dev/demo mode — HMAC verified
   let userId: string | null = null
-  let localClaims: Awaited<ReturnType<typeof parseSessionToken>> = null
-  {
+  if (supabaseAuthFailed || !supabaseUser) {
     const kynthaiSession = req.cookies.get('kynthai-session')
     if (kynthaiSession?.value) {
-      localClaims = await parseSessionToken(kynthaiSession.value)
-      if (localClaims) {
+      userId = await verifySessionToken(kynthaiSession.value)
+      // verifySessionToken returns null on any tampering — fail closed (treat as unauth)
+      // Revocation check (Node runtime — Edge middleware cannot run Prisma):
+      // an unexpired revoked_sessions row invalidates the fallback session
+      // (bounded by the row's 7-day expiresAt TTL). A database failure must
+      // fail closed so a revoked session is never accepted during an outage.
+      if (userId) {
         try {
-          if (await isLocalSessionRevoked(localClaims)) localClaims = null
+          const { db } = await import('@/lib/db')
+          const revoked = await db.revokedSession.findFirst({
+            where: { userId, expiresAt: { gt: new Date() }, revokedAt: { gte: sessionIssuedAt(kynthaiSession.value) } },
+            orderBy: { revokedAt: 'desc' },
+            take: 1,
+          })
+          if (revoked) userId = null
         } catch (err) {
-          // A database failure must fail closed so a revoked session is
-          // never accepted during an outage.
           console.error('[auth] Revocation check failed (failing closed):', err)
-          localClaims = null
+          userId = null
         }
       }
     }
-  }
-  if (supabaseAuthFailed || !supabaseUser) {
-    userId = localClaims?.userId ?? null
   } else {
     userId = supabaseUser.id
   }
@@ -421,30 +424,6 @@ export async function requireAuth(
       response: jsonError('This account has been blocked for security reasons.', 403, 'ACCOUNT_BLOCKED'),
       user: null,
     };
-  }
-
-  // H1: MFA-enrolled accounts need a session that completed the second
-  // factor. Password-only logins receive a pending-MFA token instead of a
-  // session, and legacy/Supabase-only sessions carry no mfaVerified claim,
-  // so they are refused here until the user signs in through the gate.
-  // The MFA management endpoints themselves are exempt only insofar as
-  // they still require this guard — an enrolled user reaches them with an
-  // MFA-verified session; enrolment starts from a non-enrolled account.
-  if ((profile as any)?.mfaEnrolledAt) {
-    const mfaOk =
-      localClaims !== null &&
-      localClaims.userId === userId &&
-      localClaims.mfaVerified
-    if (!mfaOk) {
-      return {
-        response: jsonError(
-          'Two-factor authentication is required. Sign in again and enter your authenticator code.',
-          403,
-          'MFA_REQUIRED',
-        ),
-        user: null,
-      };
-    }
   }
 
   return { response: null, user };
