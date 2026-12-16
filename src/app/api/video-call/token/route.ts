@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { sanitizeText, rateLimit } from '@/lib/security';
 import { logAudit } from '@/lib/auth';
 import { requireAuthWithCsrf, jsonError, jsonOk, readJson, audit } from '@/lib/api-helpers';
-import crypto from 'crypto';
+import { signVideoToken } from '@/lib/video-token';
 export const dynamic = 'force-dynamic';
 
 // SECURITY: Never allow video tokens with a missing/empty secret.
@@ -26,8 +26,7 @@ export async function POST(req: NextRequest) {
   const u = user!;
 
   // SECURITY: enforce secret at request time (not module load, so builds pass).
-  const secret = getVideoTokenSecret();
-  if (!secret) return jsonError('Server misconfiguration: video token secret not set', 500);
+  if (!getVideoTokenSecret()) return jsonError('Server misconfiguration: video token secret not set', 500);
 
   const body = await readJson<{ appointmentId?: string; roomName?: string }>(req);
   if (!body) return jsonError('Invalid JSON', 400);
@@ -46,9 +45,8 @@ export async function POST(req: NextRequest) {
   }
   const roomName = `kynthai-${body.appointmentId}`;
   const expiresAt = Date.now() + 60 * 60 * 1000;
-  const payload = JSON.stringify({ uid: u.id, name: u.name, room: roomName, exp: expiresAt });
-  const signature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-  const token = `${Buffer.from(payload).toString('base64url')}.${signature}`;
+  const token = signVideoToken({ uid: u.id, name: u.name, room: roomName, exp: expiresAt });
+  if (!token) return jsonError('Server misconfiguration: video token secret not set', 500);
 
   await logAudit(u.id, 'video-call.token', `room=${roomName}`);
   return jsonOk({
