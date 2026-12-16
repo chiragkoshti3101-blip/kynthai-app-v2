@@ -346,7 +346,7 @@ export function PortalClient({ children }: { children: React.ReactNode }) {
       <ErrorBoundary>
         <Onboarding
           initialRole={user.role}
-          onComplete={role => {
+          onComplete={(role, aiProcessingConsent) => {
             const resolved =
               role === 'admin' ? user.role : role;
             completeOnboarding(resolved);
@@ -356,7 +356,7 @@ export function PortalClient({ children }: { children: React.ReactNode }) {
                 ...user,
                 consentAccepted: true,
                 dataProcessingConsent: true,
-                aiTrainingConsent: true,
+                aiTrainingConsent: aiProcessingConsent,
                 role: resolved,
               });
             }

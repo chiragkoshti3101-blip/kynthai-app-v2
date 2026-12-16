@@ -114,6 +114,12 @@ export async function DELETE(req: NextRequest) {
     const { storageWarnings, stripeNote } = await eraseUserScopedData(userId)
     if (storageWarnings.length) {
       logger.phiSafeError(new Error(storageWarnings.join('; ')), 'account.delete.storage')
+      return jsonError(
+        'Account erasure is incomplete because associated files could not all be removed. Please retry or contact support; deletion has not been confirmed.',
+        503,
+        'ACCOUNT_ERASURE_INCOMPLETE',
+        { retryable: true }
+      )
     }
 
     // Delete in dependency order (children first due to FK constraints).

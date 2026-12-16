@@ -32,7 +32,9 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    const familyIds = memberships.map((m: any) => m.familyId)
+    const familyIds = memberships
+      .filter((m: any) => m.inviteStatus === 'accepted')
+      .map((m: any) => m.familyId)
 
     // Get recent alerts for these families
     const alerts = await db.familyHealthAlert.findMany({
@@ -68,10 +70,14 @@ export async function POST(req: NextRequest) {
     if (!body) return jsonError('Invalid JSON', 400)
 
     const { memberId, type = 'missed_dose', message, severity = 'warning' } = body
+    const allowedTypes = ['missed_dose', 'streak', 'emergency', 'insight', 'escalation', 'health_concern', 'appointment']
+    const allowedSeverities = ['info', 'warning', 'critical']
 
-    if (!memberId || !message) {
+    if (!memberId || typeof message !== 'string' || !message.trim() || message.length > 1000) {
       return jsonError('memberId and message are required', 400)
     }
+    if (!allowedTypes.includes(type)) return jsonError('Invalid escalation type', 400)
+    if (!allowedSeverities.includes(severity)) return jsonError('Invalid escalation severity', 400)
 
     // Get the member's family
     const member = await db.familyMember.findUnique({
@@ -82,12 +88,16 @@ export async function POST(req: NextRequest) {
     if (!member) {
       return jsonError('Family member not found', 404)
     }
+    if (member.inviteStatus !== 'accepted') {
+      return jsonError('Family member relationship is not active', 403)
+    }
 
     // Verify the user is part of this family
     const isMember = await db.familyMember.findFirst({
       where: {
         familyId: member.familyId,
         userId: user.id,
+        inviteStatus: 'accepted',
       },
     })
 
@@ -102,7 +112,7 @@ export async function POST(req: NextRequest) {
         memberId,
         type,
         title: getAlertTitle(type),
-        message,
+        message: message.trim(),
         severity,
       },
     })
@@ -111,7 +121,7 @@ export async function POST(req: NextRequest) {
     // one inbox entry plus all registered Web Push/FCM devices.
     try {
       const familyMembers = await db.familyMember.findMany({
-        where: { familyId: member.familyId, userId: { not: user.id } },
+        where: { familyId: member.familyId, userId: { not: user.id }, inviteStatus: 'accepted' },
         select: { userId: true },
       })
       await Promise.all(familyMembers.filter((fm) => !!fm.userId).map(async (fm) => {
@@ -119,7 +129,9 @@ export async function POST(req: NextRequest) {
           { userId: fm.userId! },
           {
             title: getAlertTitle(type),
-            body: message,
+            // Push notifications can appear on lock screens; never include
+            // caller-supplied text that could reveal protected health details.
+            body: 'A family care alert is waiting. Sign in to view it securely.',
             type: `family_escalation_${type}`,
             data: { url: '/caretaker', memberId },
             dedupeKey: `family-alert:${alert.id}:${fm.userId}`,
@@ -158,6 +170,7 @@ export async function PATCH(req: NextRequest) {
       where: {
         familyId: alert.familyId,
         userId: user.id,
+        inviteStatus: 'accepted',
       },
     })
 

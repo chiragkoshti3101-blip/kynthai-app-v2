@@ -623,7 +623,7 @@ export default function SettingsClient() {
           </CardHeader>
           <CardContent className="space-y-3">
             {[
-              { key: 'aiTrainingConsent', label: 'AI data sharing', desc: 'Allow de-identified data to improve KynthAI AI features. You can change this anytime.' },
+              { key: 'aiTrainingConsent', label: 'Optional AI health-data processing', desc: 'When enabled, AI features may send your submitted text, prescription images, medication details, and allergies to configured AI inference providers. AI features remain unavailable if you turn this off. You can change this anytime.' },
             ].map(item => (
               <div key={item.key} className="flex min-h-14 items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">

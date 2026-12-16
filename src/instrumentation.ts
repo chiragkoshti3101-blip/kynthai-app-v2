@@ -18,6 +18,10 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    // Fail before serving requests when production secrets or health-data
+    // transport/encryption settings are missing or malformed.
+    const { validateEnv } = await import('./lib/env')
+    validateEnv()
     await import('../sentry.server.config')
   }
 

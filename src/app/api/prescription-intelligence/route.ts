@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger'
 export const dynamic = 'force-dynamic'
 
 const MAX_TEXT_LEN = 5000
+const MAX_IMAGE_BASE64_LEN = 5 * 1024 * 1024
 
 export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
@@ -28,6 +29,10 @@ export async function POST(req: NextRequest) {
 
     const imageData = body.imageData ? String(body.imageData) : null
     const text = body.text ? sanitizeText(String(body.text), MAX_TEXT_LEN) : null
+
+    if (imageData && imageData.length > MAX_IMAGE_BASE64_LEN) {
+      return jsonError('Image payload too large (max 5 MB encoded)', 413)
+    }
 
     if (!imageData && !text) {
       return jsonError('Either imageData (base64/data URI) or text is required', 400)
@@ -130,11 +135,10 @@ Return ONLY valid JSON (no markdown) with this exact shape:
 }
 
 Guidelines:
-- Provide patient-friendly explanations for each medication
-- Flag any drug interactions with current medications
-- Include timing optimization advice
-- If you cannot read something clearly, note it as "unclear" rather than guessing
-- Always include a disclaimer that this is AI analysis and the patient should verify with their doctor`,
+- Transcribe only information explicitly visible in the source; never infer or invent a dose, frequency, time, duration, refill date, or instruction.
+- Use empty arrays and null/"unclear" for information not present or not legible; do not create schedules from general dosing conventions.
+- Do not give timing optimization advice or change the prescriber's directions.
+- Explain clearly that this is unverified AI transcription and every field must be checked against the original prescription with a pharmacist before use.`,
           },
           {
             role: 'user',
@@ -155,15 +159,23 @@ Guidelines:
         .trim()
       result = JSON.parse(cleaned)
     } catch {
-      result = {
-        medications: [],
-        schedule: [],
-        interactions: [],
-        warnings: [],
-        patientNotes: content || 'Unable to parse prescription. Please try again with a clearer image or text.',
-        doctorNotes: '',
-      }
+      return NextResponse.json(
+        { error: 'Could not safely read the AI response. Please review the original prescription with a pharmacist.' },
+        { status: 502 }
+      )
     }
+
+    if (
+      !result || typeof result !== 'object' || Array.isArray(result) ||
+      !Array.isArray(result.medications) || !Array.isArray(result.schedule) ||
+      !Array.isArray(result.interactions) || !Array.isArray(result.warnings)
+    ) {
+      return NextResponse.json(
+        { error: 'The AI response did not match the expected format. Please review the original prescription with a pharmacist.' },
+        { status: 502 }
+      )
+    }
+    result.safetyNotice = 'Unverified AI transcription only. Confirm every medication, dose, frequency, timing, and instruction against the original prescription and with a pharmacist before use. Do not rely on inferred or unclear fields.'
 
     // Store the prescription intelligence for future reference
     try {

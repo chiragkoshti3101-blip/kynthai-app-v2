@@ -66,7 +66,7 @@ export function Onboarding({
   onComplete,
   initialRole,
 }: {
-  onComplete: (role: 'patient' | 'caretaker' | 'doctor' | 'lab' | 'admin') => void
+  onComplete: (role: 'patient' | 'caretaker' | 'doctor' | 'lab' | 'admin', aiProcessingConsent: boolean) => void
   // Role fixed at signup (stored in DB). When present, the role slide becomes
   // a locked confirmation — the picker choice is ignored by routing anyway,
   // which silently misled users who picked a different portal.
@@ -108,7 +108,8 @@ export function Onboarding({
   const [medSaving, setMedSaving] = React.useState(false)
   const [medSaved, setMedSaved] = React.useState(false)
   const [medError, setMedError] = React.useState<string | null>(null)
-  // Consent persistence: the consent slide must WRITE the three flags to the
+  // Consent persistence: the consent slide must WRITE the required flags and
+  // the user's optional AI-processing choice to the
   // DB (PATCH /api/user/consent) — previously it only set client state, so a
   // user who consented on a fresh browser was blocked again on the next
   // session (ConsentGate / checkConsent 403s). The global CSRF interceptor
@@ -127,7 +128,7 @@ export function Onboarding({
   const isRoleSlide = index === ROLE_SLIDE_INDEX && !skipRoleSlide
   const isAiLimitsSlide = index === 4
 
-  const allConsentGiven = termsAccepted && dataProcessingAccepted && aiProcessingAccepted
+  const allConsentGiven = termsAccepted && dataProcessingAccepted
   const canComplete = isConsentSlide
     ? allConsentGiven && !consentSaving
     : isRoleSlide
@@ -206,7 +207,7 @@ export function Onboarding({
           body: JSON.stringify({
             consentAccepted: true,
             dataProcessingConsent: true,
-            aiTrainingConsent: true,
+            aiTrainingConsent: aiProcessingAccepted,
           }),
         })
           .then(async (res) => {
@@ -223,7 +224,7 @@ export function Onboarding({
           })
       }
     } else if (isMedSlide) {
-      onComplete((role ?? initialRole ?? 'patient') as 'patient' | 'caretaker' | 'doctor' | 'lab' | 'admin')
+      onComplete((role ?? initialRole ?? 'patient') as 'patient' | 'caretaker' | 'doctor' | 'lab' | 'admin', aiProcessingAccepted)
     } else {
       goToAdjacent(1)
     }
@@ -234,8 +235,8 @@ export function Onboarding({
   // COMPLIANCE: Skip must navigate to consent slide, never bypass it.
   const handleSkip = React.useCallback(() => {
     if (index < CONSENT_INDEX) setIndex(CONSENT_INDEX)
-    else if (isMedSlide) onComplete(role ?? 'patient')
-  }, [index, isMedSlide, onComplete, role])
+    else if (isMedSlide) onComplete(role ?? 'patient', aiProcessingAccepted)
+  }, [index, isMedSlide, onComplete, role, aiProcessingAccepted])
 
   // COMPLIANCE: Escape key must NOT bypass the consent slide.
   React.useEffect(() => {
@@ -246,11 +247,11 @@ export function Onboarding({
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
       else if (e.key === 'Enter') { if (canComplete) next() }
-      else if (e.key === 'Escape' && !isConsentSlide) onComplete(role ?? 'patient')
+      else if (e.key === 'Escape' && !isConsentSlide) onComplete(role ?? 'patient', aiProcessingAccepted)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev, onComplete, role, canComplete, isConsentSlide])
+  }, [next, prev, onComplete, role, canComplete, isConsentSlide, aiProcessingAccepted])
 
   const roles = [
     { id: 'patient' as const, label: 'Track my own health', desc: 'Personal health assistant', icon: UserCircle, tint: 'from-emerald-500 to-teal-600' },
@@ -383,9 +384,9 @@ export function Onboarding({
                       className="mt-0.5"
                     />
                     <span className="text-xs leading-relaxed">
-                      <strong className="text-foreground">AI Processing</strong> —
-                      I consent to Kynthai using AI to analyze my health data and
-                      provide insights. This consent is voluntary and can be
+                      <strong className="text-foreground">Optional AI Processing</strong> —
+                      If selected, I consent to Kynthai using AI to analyze my health data and
+                      provide insights. This choice is voluntary and can be
                       withdrawn anytime in Settings without affecting core service
                       functions.
                     </span>

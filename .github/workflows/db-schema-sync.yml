@@ -83,9 +83,9 @@ jobs:
         id: dsn
         run: |
           if [ -z "$DATABASE_URL" ]; then
-            echo "::notice::DATABASE_URL secret is not configured in GitHub Secrets. Skipping schema sync."
+            echo "::error::DATABASE_URL secret is not configured in GitHub Secrets; production schema sync cannot be verified."
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            exit 1
           fi
           DIRECT_URL="$(node scripts/db-sync/normalize-url.js "$DATABASE_URL")"
           echo "DIRECT_URL=${DIRECT_URL}" >> "$GITHUB_ENV"
@@ -94,19 +94,14 @@ jobs:
       - name: Compute schema drift (live → datamodel)
         if: steps.dsn.outputs.configured == 'true'
         run: |
-          set +e
+          set -euo pipefail
           DATABASE_URL="$DIRECT_URL" DIRECT_URL="$DIRECT_URL" \
             npx prisma migrate diff \
-            --from-datasource "$DIRECT_URL" \
+            --from-url "$DIRECT_URL" \
             --to-schema-datamodel prisma/schema.prisma \
             --script > diff.sql
-          code=$?
-          set -e
-          if [ $code -ne 0 ]; then
-            echo "::warning::prisma migrate diff exited $code — continuing with partial/empty diff"
-          fi
           echo "===== RAW DIFF (full drift, including destructive) ====="
-          cat diff.sql || true
+          cat diff.sql
           if [ ! -s diff.sql ]; then
             echo "No drift: production schema already matches prisma/schema.prisma."
           fi
@@ -129,20 +124,26 @@ jobs:
           psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f apply.sql
           echo "Additive schema statements applied to production (idempotent)."
 
+      - name: Revoke legacy bundled AI consent (one-time)
+        if: ${{ !inputs.dry_run && steps.dsn.outputs.configured == 'true' }}
+        run: |
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f scripts/db-sync/revoke-bundled-ai-consent.sql
+          echo "Legacy bundled AI consent revoked; users must make a fresh optional choice."
+
       - name: Verify (recompute drift after apply)
         if: ${{ !inputs.dry_run && steps.dsn.outputs.configured == 'true' }}
         run: |
-          set +e
+          set -euo pipefail
           DATABASE_URL="$DIRECT_URL" DIRECT_URL="$DIRECT_URL" \
             npx prisma migrate diff \
-            --from-datasource "$DIRECT_URL" \
+            --from-url "$DIRECT_URL" \
             --to-schema-datamodel prisma/schema.prisma \
             --script > verify.sql
-          set -e
           if [ -s verify.sql ]; then
-            echo "::notice::Remaining drift is destructive/data-level and was NOT auto-applied."
+            echo "::error::Remaining schema drift is destructive or data-level and must be reviewed before deployment."
             echo "===== REMAINING DRIFT (manual review required) ====="
             cat verify.sql
+            exit 1
           else
             echo "Verified: production schema now matches prisma/schema.prisma."
           fi
@@ -156,6 +157,6 @@ jobs:
             echo -e "Dry run: **${{ inputs.dry_run }}**"
             echo -e "Additive statements built: **$([ -s apply.sql ] && cat apply.sql | grep -c . || echo 0)**"
             echo
-            echo "Destructive/data-level drift is intentionally never auto-applied; it is"
-            echo "printed in the log for deliberate human review."
+            echo "Destructive schema drift is never auto-applied; it is printed for human review."
+            echo "The separately reviewed, idempotent AI-consent revocation runs once on production pushes."
           } >> "$GITHUB_STEP_SUMMARY"

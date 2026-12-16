@@ -308,9 +308,9 @@ export function PrivacyPolicy() {
               <td className="py-2">US</td>
             </tr>
             <tr className="border-b border-border/60">
-              <td className="py-2 pr-4"><strong>NVIDIA Corporation</strong> / NVIDIA NIM (or equivalent AI-inference provider)</td>
-              <td className="py-2 pr-4">AI inference (chat, symptom analysis, drug-interaction checking, medicine identification, prescription scanning)</td>
-              <td className="py-2 pr-4">De-identified chat inputs and symptom text; output returned to Kynthai. Health data is not used to train vendor models.</td>
+              <td className="py-2 pr-4"><strong>NVIDIA Corporation</strong> / NVIDIA NIM and <strong>OpenAI, Inc.</strong> (where configured)</td>
+              <td className="py-2 pr-4">AI inference (chat, symptom analysis, drug-interaction checking, medicine identification, prescription scanning) and medicine web search</td>
+              <td className="py-2 pr-4">Depending on the feature and your optional AI consent, submitted text, prescription images, medication and allergy details, and symptom descriptions may be sent to the configured provider with the AI request; output is returned to Kynthai. These inputs may contain identifying or sensitive health information, and Kynthai does not currently apply reliable de-identification to all inputs (including images) before inference. Provider retention and model-training controls depend on the applicable provider terms and configuration; do not assume data is de-identified or excluded from training unless verified for the active provider.</td>
               <td className="py-2">US</td>
             </tr>
             <tr className="border-b border-border/60">

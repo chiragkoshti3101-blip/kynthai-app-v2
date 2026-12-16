@@ -687,6 +687,8 @@ export function checkConsent(
 
 /** Reserve one free AI operation atomically across all AI endpoints, in UTC. */
 export async function checkAiTier(user: User, featureName: string): Promise<NextResponse | null> {
+  const consentError = checkAiConsent(user)
+  if (consentError) return consentError
   const { FREE_TIER_AI_LIMIT, TIERS_UNLOCKED } = await import('./free-tier-guard');
   if (TIERS_UNLOCKED.has(user.subscriptionTier)) return null;
   const { reserveAiUsage } = await import('./supabase-db');

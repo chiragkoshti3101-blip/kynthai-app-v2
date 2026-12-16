@@ -82,7 +82,7 @@ model User {
   sessionExpiry              DateTime?
   consentAccepted            Boolean          @default(false)
   dataProcessingConsent      Boolean          @default(false)
-  aiTrainingConsent          Boolean          @default(false) // explicit opt-in for AI model training
+  aiTrainingConsent          Boolean          @default(false) // optional opt-in to AI inference processing; not a vendor training control
   notificationPrefs          String?
   timezone                   String?          // IANA zone for reminder delivery (e.g. America/New_York); null = America/New_York. Column is also bootstrapped idempotently by /api/reminders/send.
   state                      String?          // US state (2-letter) where the patient is located; used for telemedicine state-licensing enforcement.

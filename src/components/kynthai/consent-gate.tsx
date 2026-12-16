@@ -33,7 +33,8 @@ export function ConsentGate({
     },
   ] as const;
 
-  // Grants all three consents in one call. The global CSRF interceptor
+  // Grants only the required core consents. AI data processing is optional
+  // and can be enabled separately in Settings. The global CSRF interceptor
   // (client-fetch) attaches X-CSRF-Token automatically; PATCH /api/user/consent
   // is the one endpoint exempted from the consent block so unconsented users
   // can consent in the first place. On success the store re-fetches /api/auth/me
@@ -49,7 +50,6 @@ export function ConsentGate({
         body: JSON.stringify({
           consentAccepted: true,
           dataProcessingConsent: true,
-          aiTrainingConsent: true,
         }),
       });
       if (!res.ok) {

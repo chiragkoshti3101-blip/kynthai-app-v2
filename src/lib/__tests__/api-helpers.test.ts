@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { jsonOk, jsonError, applyStandardHeaders } from '../api-helpers';
+import { jsonOk, jsonError, applyStandardHeaders, checkAiConsent } from '../api-helpers';
 
 describe('api-helpers', () => {
   describe('jsonOk', () => {
@@ -34,6 +34,18 @@ describe('api-helpers', () => {
       applyStandardHeaders(res);
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+    });
+  });
+
+  describe('checkAiConsent', () => {
+    it('blocks AI features until optional AI processing consent is granted', async () => {
+      const response = checkAiConsent({ aiTrainingConsent: false });
+      expect(response?.status).toBe(403);
+      expect(JSON.parse(await response!.text()).error).toMatch(/AI data processing/i);
+    });
+
+    it('allows AI features after the user explicitly opts in', () => {
+      expect(checkAiConsent({ aiTrainingConsent: true })).toBeNull();
     });
   });
 });

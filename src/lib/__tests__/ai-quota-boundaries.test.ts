@@ -4,9 +4,14 @@ const m = vi.hoisted(() => ({ reserve: vi.fn() }));
 vi.mock('@/lib/supabase-db', () => ({ reserveAiUsage: m.reserve }));
 vi.mock('@/lib/db', () => ({ db: {}, isDatabaseConfigured: () => true }));
 import { checkAiTier } from '@/lib/api-helpers';
-const user = (subscriptionTier = 'free') => ({ id: 'quota-owner', subscriptionTier }) as User;
+const user = (subscriptionTier = 'free') => ({ id: 'quota-owner', subscriptionTier, aiTrainingConsent: true }) as User;
 beforeEach(() => vi.resetAllMocks());
 describe('shared AI quota boundaries', () => {
+  it('blocks AI usage before reserving quota when consent is absent', async () => {
+    const response = await checkAiTier({ ...user(), aiTrainingConsent: false } as User, 'chat');
+    expect(response?.status).toBe(403);
+    expect(m.reserve).not.toHaveBeenCalled();
+  });
   it('reserves against the same user limit regardless of feature name', async () => {
     m.reserve.mockResolvedValue(true);
     expect(await checkAiTier(user(), 'chat')).toBeNull();

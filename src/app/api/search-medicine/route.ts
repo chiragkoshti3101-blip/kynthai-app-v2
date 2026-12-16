@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
-import { requireAuth } from '@/lib/api-helpers'
+import { requireAuth, checkAiConsent } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { sanitizeText } from '@/lib/security'
 import { logger } from '@/lib/logger'
@@ -232,7 +232,7 @@ export async function GET(req: NextRequest) {
     const client = getOpenAiClient()
     let results: SearchResult[] = []
     let source = 'database'
-    if (client) {
+    if (client && !checkAiConsent(u)) {
       const web = await openaiWebSearch(client, q, num)
       if (web && web.length > 0) {
         results = web

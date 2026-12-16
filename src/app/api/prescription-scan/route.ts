@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createChatCompletion, isAiAvailable, choicesOf } from '@/lib/nvidia'
-import { requireAuth, requireAuthWithCsrf, jsonError, readJson } from '@/lib/api-helpers'
+import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent } from '@/lib/api-helpers'
 import { canUsePrescriptionScan, recordPrescriptionScanUsage } from '@/lib/free-tier-guard'
 import { logAudit } from '@/lib/auth'
 import { getIp, rateLimit } from '@/lib/security'
@@ -23,9 +23,9 @@ Return ONLY valid JSON (no markdown, no extra text) with this exact shape:
   "medications": [
     {
       "name": "Medicine name (brand or generic)",
-      "dosage": "Dosage/strength if visible (e.g. '1 tablet (500 mg)'), else 'As directed'",
-      "times": ["HH:MM", ...],
-      "frequency": "Short label like 'Twice daily'",
+      "dosage": "Exact visible dosage/strength, or 'Not legible or not provided'",
+      "times": ["Only exact HH:MM times visibly printed; otherwise empty array"],
+      "frequency": "Exact visible frequency, or 'Not specified'",
       "instructions": "Instructions from the prescription, or null"
     }
   ],
@@ -36,10 +36,11 @@ Return ONLY valid JSON (no markdown, no extra text) with this exact shape:
   "warning": "A brief reminder to verify extracted data with a pharmacist before use."
 }
 
-Rules for times:
-- Infer 24-hour HH:MM times from instructions like "twice daily" (08:00, 20:00), "three times daily" (08:00, 14:00, 20:00), "once daily morning" (08:00), "at bedtime" (22:00), "with meals" (08:00, 13:00, 19:00), "every 8 hours" (08:00, 16:00, 00:00), "QID / 4 times a day" (08:00, 12:00, 16:00, 20:00).
-- If no timing is specified, use ["08:00"].
-- Always use 24-hour HH:MM with leading zeros.
+Safety rules:
+- Transcribe only information that is visibly written on the prescription. Never infer a dose, frequency, time, duration, or refill date.
+- Use an empty times array when no exact time is visibly specified; never invent a default time.
+- Use "Not legible or not provided" for unclear/missing dosage and "Not specified" for missing frequency.
+- Mark ambiguous or unreadable fields as unclear and set confidence to low. The patient must confirm every field against the original prescription and a pharmacist before use.
 
 If the image does not contain a prescription, return:
 {"medications":[],"prescriber":null,"date":null,"notes":"The uploaded image does not appear to be a prescription.","confidence":"low","warning":"Please upload a clear photo of a prescription."}
@@ -55,6 +56,8 @@ export async function POST(req: NextRequest) {
   if (response || !user) return response!
 
   const u = user!
+  const aiConsentError = checkAiConsent(u)
+  if (aiConsentError) return aiConsentError
 
   // Audit: prescription scan (AI-powered sensitive health data access: allergies + medications)
   await logAudit(user.id, 'prescription_intelligence.create', {
@@ -136,30 +139,34 @@ export async function POST(req: NextRequest) {
         .trim()
       parsed = JSON.parse(cleaned)
     } catch {
-      parsed = {
-        medications: [],
-        prescriber: null,
-        date: null,
-        notes: content,
-        confidence: 'low',
-        warning: 'Could not parse the prescription. Please try a clearer image.',
-      }
+      return NextResponse.json(
+        { error: 'Could not safely read the AI response. Please review the original prescription with a pharmacist.' },
+        { status: 502 }
+      )
     }
 
-    // Sanitize medications: ensure times is always a non-empty array
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.medications)) {
+      return NextResponse.json(
+        { error: 'The AI response did not match the expected format. Please review the original prescription with a pharmacist.' },
+        { status: 502 }
+      )
+    }
+
+    // Preserve missing information instead of fabricating a schedule.
     const meds = Array.isArray(parsed.medications) ? parsed.medications : []
     parsed.medications = meds.map((m: Record<string, unknown>) => ({
       name: typeof m.name === 'string' && m.name ? m.name : 'Medication',
       dosage:
-        typeof m.dosage === 'string' && m.dosage ? m.dosage : 'As directed',
+        typeof m.dosage === 'string' && m.dosage ? m.dosage : 'Not legible or not provided',
       times:
-        Array.isArray(m.times) && m.times.length > 0 ? m.times : ['08:00'],
+        Array.isArray(m.times) ? m.times.filter((time): time is string => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) : [],
       frequency:
         typeof m.frequency === 'string' && m.frequency
           ? m.frequency
-          : 'Daily',
+          : 'Not specified',
       instructions: typeof m.instructions === 'string' ? m.instructions : null,
     }))
+    parsed.warning = 'Unverified AI transcription only. Confirm every medication, dose, frequency, timing, and instruction against the original prescription and with a pharmacist before use. Do not rely on inferred or unclear fields.'
 
     // Record usage for free-tier users
   if (!['plus','family_pro','pro'].includes(user.subscriptionTier)) {
