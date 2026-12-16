@@ -2,12 +2,13 @@
  * Email verification for local accounts (M5). Registration previously
  * created immediately-usable unverified accounts with no verification
  * email at all, enabling email squatting. Now registration issues a
- * single-use token (stored encrypted + SHA-256 hash via the encryption
+ * single-use token (stored encrypted + keyed hash via the encryption
  * middleware, like password-reset tokens) and emails a confirmation link;
  * sensitive operations can gate on emailVerified via
  * requireAuthWithVerified.
  */
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { hashValue } from '@/lib/encryption';
 import { db } from '@/lib/db';
 import { sendEmailReal } from '@/lib/integrations';
 import { logAudit } from '@/lib/auth';
@@ -15,9 +16,9 @@ import { logAudit } from '@/lib/auth';
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function hashVerificationToken(token: string): string {
-  // Token is 256-bit random, not a user password: fast hash is appropriate.
-  // codeql[js/insufficient-password-hash]
-  return createHash('sha256').update(token).digest('hex');
+  // Must match the encryption middleware, which stores
+  // emailVerificationToken_hash as hashValue(rawToken) (keyed HMAC).
+  return hashValue(token);
 }
 
 /** Issue + email a verification token. Returns true only on real delivery. */

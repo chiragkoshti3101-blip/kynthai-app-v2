@@ -1,4 +1,5 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
+import { hashValue } from './encryption'
 // src/lib/auth.ts
 // Authentication helpers for API routes
 
@@ -357,14 +358,16 @@ export async function canAccessDocument(
  */
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
-/** Hash a reset token for storage/lookup. The raw token only lives in the email. */
+/** Hash a reset token for lookup. Must match the encryption middleware,
+ * which stores passwordResetToken_hash as hashValue(rawToken) (keyed HMAC);
+ * a plain SHA-256 here would never match the stored column. */
 export function hashResetToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
+  return hashValue(token)
 }
 
 /**
  * Issue and email a single-use password reset token for a user. The raw token
- * exists only in the emailed link; the database stores its SHA-256 hash and a
+ * exists only in the emailed link; the database stores its keyed hash and a
  * 30 minute expiry.
  */
 /**

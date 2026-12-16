@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { generateSecret, generateURI, verifySync } from 'otplib'
 import * as QRCode from 'qrcode'
@@ -89,10 +89,10 @@ export function normalizeRecoveryCode(code: string): string {
 }
 
 export function hashRecoveryCode(code: string): string {
-  // Recovery codes are 80-bit random values, not user passwords: a fast
-  // hash is appropriate and a slow KDF would add no security.
-  // codeql[js/insufficient-password-hash]
-  return createHash('sha256').update(normalizeRecoveryCode(code)).digest('hex')
+  // Recovery codes are 80-bit random values; store only a scrypt hash
+  // (deterministic app salt so presented codes can be matched against the
+  // stored list). Output stays 64 hex chars like the previous format.
+  return scryptSync(normalizeRecoveryCode(code), 'kynthai-mfa-recovery-v1', 32).toString('hex')
 }
 
 function isHashedRecoveryCode(stored: string): boolean {
