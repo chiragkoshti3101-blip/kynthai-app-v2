@@ -129,7 +129,7 @@ export async function GET(req: NextRequest) {
       await logAudit(user.id, 'auth.oauth.login', `OAuth via provider=${user.app_metadata?.provider || 'unknown'}`);
 
       // Build the redirect response with Supabase session cookies
-      const res = NextResponse.redirect(`${origin}${portalPath}`);
+      const res = NextResponse.redirect(`${origin}${next ?? portalPath}`);
 
       // Apply cookies from the session exchange
       for (const { name, value, options } of responseCookies) {
@@ -140,9 +140,7 @@ export async function GET(req: NextRequest) {
       // /auth/callback): the edge middleware only trusts verified cookies.
       const signedValue = await signSessionToken(profile?.id ?? user.id);
       if (signedValue) {
-        const secure =
-          req.headers.get('x-forwarded-proto') === 'https' ||
-          req.headers.get('x-forwarded-ssl') === 'on';
+        const secure = isSecureRequest(req);
         res.cookies.set('kynthai-session', signedValue, {
           httpOnly: true,
           secure,

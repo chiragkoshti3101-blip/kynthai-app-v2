@@ -42,7 +42,10 @@ export function isSecureRequest(req: { headers: { get(h: string): string | null 
   // to non-Secure. In production cookies are Secure unless the host is
   // explicitly loopback (local prod-build testing); outside production
   // the proxy headers decide as before.
-  const host = (req.headers.get('host') ?? '').split(':')[0]?.toLowerCase() ?? '';
+  const rawHost = (req.headers.get('host') ?? '').toLowerCase();
+  const host = rawHost.startsWith('[')
+    ? rawHost.slice(0, rawHost.indexOf(']') + 1)
+    : rawHost.split(':')[0] ?? '';
   const loopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
   if (process.env.NODE_ENV === 'production' && !loopback) return true;
   return req.headers.get('x-forwarded-proto') === 'https' || req.headers.get('x-forwarded-ssl') === 'on';
