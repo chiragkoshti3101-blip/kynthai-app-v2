@@ -11,6 +11,7 @@ import { createMedicationSchema } from '@/lib/schemas'
 import { scheduleDataForWrite, isMedicationDueOnDate } from '@/lib/medication-schedule'
 import { ensureTodayRemindersForMed, localReminderDate } from '@/lib/ensure-reminders'
 import { todayStr } from '@/lib/utils'
+import { canAccessMemberProfile } from '@/lib/family-auth'
 export const dynamic = 'force-dynamic'
 
 async function assertMemberOwned(memberId: string, callerId: string) {
@@ -19,17 +20,20 @@ async function assertMemberOwned(memberId: string, callerId: string) {
     include: { family: true },
   })
   if (!member) return { error: 'Member not found' as const, member: null }
-  // Allow: family owner, any family member with caretaker role, or the member's own user record
-  const isOwner = member.family.ownerId === callerId
-  if (isOwner) return { error: null, member }
   const callerMembership = await db.familyMember.findFirst({
     where: { familyId: member.familyId, userId: callerId, inviteStatus: 'accepted' },
     select: { role: true },
   })
-  const callerRole = callerMembership?.role ?? 'viewer'
-  if (callerRole === 'caretaker') return { error: null, member }
-  // Allow member to view their own record
-  if (member.userId === callerId) return { error: null, member }
+  // H3 central consent check: pending linked accounts grant no access to
+  // anyone (owner included) until they accept the invite.
+  const allowed = canAccessMemberProfile({
+    callerId,
+    familyOwnerId: member.family.ownerId,
+    memberUserId: member.userId,
+    inviteStatus: member.inviteStatus,
+    callerMembershipRole: callerMembership?.role ?? null,
+  })
+  if (allowed) return { error: null, member }
   return { error: 'Forbidden' as const, member: null }
 }
 
