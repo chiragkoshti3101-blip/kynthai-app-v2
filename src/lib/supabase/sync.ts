@@ -37,6 +37,7 @@ export async function syncSupabaseUser(
       consentAccepted: profile.consentAccepted,
       dataProcessingConsent: profile.dataProcessingConsent,
       aiTrainingConsent: profile.aiTrainingConsent,
+      mfaEnrolledAt: profile.mfaEnrolledAt ?? null,
     }
   }
 
@@ -73,6 +74,7 @@ export async function syncSupabaseUser(
     consentAccepted: profile.consentAccepted,
     dataProcessingConsent: profile.dataProcessingConsent,
     aiTrainingConsent: profile.aiTrainingConsent,
+    mfaEnrolledAt: profile.mfaEnrolledAt ?? null,
   }
 }
 
@@ -105,5 +107,6 @@ export async function getSupabaseProfile(
     consentAccepted: profile.consentAccepted,
     dataProcessingConsent: profile.dataProcessingConsent,
     aiTrainingConsent: profile.aiTrainingConsent,
+    mfaEnrolledAt: profile.mfaEnrolledAt ?? null,
   }
 }

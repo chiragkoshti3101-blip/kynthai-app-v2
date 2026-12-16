@@ -83,7 +83,18 @@ async function getRedis() {
   }
 }
 
-export async function getLockoutStatus(email: string): Promise<LockoutStatus> {
+/**
+ * Lockout key (M7): per email+IP pair. Keying by email alone let anyone
+ * lock a victim out of their account from anywhere by failing 5 logins;
+ * pair-keying confines the lockout to the attacking network; distributed
+ * stuffing is bounded by the per-IP rate limits and CAPTCHA instead.
+ */
+function lockoutKey(email: string, ip?: string): string {
+  return ip ? `${email.toLowerCase()}|${ip}` : email.toLowerCase()
+}
+
+export async function getLockoutStatus(email: string, ip?: string): Promise<LockoutStatus> {
+  email = lockoutKey(email, ip)
   // CI runners share one IP and demo accounts — skip email lockout during E2E.
   if (process.env.CI === 'true') {
     return { locked: false, remainingAttempts: MAX_ATTEMPTS, lockoutExpiresAt: null }
@@ -126,7 +137,7 @@ export async function checkAccountLockout(
   email: string,
   ip: string
 ): Promise<ReturnType<typeof jsonError> | null> {
-  const status = await getLockoutStatus(email)
+  const status = await getLockoutStatus(email, ip)
   if (!status.locked) return null
   const retryAfter = Math.ceil((status.lockoutExpiresAt! - Date.now()) / 1000)
   const minutes = Math.ceil(retryAfter / 60)
@@ -140,7 +151,7 @@ export async function checkAccountLockout(
 
 export async function recordFailedAttempt(email: string, ip: string): Promise<void> {
   if (process.env.CI === 'true') return
-  const key = email.toLowerCase()
+  const key = lockoutKey(email, ip)
   const now = Date.now()
 
   try {
@@ -174,8 +185,11 @@ export async function recordFailedAttempt(email: string, ip: string): Promise<vo
   }
 }
 
-export async function resetLockout(email: string): Promise<void> {
-  const key = email.toLowerCase()
+export async function resetLockout(email: string, ip?: string): Promise<void> {
+  const key = lockoutKey(email, ip)
+  // Also clear the legacy email-only key so pre-Batch-A lockouts don't linger.
+  buckets.delete(email.toLowerCase())
+  lockouts.delete(email.toLowerCase())
   buckets.delete(key)
   lockouts.delete(key)
   try {

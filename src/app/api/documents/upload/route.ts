@@ -12,9 +12,15 @@ import { DocumentType, DocumentCategory, DocumentVisibility } from '@prisma/clie
 import { logger } from '@/lib/logger';
 import { scanBuffer, isAntivirusRequired } from '@/lib/antivirus';
 import { inspectDocumentContent } from '@/lib/document-content-check';
+import {
+  validateUploadBinding,
+  inspectZipArchive,
+  UPLOAD_DAILY_MAX_FILES,
+  UPLOAD_DAILY_MAX_BYTES,
+} from '@/lib/upload-validation';
 import { logAudit } from '@/lib/auth';
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // absolute ceiling; per-type caps in upload-validation
 const ALLOWED_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -100,32 +106,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid visibility' }, { status: 400 });
     }
 
-    // SECURITY: verify magic bytes match the declared MIME type to prevent
-    // content-type spoofing (e.g., an HTML/script file disguised as a PDF).
-    const head8 = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-    const head132 = new Uint8Array(await file.slice(0, 132).arrayBuffer());
-    const isPdf = head8[0] === 0x25 && head8[1] === 0x50 && head8[2] === 0x44 && head8[3] === 0x46;
-    const isJpeg = head8[0] === 0xff && head8[1] === 0xd8;
-    const isPng = head8[0] === 0x89 && head8[1] === 0x50 && head8[2] === 0x4e && head8[3] === 0x47;
-    const isTiff =
-      (head8[0] === 0x49 && head8[1] === 0x49 && head8[2] === 0x2a && head8[3] === 0x00) ||
-      (head8[0] === 0x4d && head8[1] === 0x4d && head8[2] === 0x00 && head8[3] === 0x2a);
-    const isDicom =
-      head132[128] === 0x44 && head132[129] === 0x49 && head132[130] === 0x43 && head132[131] === 0x4d;
-    const isZip = head8[0] === 0x50 && head8[1] === 0x4b && head8[2] === 0x03 && head8[3] === 0x04;
-    const mimeMatchesContent =
-      (file.type === 'application/pdf' && isPdf) ||
-      (file.type === 'image/jpeg' && isJpeg) ||
-      (file.type === 'image/png' && isPng) ||
-      (file.type === 'image/tiff' && isTiff) ||
-      (file.type === 'application/dicom' && isDicom) ||
-      (file.type === 'application/zip' && isZip) ||
-      file.type === 'text/plain'; // plain text has no reliable magic bytes
-    if (!mimeMatchesContent) {
+    // M10: magic bytes, declared MIME, and extension must all agree, with
+    // per-type size caps (text 1 MB, zip 20 MB, pdf/image 10 MB, ...).
+    const fileBufferEarly = Buffer.from(await file.arrayBuffer());
+    const binding = validateUploadBinding({
+      buffer: fileBufferEarly,
+      declaredMime: file.type,
+      filename: file.name,
+      allowed: ['pdf', 'jpeg', 'png', 'tiff', 'dicom', 'zip', 'text'],
+    });
+    if (!binding.ok) {
       return NextResponse.json(
-        { error: 'File content does not match the declared file type' },
+        { error: binding.error ?? 'File content does not match the declared file type', code: binding.code },
         { status: 400 }
       );
+    }
+    if (binding.detected === 'zip') {
+      const zip = inspectZipArchive(fileBufferEarly);
+      if (!zip.ok) {
+        return NextResponse.json(
+          { error: zip.error ?? 'Archive rejected', code: zip.code },
+          { status: 400 }
+        );
+      }
     }
 
     // Verify family membership or ownership if familyId is provided.
@@ -143,9 +146,23 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Read file buffer
-    const arrayBuffer = await file.arrayBuffer();
-    const fileBuffer = Buffer.from(arrayBuffer);
+    const fileBuffer = fileBufferEarly;
+
+    // M10 per-user daily quota (count + bytes) before storing anything.
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const todays = await db.medicalDocument.findMany({
+      where: { uploadedById: user.id, uploadedAt: { gte: dayStart } },
+      select: { fileSize: true },
+      take: UPLOAD_DAILY_MAX_FILES + 1,
+    });
+    const todaysBytes = todays.reduce((sum, d) => sum + (d.fileSize ?? 0), 0);
+    if (todays.length >= UPLOAD_DAILY_MAX_FILES || todaysBytes + file.size > UPLOAD_DAILY_MAX_BYTES) {
+      return NextResponse.json(
+        { error: 'Daily upload limit reached. Try again tomorrow.', code: 'UPLOAD_QUOTA_EXCEEDED' },
+        { status: 429 }
+      );
+    }
 
     // Static content checks need no engine, so they run first and are the
     // active-content defence on hosts where a scanner is not installed.
@@ -186,23 +203,15 @@ export async function POST(req: NextRequest) {
       );
     }
     if (isAntivirusRequired() && !verdict.clean) {
-      if (verdict.engineMissing) {
-        // Serverless hosts do not ship a scanner. Rejecting here would block
-        // every upload, so the file is accepted on the strength of the static
-        // checks above and the missing signature scan is recorded.
-        logger.warn('documents.upload.unscanned', { mimeType: file.type });
-        await logAudit(user.id, 'document.upload.unscanned', {
-          resourceType: 'MedicalDocument',
-        });
-      } else {
-        await logAudit(user.id, 'document.upload.rejected_av_unavailable', {
-          resourceType: 'MedicalDocument',
-        });
-        return NextResponse.json(
-          { error: 'Secure malware scanning is temporarily unavailable. Please try again later.' },
-          { status: 503 },
-        );
-      }
+      // M10 fail-closed: missing scanner != clean. KYNTHAI_REQUIRE_AV=0 is
+      // the explicit operator opt-out for static-checks-only deployments.
+      await logAudit(user.id, 'document.upload.rejected_av_unavailable', {
+        resourceType: 'MedicalDocument',
+      });
+      return NextResponse.json(
+        { error: 'Secure malware scanning is temporarily unavailable. Please try again later.', code: 'MALWARE_SCANNER_UNAVAILABLE' },
+        { status: 503 },
+      );
     }
 
     // Encrypt file
@@ -210,7 +219,7 @@ export async function POST(req: NextRequest) {
 
     // Generate file ID and path
     const fileId = generateFileId();
-    const fileExt = sanitizeFilename(file.name.split('.').pop() || 'bin');
+    const fileExt = binding.canonicalExtension ?? 'bin';
 
     // Upload to Supabase Storage
     const { path: storagePath, error: uploadError } = await uploadMedicalDocument(

@@ -16,7 +16,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { rateLimitWithInfo } from './lib/rate-limit';
+import { rateLimitWithInfo, getIp } from './lib/rate-limit';
 import { validateEnv } from './lib/env';
 // NOTE: audit-logger is imported lazily inside the function body to avoid
 // pulling in PrismaClient at edge runtime (which is incompatible).
@@ -65,11 +65,8 @@ function ensureEnvValidated(): void {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    req.headers.get('x-real-ip') ??
-    'unknown'
-  );
+  // M7: shared trusted-proxy-aware extraction (first XFF entry is spoofable).
+  return getIp(req);
 }
 
 function getUserAgent(req: NextRequest): string | undefined {
@@ -505,7 +502,10 @@ export default async function middleware(req: NextRequest): Promise<NextResponse
         // exists too, so the portal guard keeps working even if the sb-*
         // refresh window outlives it and SUPABASE_JWT_SECRET is absent.
         const localSessionCookie = cookies.find(c => c.name === 'kynthai-session');
-        if (!localSessionCookie?.value || !(await verifySessionToken(localSessionCookie.value))) {
+        // H1: never mint a local session while an MFA gate is pending —
+        // the Supabase cookie alone must not become a full session.
+        const mfaPending = cookies.some(c => c.name === 'kynthai-mfa-pending' && c.value);
+        if (!mfaPending && (!localSessionCookie?.value || !(await verifySessionToken(localSessionCookie.value)))) {
           const signed = await signSessionToken(verified.id);
           if (signed) {
             // Same cookie policy as the login route; Secure only behind a TLS

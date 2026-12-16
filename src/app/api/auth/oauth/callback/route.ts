@@ -16,6 +16,11 @@ import { logger } from '@/lib/logger';
 import { signSessionToken } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
 import { isDemoLoginBlocked, isDemoSessionUser, isProductionEnvironment } from '@/lib/demo-policy';
+import { safeNextPath } from '@/lib/oauth-redirect';
+import { isUserBlocked } from '@/lib/fraud-guard';
+import { db } from '@/lib/db';
+import { signMfaPendingToken, MFA_PENDING_COOKIE, MFA_PENDING_TTL_MS } from '@/lib/session-signing';
+import { isSecureRequest } from '@/lib/csrf';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +28,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams, origin } = req.nextUrl;
     const code = searchParams.get('code');
-    const next = searchParams.get('next') || '/patient';
+    const next = safeNextPath(searchParams.get('next'));
 
     if (!code) {
       return NextResponse.redirect(`${origin}/auth?error=no_code`);
@@ -76,6 +81,40 @@ export async function GET(req: NextRequest) {
         return NextResponse.redirect(`${origin}/auth?error=demo_disabled`);
       }
 
+      // M6: OAuth must not skip the blocked-account check password login has.
+      const profileRow = profile
+        ? await db.user.findUnique({
+            where: { id: profile.id },
+            select: { verificationLevel: true, mfaEnrolledAt: true },
+          })
+        : null;
+      if (profileRow && isUserBlocked(profileRow)) {
+        await logAudit(user.id, 'auth.oauth.blocked', 'blocked account refused', 'security');
+        return NextResponse.redirect(`${origin}/auth?error=account_blocked`);
+      }
+
+      // H1/M6: MFA-enrolled accounts get a pending-MFA token, not a
+      // session. Supabase exchange cookies are withheld.
+      if (profile && profileRow?.mfaEnrolledAt) {
+        const pending = await signMfaPendingToken(profile.id);
+        if (!pending) {
+          return NextResponse.redirect(`${origin}/auth?error=auth_config`);
+        }
+        await logAudit(user.id, 'auth.oauth.mfa_pending', 'OAuth MFA gate', 'security');
+        const pendingRes = NextResponse.redirect(`${origin}/login?mfa=required`);
+        pendingRes.cookies.set(MFA_PENDING_COOKIE, pending, {
+          httpOnly: true,
+          secure: isSecureRequest(req),
+          sameSite: 'strict',
+          maxAge: Math.floor(MFA_PENDING_TTL_MS / 1000),
+          path: '/',
+        });
+        pendingRes.cookies.set('kynthai-session', '', {
+          httpOnly: true, secure: isSecureRequest(req), sameSite: 'strict', maxAge: 0, path: '/',
+        });
+        return pendingRes;
+      }
+
       // Determine the correct portal redirect based on role
       const role = profile?.role || 'patient';
       const portalMap: Record<string, string> = {
@@ -90,7 +129,7 @@ export async function GET(req: NextRequest) {
       await logAudit(user.id, 'auth.oauth.login', `OAuth via provider=${user.app_metadata?.provider || 'unknown'}`);
 
       // Build the redirect response with Supabase session cookies
-      const res = NextResponse.redirect(`${origin}${portalPath}`);
+      const res = NextResponse.redirect(`${origin}${next ?? portalPath}`);
 
       // Apply cookies from the session exchange
       for (const { name, value, options } of responseCookies) {
@@ -101,9 +140,7 @@ export async function GET(req: NextRequest) {
       // /auth/callback): the edge middleware only trusts verified cookies.
       const signedValue = await signSessionToken(profile?.id ?? user.id);
       if (signedValue) {
-        const secure =
-          req.headers.get('x-forwarded-proto') === 'https' ||
-          req.headers.get('x-forwarded-ssl') === 'on';
+        const secure = isSecureRequest(req);
         res.cookies.set('kynthai-session', signedValue, {
           httpOnly: true,
           secure,
@@ -118,14 +155,11 @@ export async function GET(req: NextRequest) {
 
       return res;
     } catch (syncError) {
+      // Fail closed: without a synced profile we cannot run the blocked /
+      // demo / MFA checks, so no session cookies are issued (M6).
       logger.phiSafeError(syncError, 'auth.oauth.callback.sync');
-      // Even if sync fails, user can still be redirected
-      await logAudit(user.id, 'auth.oauth.login', 'OAuth login (profile sync deferred)');
-      const res = NextResponse.redirect(`${origin}${next}`);
-      for (const { name, value, options } of responseCookies) {
-        res.cookies.set(name, value, options as any);
-      }
-      return res;
+      await logAudit(user.id, 'auth.oauth.sync_failed', 'profile sync failed; session withheld', 'security');
+      return NextResponse.redirect(`${origin}/auth?error=sync_failed`);
     }
   } catch (error) {
     logger.phiSafeError(error, 'auth.oauth.callback');

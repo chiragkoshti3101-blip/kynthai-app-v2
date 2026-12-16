@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   let targetFamily = ownedFamily
   if (!ownedFamily) {
     const membership = await db.familyMember.findFirst({
-      where: { userId: u.id },
+      where: { userId: u.id, inviteStatus: 'accepted' },
       include: { family: true },
     })
     targetFamily = membership?.family ?? null
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
   let targetFamily = ownedFamily
   if (!ownedFamily) {
     const membership = await db.familyMember.findFirst({
-      where: { userId: u.id },
+      where: { userId: u.id, inviteStatus: 'accepted' },
       include: { family: true },
     })
     targetFamily = membership?.family ?? null

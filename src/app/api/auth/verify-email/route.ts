@@ -28,8 +28,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(callbackUrl);
     }
 
-    // Legacy token-based verification — check if user exists and mark verified
+    // M5 local token verification (emailed link).
     if (token) {
+      const { consumeEmailVerification } = await import('@/lib/email-verification');
+      const ok = await consumeEmailVerification(token);
+      if (ok) {
+        return NextResponse.redirect(new URL('/verify-email?verified=1', req.url));
+      }
+      return NextResponse.redirect(new URL('/verify-email?verified=0', req.url));
+    }
+    if (false) {
       const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -52,6 +60,23 @@ export async function GET(req: NextRequest) {
 
     return jsonError('Invalid verification link', 400);
   } catch (error) {
+    return jsonError('Verification failed', 500);
+  }
+}
+
+/** POST /api/auth/verify-email { token } — consume a verification token. */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => null);
+    const token = typeof body?.token === 'string' ? body.token : '';
+    if (!token) return jsonError('Verification token is required', 400);
+    const { consumeEmailVerification } = await import('@/lib/email-verification');
+    const ok = await consumeEmailVerification(token);
+    if (!ok) {
+      return jsonError('This verification link is invalid or has expired. Request a new one.', 400, 'VERIFY_INVALID');
+    }
+    return jsonOk({ ok: true, message: 'Email verified successfully!' });
+  } catch {
     return jsonError('Verification failed', 500);
   }
 }

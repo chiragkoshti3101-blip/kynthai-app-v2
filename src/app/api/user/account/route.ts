@@ -5,7 +5,12 @@ import { db } from '@/lib/db'
 import { logger } from '@/lib/logger'
 import { sanitizeText, isValidE164 } from '@/lib/security'
 import { z } from 'zod'
-import { eraseUserScopedData } from '@/lib/account-erasure'
+import { eraseUserScopedData, cancelStripeSubscriptions } from '@/lib/account-erasure'
+import { verifyStepUp } from '@/lib/step-up'
+import { deleteSupabaseAuthUser } from '@/lib/supabase-admin'
+import { revokeAllLocalSessions } from '@/lib/local-session-revocation'
+import { isSecureRequest } from '@/lib/csrf'
+import { rateLimit } from '@/lib/security'
 export const dynamic = 'force-dynamic'
 
 const UpdateProfileSchema = z.object({
@@ -99,6 +104,8 @@ export async function PATCH(req: NextRequest) {
 // Deletes in dependency order (children first). Cascade rules handle most FKs,
 // but we delete explicitly to ensure complete erasure.
 export async function DELETE(req: NextRequest) {
+  const limited = rateLimit(req, 5, 60 * 60_000)
+  if (limited) return limited
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
   const u = user!
@@ -108,8 +115,30 @@ export async function DELETE(req: NextRequest) {
     return jsonError('Confirmation required: send { confirm: "DELETE_MY_ACCOUNT" }', 400)
   }
 
+  // M9 step-up: a bare session cookie must never erase an account.
+  const stepUp = await verifyStepUp(
+    u.id,
+    { password: body.password, mfaCode: body.mfaCode },
+    'account_delete',
+  )
+  if (stepUp.ok === false) return jsonError(stepUp.message, 403, stepUp.code)
+
   try {
     const userId = u.id
+
+    // M9: cancel Stripe subscriptions BEFORE destructive deletion; a
+    // billing failure aborts erasure rather than charging a deleted user.
+    const profile = await db.user.findUnique({
+      where: { id: userId },
+      select: { stripeCustomerId: true, email: true },
+    })
+    const stripeResult = await cancelStripeSubscriptions(profile?.stripeCustomerId)
+    if (stripeResult.failed) {
+      return jsonError(stripeResult.note, 503, 'ACCOUNT_ERASURE_INCOMPLETE', { retryable: true })
+    }
+
+    // Revoke sessions up front so no other device keeps acting mid-erasure.
+    await revokeAllLocalSessions(userId, 'account_delete').catch(() => {})
 
     const { storageWarnings, stripeNote } = await eraseUserScopedData(userId)
     if (storageWarnings.length) {
@@ -158,25 +187,48 @@ export async function DELETE(req: NextRequest) {
       })
     }
 
-    // Family: if user is a family owner, delete the family (cascades to members).
-    // If user is a family member, remove them from the family.
-    const ownedFamily = await db.family.findFirst({ where: { ownerId: userId } })
-    if (ownedFamily) {
-      await db.family.delete({ where: { id: ownedFamily.id } })
-    } else {
-      const memberships = await db.familyMember.findMany({
-        where: { userId },
-        include: { family: true },
+    // Family (M9): erasing the owner must not delete other people's data.
+    // Ownership transfers to an accepted member (caretakers first); the
+    // family is deleted only when nobody else has accepted membership.
+    // The erasing user's own membership rows are removed either way.
+    const ownedFamilies = await db.family.findMany({ where: { ownerId: userId } })
+    for (const ownedFamily of ownedFamilies) {
+      const acceptedOthers = await db.familyMember.findMany({
+        where: {
+          familyId: ownedFamily.id,
+          inviteStatus: 'accepted',
+          userId: { not: null },
+          NOT: { userId },
+        },
       })
-      for (const m of memberships) {
-        // If this is the last member, delete the family too.
-        const remaining = await db.familyMember.count({ where: { familyId: m.familyId } })
-        if (remaining <= 1) {
-          await db.family.delete({ where: { id: m.familyId } })
-        } else {
-          await db.familyMember.delete({ where: { id: m.id } })
-        }
+      const successor =
+        acceptedOthers.find((m) => m.role === 'caretaker') ?? acceptedOthers[0]
+      if (successor?.userId) {
+        await db.family.update({
+          where: { id: ownedFamily.id },
+          data: { ownerId: successor.userId },
+        })
+        await db.familyMember.deleteMany({
+          where: { familyId: ownedFamily.id, userId },
+        })
+      } else {
+        await db.family.delete({ where: { id: ownedFamily.id } })
       }
+    }
+    // Memberships in other people's families: remove only the user's row.
+    const memberships = await db.familyMember.findMany({ where: { userId } })
+    for (const m of memberships) {
+      await db.familyMember.delete({ where: { id: m.id } })
+    }
+
+    // Prescription templates key on the doctor profile id — remove them
+    // before the profile itself.
+    const doctorProfileRow = await db.doctorProfile.findFirst({
+      where: { userId },
+      select: { id: true },
+    })
+    if (doctorProfileRow) {
+      await db.prescriptionTemplate.deleteMany({ where: { doctorId: doctorProfileRow.id } })
     }
 
     // Delete doctor/lab profiles if user has one.
@@ -187,18 +239,54 @@ export async function DELETE(req: NextRequest) {
     await db.referralUsage.deleteMany({ where: { OR: [{ usedById: userId }, { referrerId: userId }] } })
     await db.referral.deleteMany({ where: { referrerId: userId } })
 
+    // M9 completeness: tables the old erasure missed.
+    await db.freeTierUsage.deleteMany({ where: { userId } })
+    await db.freeTierUsageAudit.deleteMany({ where: { userId } })
+    await db.refund.deleteMany({ where: { userId } })
+    await db.payout.deleteMany({ where: { userId } })
+    if (profile?.email) {
+      await db.feedback.deleteMany({ where: { email: profile.email } })
+      await db.newsletterSubscriber.deleteMany({ where: { email: profile.email } })
+    }
+    await db.revokedSession.deleteMany({ where: { userId } })
+
     // Operational audit logs — included to satisfy right to erasure.
     await db.auditLog.deleteMany({ where: { userId } })
 
     // Finally delete the user record.
     await db.user.delete({ where: { id: userId } })
 
-    await logAudit(userId, 'account.delete', 'full-erasure')
-    return jsonOk({
+    // M9: delete the Supabase Auth identity too — otherwise the same
+    // credentials sign in again and profile sync resurrects the account.
+    const supabaseDelete = await deleteSupabaseAuthUser(userId)
+    if (supabaseDelete.status === 'error' || supabaseDelete.status === 'not-configured') {
+      // Local data is gone; flag for ops with a system-actor audit row
+      // (the user's own audit rows were erased above).
+      await logAudit('system', 'account.delete.supabase_failed', `userId=${userId}`, 'security')
+      return jsonError(
+        'Your data was deleted, but removing your sign-in identity needs support follow-up. Contact support@kynthai.app.',
+        503,
+        'ACCOUNT_ERASURE_INCOMPLETE',
+        { retryable: false },
+      )
+    }
+
+    await logAudit('system', 'account.delete', 'full-erasure completed', 'security')
+    const res = jsonOk({
       success: true,
       message: 'Account and all associated data permanently deleted.',
-      notes: stripeNote,
+      notes: stripeResult.note || stripeNote,
     })
+    const secure = isSecureRequest(req)
+    for (const name of ['kynthai-session', 'kynthai-mfa-pending', 'kynthai-role']) {
+      res.cookies.set(name, '', { httpOnly: true, secure, sameSite: 'strict', maxAge: 0, path: '/' })
+    }
+    for (const cookie of req.cookies.getAll()) {
+      if (cookie.name.startsWith('sb-')) {
+        res.cookies.set(cookie.name, '', { httpOnly: true, secure, sameSite: 'strict', maxAge: 0, path: '/' })
+      }
+    }
+    return res
   } catch (error) {
     logger.phiSafeError(error)
     return jsonError('Failed to delete account', 500)

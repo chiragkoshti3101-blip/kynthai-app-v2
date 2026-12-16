@@ -12,6 +12,7 @@ import {
 } from '@/lib/health-files';
 import { isAntivirusRequired, scanBuffer } from '@/lib/antivirus';
 import { inspectDocumentContent } from '@/lib/document-content-check';
+import { validateUploadBinding } from '@/lib/upload-validation';
 import { logger } from '@/lib/logger';
 export const dynamic = 'force-dynamic';
 
@@ -70,26 +71,22 @@ export async function POST(req: NextRequest) {
   if (!ALLOWED_TYPES.has(file.type)) {
     return jsonError('Invalid file type. Accepted: PDF, JPG, PNG.', 400);
   }
-
-  // SECURITY: Verify magic bytes match the declared file type to prevent
-  // content-type spoofing (e.g., a PDF disguised as a JPEG).
-  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const magicOk =
-    (header[0] === 0xff && header[1] === 0xd8) || // JPEG
-    (header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47) || // PNG
-    (header[0] === 0x25 && header[1] === 0x50 && header[2] === 0x44 && header[3] === 0x46); // PDF
-  if (!magicOk) {
-    return jsonError('File content does not match allowed types (JPEG, PNG, PDF).', 400);
-  }
-
   if (file.size > MAX_SIZE) {
     return jsonError('File too large. Max 5 MB.', 400);
   }
 
-  // SECURITY: content checks + malware scan (ClamAV) — read the full raw bytes
-  // and inspect them BEFORE encrypting/storing. Documents carrying active
-  // content are always rejected; a broken scanner fails closed.
   const rawBuffer = Buffer.from(await file.arrayBuffer());
+
+  // M10: magic bytes, declared MIME, and extension must all agree.
+  const binding = validateUploadBinding({
+    buffer: rawBuffer,
+    declaredMime: file.type,
+    filename: file.name,
+    allowed: ['pdf', 'jpeg', 'png'],
+  });
+  if (!binding.ok) {
+    return jsonError(binding.error ?? 'Invalid file type.', 400, binding.code);
+  }
 
   const content = inspectDocumentContent(rawBuffer, file.type);
   if (content.blocking.length > 0) {
@@ -111,21 +108,15 @@ export async function POST(req: NextRequest) {
     return jsonError('This file was flagged as potentially malicious and was not uploaded.', 400, 'MALWARE_DETECTED');
   }
   if (isAntivirusRequired() && !verdict.clean) {
-    if (verdict.engineMissing) {
-      // Serverless hosts ship no scanner; the static checks above already ran,
-      // so accept the file and record that no signature scan took place.
-      logger.warn('upload.unscanned', { mimeType: file.type });
-      await logAudit(session.id, 'upload.unscanned', { resourceType: 'upload' });
-    } else {
-      await logAudit(session.id, 'upload.rejected_av_unavailable', { resourceType: 'upload' });
-      return jsonError('Secure malware scanning is temporarily unavailable. Please try again later.', 503, 'MALWARE_SCANNER_UNAVAILABLE');
-    }
+    // M10 fail-closed: a missing scanner is not a clean verdict. Operators
+    // who accept static-checks-only must set KYNTHAI_REQUIRE_AV=0 explicitly.
+    await logAudit(session.id, 'upload.rejected_av_unavailable', { resourceType: 'upload' });
+    return jsonError('Secure malware scanning is temporarily unavailable. Please try again later.', 503, 'MALWARE_SCANNER_UNAVAILABLE');
   }
 
-  // Sanitize filename: strip path components, keep only safe chars + one extension.
-  const safeName = file.name.replace(/^.*[\\/]/, '').replace(/[^a-zA-Z0-9._-]/g, '');
-  const rawExt = safeName.includes('.') ? (safeName.split('.').pop() ?? '') : '';
-  const ext = rawExt.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toLowerCase() || 'bin';
+  // Store under the canonical extension for the detected type, never the
+  // raw client-supplied one.
+  const ext = binding.canonicalExtension ?? 'bin';
 
   // Non-guessable file id (128-bit random = 32 hex chars) prevents enumeration.
   const fileId = crypto.randomBytes(16).toString('hex');

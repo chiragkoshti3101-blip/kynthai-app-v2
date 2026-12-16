@@ -3,8 +3,8 @@ import { createServerClient } from '@supabase/ssr';
 import { withTimeout } from '@/lib/with-timeout';
 import { logAudit } from '@/lib/auth';
 import { rateLimitProduction,  isValidEmail, rateLimit, getIp } from '@/lib/security';
-import { checkCsrf, isSecureRequest } from '@/lib/csrf';
-import { signSessionToken } from '@/lib/session-signing';
+import { checkCsrf, isSecureRequest, generateCsrfToken } from '@/lib/csrf';
+import { signSessionToken, signMfaPendingToken, MFA_PENDING_COOKIE, MFA_PENDING_TTL_MS } from '@/lib/session-signing';
 import { setPortalRoleCookie } from '@/lib/portal-role-cookie';
 import { verifyTurnstileToken, isCaptchaConfigured } from '@/lib/captcha';
 import { assessLoginRisk, logSuspiciousLogin, computeDeviceFingerprint } from '@/lib/login-anomaly';
@@ -239,8 +239,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Reset lockout on successful login
-    await resetLockout(email);
+    // Lockout reset happens only after every factor succeeds (see MFA gate).
 
     // Compliance: consent is enforced at the DATA layer (requireAuth →
     // checkConsent blocks every health-data endpoint for unconsented users)
@@ -336,6 +335,42 @@ export async function POST(req: NextRequest) {
     // Store device fingerprint in audit log metadata for future reference
     // Login activity is already recorded by the auth.login audit entry above.
 
+    // ── H1: MFA gate ────────────────────────────────────────────────────
+    // Password alone never yields a session for MFA-enrolled accounts.
+    // Withhold BOTH the Supabase cookies and the local session cookie;
+    // issue only a 10-minute pending-MFA token that
+    // POST /api/auth/mfa/login-verify exchanges after a valid code.
+    if (user.mfaEnrolledAt) {
+      const pending = await signMfaPendingToken(user.id);
+      if (!pending) {
+        return jsonError(
+          'Session signing is not configured on this deployment. Please contact support.',
+          503,
+          'AUTH_CONFIG_MISSING'
+        );
+      }
+      await logAudit(user.id, 'auth.login.mfa_pending', `role=${user.role}`, 'security');
+      const pendingRes = jsonOk({ mfaRequired: true, email: user.email });
+      pendingRes.cookies.set(MFA_PENDING_COOKIE, pending, {
+        httpOnly: true,
+        secure: isSecureRequest(req),
+        sameSite: 'strict',
+        maxAge: Math.floor(MFA_PENDING_TTL_MS / 1000),
+        path: '/',
+      });
+      // A stale full session must not survive into the pending state.
+      pendingRes.cookies.set('kynthai-session', '', {
+        httpOnly: true,
+        secure: isSecureRequest(req),
+        sameSite: 'strict',
+        maxAge: 0,
+        path: '/',
+      });
+      return pendingRes;
+    }
+
+    await resetLockout(email, ip);
+
     const responseBody = {
       id: user.id,
       email: user.email,
@@ -350,7 +385,16 @@ export async function POST(req: NextRequest) {
       dataProcessingConsent: !!user.dataProcessingConsent,
       aiTrainingConsent: !!user.aiTrainingConsent,
     };
-    const res = jsonOk(responseBody);
+    // M7: rotate CSRF at the auth boundary; client adopts the new token.
+    const csrfToken = await generateCsrfToken();
+    const res = jsonOk({ ...responseBody, csrfToken });
+    res.cookies.set('kynthai-csrf', csrfToken, {
+      httpOnly: true,
+      secure: isSecureRequest(req),
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
+    });
     // Set session cookie (Supabase cookies if available, otherwise local session)
     for (const cookie of supabaseResponseCookies) {
       res.cookies.set(cookie.name, cookie.value, cookie.options as any);

@@ -25,6 +25,38 @@ export default function VerifyEmailClient() {
   const [sending, setSending] = React.useState(false)
   const [sent, setSent] = React.useState(false)
 
+  // M5: emailed confirmation link carries ?token= — consume it, or honour
+  // the ?verified= result of the server-side GET consumption.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    if (token) {
+      fetch('/api/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+        .then((res) => {
+          toast({
+            title: res.ok ? 'Email confirmed' : 'Verification link invalid',
+            description: res.ok
+              ? 'Your email address is verified.'
+              : 'This link is invalid or expired. Request a new one below.',
+            variant: res.ok ? undefined : 'destructive',
+          })
+        })
+        .catch(() => {})
+    } else if (params.get('verified') === '1') {
+      toast({ title: 'Email confirmed', description: 'Your email address is verified.' })
+    } else if (params.get('verified') === '0') {
+      toast({
+        title: 'Verification link invalid',
+        description: 'This link is invalid or expired. Request a new one below.',
+        variant: 'destructive',
+      })
+    }
+  }, [])
+
   React.useEffect(() => {
     let cancelled = false
     fetch('/api/users/verify', { cache: 'no-store' })

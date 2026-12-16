@@ -250,12 +250,25 @@ export default function SettingsClient() {
       const csrfRes = await fetch('/api/auth/csrf', { credentials: 'include' });
       const { token: csrfToken } = await csrfRes.json();
 
-      const res = await fetch('/api/auth/update-password', {
+      // MFA-enrolled accounts also need an authenticator code (server
+      // returns STEP_UP_REQUIRED without one); prompt and retry once.
+      let res = await fetch('/api/auth/update-password', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
         body: JSON.stringify({ currentPassword, newPassword }),
       });
+      if (res.status === 403) {
+        const mfaCode = window.prompt('Enter your authenticator code to change your password') ?? '';
+        if (mfaCode.trim()) {
+          res = await fetch('/api/auth/update-password', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            body: JSON.stringify({ currentPassword, newPassword, mfaCode: mfaCode.trim() }),
+          });
+        }
+      }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'Password change failed');
@@ -264,7 +277,9 @@ export default function SettingsClient() {
       setNewPassword('');
       setConfirmPassword('');
       setShowPasswordSection(false);
-      toast({ title: 'Password updated', description: 'Your password has been changed.' });
+      toast({ title: 'Password updated', description: 'All sessions were signed out. Sign in with your new password.' });
+      logout();
+      router.replace('/login');
     } catch (err) {
       toast({
         title: 'Failed to change password',
@@ -277,9 +292,19 @@ export default function SettingsClient() {
   }
 
   async function handleExportData() {
+    // M9 step-up: password or authenticator code.
+    const secret = window.prompt('Confirm your password (or authenticator code) to export your data') ?? '';
+    if (!secret.trim()) return;
     setExporting(true);
     try {
-      const res = await fetch('/api/user/data-export', { credentials: 'include' });
+      const csrfRes = await fetch('/api/auth/csrf', { credentials: 'include' });
+      const { token: csrfToken } = await csrfRes.json();
+      const res = await fetch('/api/user/data-export', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify({ password: secret.trim(), mfaCode: secret.trim() }),
+      });
       if (!res.ok) throw new Error('Export failed');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -304,11 +329,13 @@ export default function SettingsClient() {
       const csrfRes = await fetch('/api/auth/csrf', { credentials: 'include' });
       const { token: csrfToken } = await csrfRes.json();
 
+      const secret = window.prompt('Confirm your password (or authenticator code) to permanently delete your account') ?? '';
+      if (!secret.trim()) { setDeleting(false); return; }
       const res = await fetch('/api/user/account', {
         method: 'DELETE',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT' }),
+        body: JSON.stringify({ confirm: 'DELETE_MY_ACCOUNT', password: secret.trim(), mfaCode: secret.trim() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

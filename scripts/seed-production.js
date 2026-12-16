@@ -24,7 +24,7 @@ async function seedAdminIfMissing() {
     process.exit(1);
   }
   const password = process.env.ADMIN_PASSWORD;
-  const hashed = await bcrypt.hash(password, 10);
+  const hashed = await bcrypt.hash(password, 12);
 
   await db.user.create({
     data: {

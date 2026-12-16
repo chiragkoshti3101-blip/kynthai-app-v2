@@ -50,6 +50,8 @@ export interface AuthUser {
   idDocumentUploaded?: boolean;
   idDocumentVerified?: boolean;
   verificationRejectedReason?: string | null;
+  /** Set when TOTP MFA is active; login then requires the second factor (H1). */
+  mfaEnrolledAt?: string | Date | null;
   /** True for one-tap demo logins. Demo users skip backend verification
    *  (doctor/lab) and get seeded sample data so the dashboards render
    *  immediately without a real DB session. */

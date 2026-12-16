@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   if (!ownedFamily) {
     // Check if user is a member (not owner) of any family
     const membership = (await db.familyMember.findFirst({
-      where: { userId: u.id },
+      where: { userId: u.id, inviteStatus: 'accepted' },
     })) as any
 
     if (!membership) return jsonError('No family found', 404)

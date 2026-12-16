@@ -4,12 +4,15 @@ export function clearCsrfCache() {
   cachedCsrf = null
 }
 
+/** Adopt a server-rotated CSRF token (login/logout rotation, M7). */
+export function adoptCsrfToken(token: string | null | undefined) {
+  if (token) cachedCsrf = token
+}
+
 export async function getCsrfToken(): Promise<string | null> {
   if (typeof document === 'undefined') return null
-  // The kynthai-csrf double-submit cookie persists 30 days (set on the first
-  // /api/auth/csrf call, e.g. during login) — read it directly so we can
-  // answer without a network round-trip. The server never rotates it, so the
-  // cookie value is always the authoritative token.
+  // The kynthai-csrf cookie is HttpOnly; the token comes from
+  // /api/auth/csrf or from a login response (server rotates on login).
   const match = document.cookie.match(/(?:^|; )kynthai-csrf=([^;]*)/)
   if (match?.[1]) return decodeURIComponent(match[1])
   if (cachedCsrf) return cachedCsrf

@@ -44,3 +44,10 @@ export async function revokeSessions(req: NextRequest, userId: string, all: bool
   return jsonOk({ revokedAll: all, localRevoked, providerRevoked: true,
     message: 'Provider refresh sessions revoked. Existing access tokens remain valid until expiry.' });
 }
+
+
+export {
+  revokeAllLocalSessions,
+  revokeLocalSessionJti,
+  isLocalSessionRevoked,
+} from './local-session-revocation';
