@@ -4,6 +4,7 @@ import { rateLimit } from '@/lib/security'
 import { requireAuth, jsonError, jsonOk, checkConsent } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { todayStr, dateStr } from '@/lib/utils'
+import { canAccessFeature } from '@/lib/entitlements'
 export const dynamic = 'force-dynamic'
 
 // GET /api/reminders/stats?userId=...&familyMemberId=...
@@ -74,6 +75,9 @@ export async function GET(req: NextRequest) {
   const weekTaken = weekReminders.filter((r) => r.status === 'taken').length
   const weeklyAdherence = weekReminders.length ? Math.round((weekTaken / weekReminders.length) * 100) : 0
 
+  // H10: weekly adherence summary is Plus and above; today's adherence is
+  // part of basic reminders on every plan.
+  const weeklyGate = canAccessFeature(u.subscriptionTier, 'weekly_adherence_summary')
   return jsonOk({
     today: {
       total: todayReminders.length,
@@ -82,7 +86,12 @@ export async function GET(req: NextRequest) {
       pending: todayPending,
       adherence: todayReminders.length ? Math.round((todayTaken / todayReminders.length) * 100) : 0,
     },
-    weekly,
-    weeklyAdherence,
+    weekly: weeklyGate.allowed ? weekly : [],
+    weeklyAdherence: weeklyGate.allowed ? weeklyAdherence : null,
+    ...(weeklyGate.allowed ? {} : {
+      weeklyLocked: true,
+      weeklyLockReason: weeklyGate.reason,
+      requiredTier: weeklyGate.requiredTier,
+    }),
   })
 }

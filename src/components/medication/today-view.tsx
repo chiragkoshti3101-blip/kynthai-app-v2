@@ -341,7 +341,39 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
     }
   };
 
-  // ── In-app alarm: fires at dose time, repeats until Take/Skip ──
+  // M2 basic snooze: 15 minutes, dose stays pending and re-alerts after.
+  const snoozeReminder = async (reminder: Reminder, minutes = 15) => {
+    haptic(10);
+    const snoozedUntil = new Date(Date.now() + minutes * 60_000).toISOString();
+    if (isDemo) {
+      setReminders(prev => prev.map(r => (r.id === reminder.id ? { ...r, snoozedUntil } : r)));
+      toast({ title: `Snoozed for ${minutes} minutes` });
+      return;
+    }
+    setUpdating(reminder.id);
+    try {
+      const res = await fetch('/api/reminders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          medicationId: reminder.medicationId,
+          date: reminder.date,
+          time: reminder.time,
+          action: 'snooze',
+          snoozeMinutes: minutes,
+        }),
+      });
+      if (!res.ok) throw new Error('Snooze failed');
+      toast({ title: `Snoozed for ${minutes} minutes`, description: 'We will remind you again after the snooze.' });
+      await load();
+    } catch {
+      toast({ title: 'Snooze failed', description: 'Could not snooze this dose. Try again.', variant: 'destructive' });
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  // ── In-app alarm: fires at dose time, repeats until Take/Skip/Snooze ──
   const [alarmTarget, setAlarmTarget] = useState<Reminder | null>(null);
   const alarmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scheduleNextAlarmRef = useRef<() => void>(() => {});
@@ -386,7 +418,12 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
     setAlarmTarget(null);
     const next = pickNextFutureReminder(pending);
     if (!next) return;
-    const wait = Math.max(1000, msUntilReminder(next.time));
+    const wait = Math.max(
+      1000,
+      next.snoozedUntil
+        ? new Date(next.snoozedUntil).getTime() - Date.now()
+        : msUntilReminder(next.time),
+    );
     // Cap at 6h so we re-evaluate (midnight rollover, list changes)
     alarmTimer.current = setTimeout(
       () => scheduleNextAlarmRef.current(),
@@ -493,6 +530,20 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
             </Button>
             <Button
               size="sm"
+              variant="outline"
+              className="min-h-11 flex-1"
+              onClick={() => {
+                stopAllRingtones();
+                if (alarmTimer.current) clearTimeout(alarmTimer.current);
+                setAlarmTarget(null);
+                void snoozeReminder(alarmTarget, 15);
+              }}
+            >
+              <Clock className="h-4 w-4" />
+              Snooze 15m
+            </Button>
+            <Button
+              size="sm"
               className="min-h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700"
               onClick={() => handleAlarmAction(alarmTarget, 'taken')}
             >
@@ -501,7 +552,7 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
             </Button>
           </div>
           <p className="text-[0.625rem] text-muted-foreground text-center">
-            Alarm will repeat until taken. Tap Take or Skip.
+            Alarm will repeat until taken. Tap Take, Skip, or Snooze.
           </p>
         </div>
       )}
@@ -627,6 +678,7 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
               reminders={grouped.overdue}
               updating={updating}
               onStatus={updateStatus}
+              onSnooze={snoozeReminder}
             />
           )}
           {grouped.upcoming.length > 0 && (
@@ -636,6 +688,7 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
               reminders={grouped.upcoming}
               updating={updating}
               onStatus={updateStatus}
+              onSnooze={snoozeReminder}
             />
           )}
           {grouped.done.length > 0 && (
@@ -645,6 +698,7 @@ export function TodayView({ userId, isDemo, onLoaded, externalAlarm }: { userId?
               reminders={grouped.done}
               updating={updating}
               onStatus={updateStatus}
+              onSnooze={snoozeReminder}
             />
           )}
         </div>
@@ -692,12 +746,14 @@ function ReminderSection({
   reminders,
   updating,
   onStatus,
+  onSnooze,
 }: {
   title: string;
   tone: 'amber' | 'emerald' | 'muted';
   reminders: Reminder[];
   updating: string | null;
   onStatus: (r: Reminder, s: 'taken' | 'skipped') => void;
+  onSnooze: (r: Reminder) => void;
 }) {
   const toneClass =
     tone === 'amber'
@@ -713,7 +769,7 @@ function ReminderSection({
       <ScrollArea className="max-h-[28rem]">
         <div className="space-y-2 pr-2">
           {reminders.map(r => (
-            <ReminderRow key={r.id} reminder={r} updating={updating === r.id} onStatus={onStatus} />
+            <ReminderRow key={r.id} reminder={r} updating={updating === r.id} onStatus={onStatus} onSnooze={onSnooze} />
           ))}
         </div>
       </ScrollArea>
@@ -725,10 +781,12 @@ function ReminderRow({
   reminder,
   updating,
   onStatus,
+  onSnooze,
 }: {
   reminder: Reminder;
   updating: boolean;
   onStatus: (r: Reminder, s: 'taken' | 'skipped') => void;
+  onSnooze: (r: Reminder) => void;
 }) {
   const med = reminder.medication as Medication | undefined;
   const cls = getColorClasses(med?.color || 'emerald');
@@ -765,6 +823,11 @@ function ReminderRow({
           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
             <Clock className="h-3 w-3" />
             {formatTime(reminder.time)}
+            {reminder.snoozedUntil && new Date(reminder.snoozedUntil).getTime() > Date.now() && (
+              <Badge variant="secondary" className="text-[0.625rem]">
+                Snoozed until {new Date(reminder.snoozedUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              </Badge>
+            )}
             {med?.instructions && <span className="hidden sm:inline">· {med.instructions}</span>}
           </div>
         </div>
@@ -772,6 +835,17 @@ function ReminderRow({
         <div className="flex items-center gap-1 shrink-0">
           {!done && (
             <>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={updating}
+                onClick={() => onSnooze(reminder)}
+                title="Snooze 15 minutes"
+                className="h-11 min-h-11 px-3"
+              >
+                <Clock className="h-4 w-4" />
+                <span className="ml-1 hidden sm:inline">Snooze</span>
+              </Button>
               <Button
                 size="sm"
                 variant="ghost"

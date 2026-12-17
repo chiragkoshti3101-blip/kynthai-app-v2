@@ -13,6 +13,9 @@ import {
 import { inviteSchema } from '@/lib/schemas';
 import { sendNotification } from '@/lib/notifications';
 import crypto from 'crypto';
+import { canAddMemberProfile, entitlementsFor } from '@/lib/entitlements';
+import { isValidIanaTimezone } from '@/lib/reminder-clock';
+import { ESCALATION_CONSENT_UPDATE, mergeNotificationPrefs } from '@/lib/notification-prefs';
 
 /** Constant-time string comparison to prevent timing attacks on tokens. */
 function safeTokenCompare(a: string, b: string): boolean {
@@ -88,8 +91,20 @@ export async function POST(req: NextRequest) {
     if (!family)
       family = await db.family.create({ data: { name: `${u.name}'s Family`, ownerId: u.id } });
 
-    const count = await db.familyMember.count({ where: { familyId: family.id, userId: { not: u.id } } });
-    if (count >= 4) return jsonError('Maximum 4 family members', 400);
+    // H10: profile cap follows the family owner's published plan
+    // (Free/Plus 1 profile incl. owner, Family Pro 4).
+    const owner = family.ownerId === u.id
+      ? u
+      : await db.user.findUnique({ where: { id: family.ownerId }, select: { subscriptionTier: true } });
+    const count = await db.familyMember.count({ where: { familyId: family.id } });
+    if (!canAddMemberProfile(owner?.subscriptionTier, count)) {
+      const limit = entitlementsFor(owner?.subscriptionTier).maxMemberProfiles;
+      return jsonError(
+        `Your plan includes ${limit} member profile${limit === 1 ? '' : 's'}. Upgrade to Family Pro for up to 4.`,
+        403,
+        'PLAN_LIMIT_REACHED',
+      );
+    }
 
     const existing = await db.familyMember.findFirst({
       where: { familyId: family.id, inviteEmail: email },
@@ -108,6 +123,7 @@ export async function POST(req: NextRequest) {
         inviteToken: token,
         relationVerificationToken: relationToken,
         inviteStatus: 'pending',
+        timezone: isValidIanaTimezone(body.timezone) ? body.timezone : null,
         inviteExpiresAt,
         role: body.inviteeRole === 'caretaker' ? 'caretaker' : 'patient',
       },
@@ -183,10 +199,30 @@ export async function POST(req: NextRequest) {
         inviteStatus: 'accepted',
         inviteToken: null,
         relationVerificationToken: null,
+        // H7: backfill the member zone from the accepting account.
+        ...(pending.timezone ? {} : { timezone: isValidIanaTimezone(u.timezone) ? u.timezone : null }),
       },
     });
+    // H6: consent captured at invite acceptance arms follow-up sharing in
+    // one explicit action instead of buried settings toggles.
+    let escalationConsentSaved = false;
+    if (body.escalationConsent) {
+      try {
+        const current = await db.user.findUnique({
+          where: { id: u.id }, select: { notificationPrefs: true },
+        });
+        const merged = mergeNotificationPrefs(current?.notificationPrefs, ESCALATION_CONSENT_UPDATE);
+        await db.user.update({
+          where: { id: u.id },
+          data: { notificationPrefs: JSON.stringify(merged) },
+        });
+        escalationConsentSaved = true;
+      } catch {
+        /* invite acceptance stands; dashboard banner re-offers consent */
+      }
+    }
     await logAudit(u.id, 'family.invite.accept', `familyMemberId=${pending.id}`);
-    return jsonOk({ accepted: true, familyMemberId: pending.id });
+    return jsonOk({ accepted: true, familyMemberId: pending.id, escalationConsentSaved });
   }
 
   if (body.action === 'decline') {

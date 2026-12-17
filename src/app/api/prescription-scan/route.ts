@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createChatCompletion, isAiAvailable, choicesOf } from '@/lib/nvidia'
 import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent } from '@/lib/api-helpers'
-import { canUsePrescriptionScan, recordPrescriptionScanUsage } from '@/lib/free-tier-guard'
+import { canAccessFeature } from '@/lib/entitlements'
+import { scanReviewIssues } from '@/lib/scan-review'
 import { logAudit } from '@/lib/auth'
 import { getIp, rateLimit } from '@/lib/security'
 import { withAiTimeout, AiTimeoutError, AI_TIMEOUTS } from '@/lib/ai-timeout'
@@ -65,19 +66,20 @@ export async function POST(req: NextRequest) {
     ip: getIp(req) },
   )
 
-  // Weekly prescription scan limit for free tier (1/week rolling)
-  if (!['plus','family_pro','pro'].includes(user.subscriptionTier)) {
-    const allowed = await canUsePrescriptionScan(user.id)
-    if (!allowed) {
-      return NextResponse.json(
-        {
-          error: 'Free tier allows 1 prescription scan per week. Upgrade to Plus for unlimited access.',
-          limitReached: true,
-          weeklyLimit: 1,
-        },
-        { status: 403 }
-      )
-    }
+  // H10: prescription scanning is a Plus/Family Pro entitlement
+  // (published plans; no free weekly allowance).
+  const gate = canAccessFeature(user.subscriptionTier, 'prescription_scan')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      {
+        error: gate.reason,
+        code: 'PLAN_LIMIT_REACHED',
+        feature: gate.feature,
+        requiredTier: gate.requiredTier,
+        limitReached: true,
+      },
+      { status: 403 }
+    )
   }
 
   try {
@@ -167,11 +169,20 @@ export async function POST(req: NextRequest) {
       instructions: typeof m.instructions === 'string' ? m.instructions : null,
     }))
     parsed.warning = 'Unverified AI transcription only. Confirm every medication, dose, frequency, timing, and instruction against the original prescription and with a pharmacist before use. Do not rely on inferred or unclear fields.'
-
-    // Record usage for free-tier users
-  if (!['plus','family_pro','pro'].includes(user.subscriptionTier)) {
-    await recordPrescriptionScanUsage(user.id)
-  }
+    // H14: import is never one-click. The client must present every field
+    // for review/edit, and meds with issues cannot be imported until a
+    // human fixes them (server re-checks dosage/times at creation).
+    parsed.reviewRequired = true
+    parsed.medications = (parsed.medications as Record<string, unknown>[]).map((med) => ({
+      ...med,
+      reviewIssues: scanReviewIssues({
+        name: String(med.name ?? ''),
+        dosage: String(med.dosage ?? ''),
+        times: Array.isArray(med.times) ? (med.times as string[]) : [],
+        frequency: String(med.frequency ?? ''),
+        instructions: typeof med.instructions === 'string' ? med.instructions : null,
+      }),
+    }))
 
   // Redact any true PII/PHI identifiers the model echoed in the free-text notes.
   if (typeof parsed.notes === 'string') parsed.notes = safeAIResponse(parsed.notes)

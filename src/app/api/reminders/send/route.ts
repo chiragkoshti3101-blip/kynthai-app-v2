@@ -6,7 +6,7 @@ import { requireSystemToken, jsonOk, jsonError } from '@/lib/api-helpers'
 import { rateLimit } from '@/lib/security'
 import { logger } from '@/lib/logger'
 import { sendReminder } from '@/lib/notifications'
-import { clockParts, DEFAULT_TZ, isDueNow } from '@/lib/reminder-clock'
+import { clockParts, DEFAULT_TZ, isDueNow, resolveLocalInstant, resolvePatientTimezone } from '@/lib/reminder-clock'
 import { ensureTodayRemindersForAllActive, SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 
@@ -20,6 +20,7 @@ type ReminderWithOwner = {
   id: string
   date: Date
   time: string
+  snoozedUntil: Date | null
   medication: MedicationScheduleFields & {
     id: string
     name: string | null
@@ -31,6 +32,8 @@ type ReminderWithOwner = {
     } | null
     familyMember: {
       userId: string | null
+      timezone: string | null
+      user: { timezone: string | null } | null
       family: {
         ownerId: string
         owner: { timezone: string | null }
@@ -85,7 +88,7 @@ const PAGE_SIZE = 80
 async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
   let after: string | undefined
   while (true) {
-    const rows: { reminderCount: number; id: string; medicationId: string; date: Date; time: string }[] =
+    const rows: { reminderCount: number; id: string; medicationId: string; date: Date; time: string; snoozedUntil: Date | null }[] =
       await db.reminder.findMany({
         where: {
           ...(after ? { id: { gt: after } } : {}),
@@ -93,7 +96,7 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
           status: 'pending',
           deletedAt: null,
         },
-        select: { reminderCount: true, id: true, medicationId: true, date: true, time: true },
+        select: { reminderCount: true, id: true, medicationId: true, date: true, time: true, snoozedUntil: true },
         orderBy: { id: 'asc' },
         take: PAGE_SIZE,
       })
@@ -117,7 +120,7 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
       : []
     const members: Member[] = memberIds.length ? await db.familyMember.findMany({
       where: { id: { in: memberIds } },
-      select: { id: true, userId: true, family: {
+      select: { id: true, userId: true, timezone: true, user: { select: { timezone: true } }, family: {
         select: {
           ownerId: true,
           owner: { select: { timezone: true } },
@@ -147,9 +150,9 @@ async function* pendingBatches(now: Date): AsyncGenerator<ReminderWithOwner[]> {
 }
 
 /**
- * Send due medication reminders for every owner’s local timezone.
- * Reminder rows carry a calendar date plus HH:MM; the owner’s stored IANA
- * timezone decides which row is due. The query spans nearby UTC dates because
+ * Send due medication reminders for every patient's local timezone.
+ * Reminder rows carry a calendar date plus HH:MM; the patient's stored IANA
+ * timezone (member, then linked user, then owner) decides which row is due. The query spans nearby UTC dates because
  * users can be ahead of or behind the server date.
  */
 async function run(req: NextRequest) {
@@ -180,13 +183,33 @@ async function run(req: NextRequest) {
         }
 
         const family = medication.familyMember?.family
-        const ownerTimezone = family?.owner.timezone || medication.user?.timezone
-        const ownerClock = safeClock(ownerTimezone, now)
+        // H7: dose wall-clock is the patient's, not the caretaker/owner's.
+        const patientTimezone = medication.familyMember
+          ? resolvePatientTimezone(
+              medication.familyMember.timezone,
+              medication.familyMember.user?.timezone,
+              family?.owner.timezone,
+            )
+          : medication.user?.timezone || FALLBACK_TZ
+        const patientClock = safeClock(patientTimezone, now)
         const rowDate = reminder.date.toISOString().slice(0, 10)
 
-        // A reminder belongs to the owner-local calendar date. Never fire a
+        // M2 snooze: a snoozed dose stays pending and must not fire (or
+        // re-fire) until the snooze expires.
+        const snoozedUntil = reminder.snoozedUntil
+          ? new Date(reminder.snoozedUntil).getTime()
+          : null
+        if (snoozedUntil !== null && snoozedUntil > now.getTime()) {
+          skipped++
+          continue
+        }
+        const snoozeExpired = snoozedUntil !== null &&
+          now.getTime() - snoozedUntil <= 12 * 60 * 60 * 1000
+
+        // A reminder belongs to the patient-local calendar date. Never fire a
         // yesterday/tomorrow row merely because the HH:MM matches server time.
-        if (rowDate !== ownerClock.dateStr) {
+        // An expired snooze may cross midnight, so it bypasses the date check.
+        if (rowDate !== patientClock.dateStr && !snoozeExpired) {
           skipped++
           continue
         }
@@ -198,9 +221,18 @@ async function run(req: NextRequest) {
           continue
         }
 
-        const due = mode === 'tick'
-          ? isDueNow(reminder.time, ownerClock, 8)
-          : reminder.time <= ownerClock.timeStr
+        // M4 DST: resolveLocalInstant maps a nonexistent spring-forward
+        // time to the first valid instant after the gap, so a 02:30 dose
+        // fires at 03:00 local instead of never.
+        const dueInstant = resolveLocalInstant(rowDate, reminder.time, patientTimezone)
+        const due = snoozeExpired || (mode === 'tick'
+          ? isDueNow(reminder.time, patientClock, 8) ||
+            (Number.isFinite(dueInstant) &&
+              dueInstant <= now.getTime() &&
+              now.getTime() - dueInstant <= 8 * 60_000)
+          : Number.isFinite(dueInstant)
+            ? dueInstant <= now.getTime()
+            : reminder.time <= patientClock.timeStr)
         if (!due) {
           skipped++
           continue
@@ -215,7 +247,11 @@ async function run(req: NextRequest) {
         let reminderDelivered = false
         let recipientAttempted = false
         for (const recipientId of recipients) {
-          const dedupeKey = `dose:${reminder.id}:${recipientId}`
+          // A snoozed dose must re-alert after the snooze even though the
+          // original delivery already used the base dedupe key.
+          const dedupeKey = snoozedUntil !== null
+            ? `dose:${reminder.id}:${recipientId}:snooze:${snoozedUntil}`
+            : `dose:${reminder.id}:${recipientId}`
           recipientAttempted = true
           try {
             const already = await db.notificationLog.findFirst({

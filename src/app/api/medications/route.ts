@@ -17,6 +17,9 @@ import {
 } from '@/lib/api-helpers';
 import { createMedicationSchema, medicationsQuerySchema } from '@/lib/schemas';
 import { scheduleDataForWrite, isMedicationDueOnDate } from '@/lib/medication-schedule';
+import { canAddMedicationCount, entitlementsFor } from '@/lib/entitlements';
+import { resolvePatientTimezone } from '@/lib/reminder-clock';
+import { isIllegibleDosage } from '@/lib/scan-review';
 export const dynamic = 'force-dynamic';
 
 // SECURITY: cap the number of reminder times per medication to prevent
@@ -116,30 +119,45 @@ export async function POST(req: NextRequest) {
   const dosage = sanitizeText(body.dosage as string, 60);
   if (!name) return jsonError('Medication name is required', 400);
   if (!dosage) return jsonError('Dosage is required', 400);
+  // H14: never store an illegible/placeholder dosage from a scan.
+  if (isIllegibleDosage(dosage)) {
+    return jsonError(
+      'Dosage was not legible. Enter the exact strength from the prescription or ask a pharmacist — it will not be guessed.',
+      422,
+      'ILLEGIBLE_DOSAGE',
+    );
+  }
 
-  // Free-tier cap: enforce server-side (the UI shows the limit but the
-  // backend must also enforce it — clients can be bypassed).
-  const FREE_MED_LIMIT = 10; // lets users experience full value before hitting paywall
-  if (u.subscriptionTier === 'free' || !u.subscriptionTier) {
+  // H10/M3: medication cap from the single entitlement source
+  // (Free 10 active total; Plus/Family Pro unlimited).
+  if (entitlementsFor(u.subscriptionTier).maxMedications !== null) {
     const existingCount = await db.medication.count({
-      where: { userId: u.id, active: true },
+      where: { userId: u.id, active: true, deletedAt: null },
     });
-    if (existingCount >= FREE_MED_LIMIT) {
+    if (!canAddMedicationCount(u.subscriptionTier, existingCount)) {
       return jsonError(
-        `Free tier allows up to ${FREE_MED_LIMIT} medications. Upgrade to Plus for unlimited medications.`,
-        403
+        'Free tier allows up to 10 medications. Upgrade to Plus for unlimited medications.',
+        403,
+        'PLAN_LIMIT_REACHED',
       );
     }
   }
 
-  const times: string[] =
-    Array.isArray(body.times) && body.times.length
-      ? body.times
-          .slice(0, MAX_TIMES_PER_MED)
-          .map((t: any) => sanitizeText(String(t), 10))
-          .filter(t => TIME_RE.test(t))
-      : ['09:00'];
-  if (times.length === 0) times.push('09:00');
+  // H14: no silent 09:00 — empty/invalid times are rejected (schema also
+  // enforces at least one HH:MM time).
+  const times: string[] = Array.isArray(body.times)
+    ? body.times
+        .slice(0, MAX_TIMES_PER_MED)
+        .map((t: any) => sanitizeText(String(t), 10))
+        .filter(t => TIME_RE.test(t))
+    : [];
+  if (times.length === 0) {
+    return jsonError(
+      'At least one dose time is required — no default time is substituted.',
+      422,
+      'DOSE_TIME_REQUIRED',
+    );
+  }
 
   let familyMemberId: string | null = null;
   let reminderTimezone = u.timezone;
@@ -152,11 +170,17 @@ export async function POST(req: NextRequest) {
       return jsonError('Forbidden — family member does not belong to your family', 403);
     }
     familyMemberId = member.id;
-    const owner = await db.user.findUnique({
-      where: { id: member.family.ownerId },
-      select: { timezone: true },
-    });
-    reminderTimezone = owner?.timezone || reminderTimezone;
+    const [owner, linked] = await Promise.all([
+      db.user.findUnique({
+        where: { id: member.family.ownerId },
+        select: { timezone: true },
+      }),
+      member.userId
+        ? db.user.findUnique({ where: { id: member.userId }, select: { timezone: true } })
+        : Promise.resolve(null),
+    ]);
+    // H7: patient zone first, then linked account, then owner.
+    reminderTimezone = resolvePatientTimezone(member.timezone, linked?.timezone, owner?.timezone);
   }
 
   // Structured schedule (C5): explicit fields win, otherwise derive from

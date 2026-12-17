@@ -190,6 +190,9 @@ test.skipIf(process.env.RUN_LIVE_NONPAYMENT_HTTP !== '1')('authenticated synthet
       expect(livePrefs.preferences.doseFollowUp).toBe(true)
       expect(livePrefs.preferences.doseFollowUpSince).toBeUndefined()
       expect((await (await b(prefs)).json()).preferences.doseFollowUp).toBe(false)
+      // Missed-dose escalation is a Family Pro entitlement (Batch B H6/H10);
+      // the sweep fixture account must be on that plan to escalate.
+      await db.user.update({ where: { id: ids[0] }, data: { subscriptionTier: 'family_pro' } })
       const due = new Date(Date.now() - 25 * 60_000)
       if (due.toISOString().slice(11, 16) === '09:00') due.setUTCMinutes(1)
       const pending = await db.reminder.create({ data: {

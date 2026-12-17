@@ -510,6 +510,7 @@ model Reminder {
   reminderCount Int            @default(0)
   escalated     Boolean        @default(false)
   escalatedAt   DateTime?
+  snoozedUntil  DateTime? // snooze: dose stays pending; delivery/escalation wait until this instant
   deletedAt     DateTime?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -584,6 +585,7 @@ model FamilyMember {
   // Unlinked owner-managed profiles are created explicitly as accepted.
   inviteStatus              String       @default("pending")
   inviteExpiresAt           DateTime?
+  timezone                  String? // IANA zone of this member (patient); dose wall-clock uses it (H7). Null = linked user, then owner.
   relationVerificationToken String? // token proving the invitee's relationship identity
   createdAt                 DateTime     @default(now())
   medications               Medication[]
@@ -609,6 +611,9 @@ model EmergencyAlert {
   notes           String?
   notes_enc       String?   @map("notes_enc")
   status          String    @default("active")
+  acknowledgedAt  DateTime? // first family recipient acknowledgement (H13)
+  acknowledgedById String?  // user id of the acknowledging recipient
+  reAlertedAt     DateTime? // unacknowledged SOS re-alert sent at (H13)
   notifiedDoctors String    @default("[]")
   deletedAt       DateTime?
   createdAt       DateTime  @default(now())

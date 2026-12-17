@@ -736,7 +736,7 @@ export async function checkAiTier(user: User, featureName: string): Promise<Next
   const { reserveAiUsage } = await import('./supabase-db');
   if (await reserveAiUsage(user.id, FREE_TIER_AI_LIMIT)) return null;
   return applyStandardHeaders(NextResponse.json({
-    error: `Free tier allows ${FREE_TIER_AI_LIMIT} AI operations per UTC day. Upgrade for more access.`,
+    error: `Free tier allows ${FREE_TIER_AI_LIMIT} AI chats per day. Upgrade to Plus for unlimited AI chat.`,
     limitReached: true, dailyLimit: FREE_TIER_AI_LIMIT, usedToday: FREE_TIER_AI_LIMIT,
   }, { status: 403 }));
 }

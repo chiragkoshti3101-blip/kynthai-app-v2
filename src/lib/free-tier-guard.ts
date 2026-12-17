@@ -1,248 +1,214 @@
 /**
- * Free Tier Guard — usage tracking and enforcement for the "Free Forever" plan.
+ * Free-tier usage tracking (audit M3).
  *
- * Server-side enforcement (DB-backed) + client-side type/constants for UI gating.
+ * All limits come from the single entitlement source in
+ * src/lib/entitlements.ts, which mirrors the published pricing page:
+ *   - Free: 1 member profile, up to 10 active medications (total, not
+ *     per day), 3 AI chats per local day.
+ *   - Plus / Family Pro: unlimited medications and AI chat.
+ * Prescription scanning and pill identification are Plus features and are
+ * gated through canAccessFeature, not a free weekly allowance.
  *
- * Free tier rules:
- *   - 5 medicine adds per day (UTC)
- *   - 5 AI chat messages per day (UTC)
- *   - 1 prescription scan per week (rolling 7-day window)
- *   - Blocked features: Care, Bookings, Lab tests, Prescriptions, Video calls
- *   - Allowed: Home dashboard, Account settings
- *   - Daily reset at 00:00 UTC (meds + AI); 7-day rolling window (prescription scan)
+ * The AI daily window is the user's local calendar day (their stored IANA
+ * timezone, falling back to America/New_York), not UTC midnight, which fell
+ * in the US evening. The atomic counter RPC
+ * (kynthai_record_usage / kynthai_reserve_ai_usage) applies the same
+ * local-day rule server-side; see the Batch B migration.
  */
 
-import { db } from './db';
-import { recordUsageAtomically } from './supabase-db';
+import { db } from './db'
+import { recordUsageAtomically } from './supabase-db'
+import { clockParts, DEFAULT_TZ, isValidIanaTimezone, resolveLocalInstant } from './reminder-clock'
+import {
+  canAccessFeature,
+  canAddMedicationCount,
+  entitlementsFor,
+  normalizeTier,
+  type EntitlementFeature,
+} from './entitlements'
 
-// ── Constants ────────────────────────────────────────────────────────────────
+export { canAccessFeature }
+export type { EntitlementFeature }
 
-export const FREE_TIER = 'free' as const;
-export const TIERS_UNLOCKED = new Set(['plus', 'pro', 'family_pro']);
+export const FREE_TIER = 'free' as const
+/** Tiers with unlimited AI/medications (legacy 'pro' counts as Plus). */
+export const TIERS_UNLOCKED = new Set(['plus', 'pro', 'family_pro'])
 
-/** Daily usage limits for free-tier users. */
-export const FREE_TIER_MEDICINE_LIMIT = 5;
-export const FREE_TIER_AI_LIMIT = 5;
-/** Weekly (rolling 7-day) prescription scan limit for free-tier users. */
-export const FREE_TIER_PRESCRIPTION_SCAN_WEEKLY_LIMIT = 1;
+/** Published free-tier limits, derived from entitlements (single source). */
+export const FREE_TIER_MEDICINE_LIMIT = entitlementsFor('free').maxMedications ?? 10
+export const FREE_TIER_AI_LIMIT = entitlementsFor('free').aiChatsPerDay ?? 3
 
-/** Feature names that are fully blocked for free-tier users. */
-export const BLOCKED_FEATURES = {
-  care: 'Care',
-  bookings: 'Bookings',
-  labTests: 'Lab tests',
-  prescriptions: 'Prescriptions',
-  videoCalls: 'Video calls',
-  doctors: 'Doctors listing',
-} as const;
+const FEATURE_AI_CHAT = 'ai_chat'
 
-/** Today's UTC start (midnight). */
+function safeZone(timezone?: string | null): string {
+  return isValidIanaTimezone(timezone) ? timezone : DEFAULT_TZ
+}
+
+/**
+ * Start of the user's current local calendar day as a UTC instant.
+ * free_tier_usage rows are keyed by this instant (see the RPC migration).
+ */
+export function localDayStart(timezone?: string | null, now = new Date()): Date {
+  const zone = safeZone(timezone)
+  const { dateStr } = clockParts(zone, now)
+  return new Date(resolveLocalInstant(dateStr, '00:00', zone))
+}
+
+export function localDayEnd(timezone?: string | null, now = new Date()): Date {
+  const zone = safeZone(timezone)
+  const { dateStr } = clockParts(zone, now)
+  const next = new Date(`${dateStr}T00:00:00.000Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return new Date(resolveLocalInstant(next.toISOString().slice(0, 10), '00:00', zone))
+}
+
+/** @deprecated UTC helpers kept for callers that have no user timezone. */
 export function todayUtcStart(): Date {
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
+  const d = new Date()
+  d.setUTCHours(0, 0, 0, 0)
+  return d
 }
 
-/** Today's UTC end (just before midnight). */
 export function todayUtcEnd(): Date {
-  const d = new Date();
-  d.setUTCHours(23, 59, 59, 999);
-  return d;
+  const d = new Date()
+  d.setUTCHours(23, 59, 59, 999)
+  return d
 }
 
-/** Rolling 7-day window start (UTC). */
-export function weekUtcStart(): Date {
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  d.setUTCDate(d.getUTCDate() - 6);
-  return d;
+async function accountTierAndZone(userId: string): Promise<{ tier: string; timezone: string | null }> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { subscriptionTier: true, timezone: true },
+  })
+  return { tier: user?.subscriptionTier ?? 'free', timezone: user?.timezone ?? null }
 }
-
-// ── Feature-key mapping ──────────────────────────────────────────────────────
-
-const FEATURE_MEDICINE = 'add_medication';
-const FEATURE_AI_CHAT = 'ai_chat';
-const FEATURE_PRESCRIPTION_SCAN = 'prescription_scan';
-
-// ── DB-backed usage helpers ──────────────────────────────────────────────────
 
 /**
- * Read today's usage for a user by feature. Returns count for each feature.
+ * Current free-tier usage: active medication count (against the 10-med
+ * total cap) and AI chats used in the current local day.
  */
-export async function getFreeTierUsage(userId: string): Promise<{
-  medicinesAdded: number;
-  aiChatsUsed: number;
+export async function getFreeTierUsage(
+  userId: string,
+  timezone?: string | null,
+): Promise<{
+  medicinesAdded: number
+  medicationsActive: number
+  aiChatsUsed: number
 }> {
-  const dayStart = todayUtcStart();
-
-  const medRow = await db.freeTierUsage.findFirst({
-    where: {
-      userId,
-      feature: FEATURE_MEDICINE,
-      date: { gte: dayStart, lt: todayUtcEnd() },
-    },
-  });
-  const aiRow = await db.freeTierUsage.findFirst({
-    where: {
-      userId,
-      feature: FEATURE_AI_CHAT,
-      date: { gte: dayStart, lt: todayUtcEnd() },
-    },
-  });
-
+  const zone = timezone === undefined
+    ? (await accountTierAndZone(userId)).timezone
+    : timezone
+  const dayStart = localDayStart(zone)
+  const [medicationsActive, aiRow] = await Promise.all([
+    db.medication.count({ where: { userId, active: true, deletedAt: null } }),
+    db.freeTierUsage.findFirst({
+      where: {
+        userId,
+        feature: FEATURE_AI_CHAT,
+        date: { gte: dayStart, lt: localDayEnd(zone) },
+      },
+    }),
+  ])
   return {
-    medicinesAdded: medRow?.count ?? 0,
+    // Historical field name; now the active-medication total, matching the
+    // published "up to 10 medications" cap rather than adds per day.
+    medicinesAdded: medicationsActive,
+    medicationsActive,
     aiChatsUsed: aiRow?.count ?? 0,
-  };
-}
-
-/**
- * Count prescription scans in the last 7 days for a user.
- */
-export async function getWeeklyPrescriptionScans(userId: string): Promise<number> {
-  const weekStart = weekUtcStart();
-  const rows = await db.freeTierUsage.findMany({
-    where: {
-      userId,
-      feature: FEATURE_PRESCRIPTION_SCAN,
-      date: { gte: weekStart },
-    },
-  });
-  return rows.reduce((sum, r) => sum + r.count, 0);
-}
-
-/**
- * Can a free-tier user do a prescription scan this week?
- */
-export async function canUsePrescriptionScan(userId: string): Promise<boolean> {
-  const used = await getWeeklyPrescriptionScans(userId);
-  return used < FREE_TIER_PRESCRIPTION_SCAN_WEEKLY_LIMIT;
-}
-
-/**
- * Get remaining prescription scans this week.
- */
-export async function getRemainingPrescriptionScans(userId: string): Promise<number> {
-  const used = await getWeeklyPrescriptionScans(userId);
-  return Math.max(0, FREE_TIER_PRESCRIPTION_SCAN_WEEKLY_LIMIT - used);
-}
-
-/**
- * Record a prescription scan usage (call after a successful scan).
- */
-export async function recordPrescriptionScanUsage(userId: string): Promise<void> {
-  const feature = FEATURE_PRESCRIPTION_SCAN;
-
-  await recordUsageAtomically(userId, feature, 'prescription_scan');
-}
-
-/**
- * Can the user add a medication today? True only for paid tiers or if
- * today's count is below the limit (5/day).
- */
-export async function canAddMedication(userId: string): Promise<boolean> {
-  const { medicinesAdded } = await getFreeTierUsage(userId);
-  return medicinesAdded < FREE_TIER_MEDICINE_LIMIT;
-}
-
-/**
- * Get remaining medicine additions for the user today.
- */
-export async function getRemainingMedicineAdds(userId: string): Promise<number> {
-  const { medicinesAdded } = await getFreeTierUsage(userId);
-  return Math.max(0, FREE_TIER_MEDICINE_LIMIT - medicinesAdded);
-}
-
-/**
- * Can the user send an AI chat message today?
- */
-export async function canUseAI(userId: string): Promise<boolean> {
-  const { aiChatsUsed } = await getFreeTierUsage(userId);
-  return aiChatsUsed < FREE_TIER_AI_LIMIT;
-}
-
-/**
- * Get remaining AI messages for the user today.
- */
-export async function getRemainingAiChats(userId: string): Promise<number> {
-  const { aiChatsUsed } = await getFreeTierUsage(userId);
-  return Math.max(0, FREE_TIER_AI_LIMIT - aiChatsUsed);
-}
-
-/**
- * Can a free-tier user access a given feature?
- * Returns false + reason string if blocked for free tier.
- */
-export function canAccessFeature(
-  tier: string | undefined,
-  feature: keyof typeof BLOCKED_FEATURES
-): { allowed: boolean; reason?: string } {
-  if (!tier || TIERS_UNLOCKED.has(tier)) return { allowed: true };
-  if (BLOCKED_FEATURES[feature]) {
-    return {
-      allowed: false,
-      reason: `${BLOCKED_FEATURES[feature]} requires a Plus or higher subscription.`,
-    };
   }
-  return { allowed: true };
 }
 
 /**
- * Locked feature display config (UI helper).
+ * Can the account add another active medication under its plan cap?
+ * Paid tiers are unlimited; Free is capped at 10 active medications total.
  */
-export function lockedFeatureConfig(feature: keyof typeof BLOCKED_FEATURES): {
-  label: string;
-  cta: string;
-} {
-  const label = BLOCKED_FEATURES[feature];
-  return {
-    label: `${label} — Upgrade to access`,
-    cta: `Upgrade to Plus to unlock ${label.toLowerCase()}.`,
-  };
+export async function canAddMedication(
+  userId: string,
+  tier?: string | null,
+): Promise<boolean> {
+  const resolvedTier = tier === undefined
+    ? (await accountTierAndZone(userId)).tier
+    : tier
+  if (entitlementsFor(resolvedTier).maxMedications === null) return true
+  const count = await db.medication.count({
+    where: { userId, active: true, deletedAt: null },
+  })
+  return canAddMedicationCount(resolvedTier, count)
+}
+
+export async function getRemainingMedicineAdds(
+  userId: string,
+  tier?: string | null,
+): Promise<number> {
+  const resolvedTier = tier === undefined
+    ? (await accountTierAndZone(userId)).tier
+    : tier
+  const limit = entitlementsFor(resolvedTier).maxMedications
+  if (limit === null) return Number.POSITIVE_INFINITY
+  const count = await db.medication.count({
+    where: { userId, active: true, deletedAt: null },
+  })
+  return Math.max(0, limit - count)
+}
+
+/** Can the user send an AI chat message today (3/local day on Free)? */
+export async function canUseAI(userId: string, tier?: string | null): Promise<boolean> {
+  const account = tier === undefined ? await accountTierAndZone(userId) : null
+  const resolvedTier = tier ?? account?.tier
+  const limit = entitlementsFor(resolvedTier).aiChatsPerDay
+  if (limit === null) return true
+  const { aiChatsUsed } = await getFreeTierUsage(userId, account?.timezone)
+  return aiChatsUsed < limit
+}
+
+export async function getRemainingAiChats(
+  userId: string,
+  tier?: string | null,
+): Promise<number> {
+  const account = tier === undefined ? await accountTierAndZone(userId) : null
+  const resolvedTier = tier ?? account?.tier
+  const limit = entitlementsFor(resolvedTier).aiChatsPerDay
+  if (limit === null) return Number.POSITIVE_INFINITY
+  const { aiChatsUsed } = await getFreeTierUsage(userId, account?.timezone)
+  return Math.max(0, limit - aiChatsUsed)
 }
 
 /**
- * Increment today's usage counter for the given action.
- * Use after the operation succeeds (so failed interactions aren't counted).
+ * Increment today's usage counter. Medication adds no longer consume a
+ * daily counter (the cap is the active total), so only AI chat is recorded.
  */
 export async function incrementUsage(
   userId: string,
-  action: 'medicine_add' | 'ai_chat'
+  action: 'medicine_add' | 'ai_chat',
 ): Promise<void> {
-  const feature = action === 'medicine_add' ? FEATURE_MEDICINE : FEATURE_AI_CHAT;
-  await recordUsageAtomically(userId, feature, action);
+  if (action === 'medicine_add') return
+  await recordUsageAtomically(userId, FEATURE_AI_CHAT, action)
 }
 
-// ── Client-side gating helpers (no DB access — used in components) ───────────
+// ── Client-side helpers (no DB access — UI gating only) ─────────────────────
 
-/**
- * Client-side check — use for UI gating only; always recheck server-side.
- */
 export function isFreeTier(tier: string | undefined): boolean {
-  return !tier || tier === FREE_TIER;
+  return normalizeTier(tier) === FREE_TIER
 }
 
-/**
- * Usage state for the free tier banner.
- */
 export interface FreeTierStatus {
-  isFree: boolean;
-  medicinesUsed: number;
-  medicinesLimit: number;
-  aiChatsUsed: number;
-  aiChatsLimit: number;
-  medicineRemaining: number;
-  aiRemaining: number;
+  isFree: boolean
+  medicinesUsed: number
+  medicinesLimit: number
+  aiChatsUsed: number
+  aiChatsLimit: number
+  medicineRemaining: number
+  aiRemaining: number
 }
 
-export function makeFreeTierStatus(medicinesAdded: number, aiChatsUsed: number): FreeTierStatus {
+export function makeFreeTierStatus(medicationsActive: number, aiChatsUsed: number): FreeTierStatus {
   return {
     isFree: true,
-    medicinesUsed: medicinesAdded,
+    medicinesUsed: medicationsActive,
     medicinesLimit: FREE_TIER_MEDICINE_LIMIT,
-    aiChatsUsed: aiChatsUsed,
+    aiChatsUsed,
     aiChatsLimit: FREE_TIER_AI_LIMIT,
-    medicineRemaining: Math.max(0, FREE_TIER_MEDICINE_LIMIT - medicinesAdded),
+    medicineRemaining: Math.max(0, FREE_TIER_MEDICINE_LIMIT - medicationsActive),
     aiRemaining: Math.max(0, FREE_TIER_AI_LIMIT - aiChatsUsed),
-  };
+  }
 }
