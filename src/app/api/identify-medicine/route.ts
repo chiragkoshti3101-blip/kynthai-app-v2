@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createChatCompletion, isAiAvailable, choicesOf } from '@/lib/nvidia'
-import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent } from '@/lib/api-helpers'
+import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent, checkAiTier } from '@/lib/api-helpers'
 import { canAccessFeature } from '@/lib/entitlements'
 import { logAudit } from '@/lib/auth'
 import { withAiTimeout, AiTimeoutError, AI_TIMEOUTS } from '@/lib/ai-timeout'
@@ -94,6 +94,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAiAvailable()) return NextResponse.json({ identified: false, message: 'AI medicine identification requires NVIDIA_API_KEY. Try searching by name instead.' })
+
+    // M1: quota reserved after validation/provider check.
+    const tierErr = await checkAiTier(user, 'medicine identification')
+    if (tierErr) return tierErr
     
     const aiResponse = await withAiTimeout(
       createChatCompletion({

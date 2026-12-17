@@ -1,7 +1,9 @@
 /**
  * Kynthai Currency System
  * -----------------------------
- * Prices use the user's selected currency.
+ * Kynthai is US-only; USD below is the canonical pricing. EUR/GBP entries
+ * are legacy display values at identical numerals, not separate regional
+ * pricing — new copy and checkout use USD.
  * No country-specific tax is included in displayed prices.
  * Taxes or local charges, where applicable, are shown at checkout.
  */
@@ -98,6 +100,29 @@ export function renewalPrice(
 export function formatPrice(amount: number, currency: Currency): string {
   const c = CURRENCIES[currency]
   return `${c.symbol}${amount}`
+}
+
+/**
+ * Canonical USD price labels for copy (M14). Marketing/SEO/legal surfaces
+ * must import these instead of hard-coding price literals — a CI test
+ * (pricing-literals.test.ts) forbids the literals outside this module.
+ * Derived from PRICING/LEGACY_PRICING above so a price change is one edit.
+ */
+export const PLUS_MONTHLY_LABEL = formatPrice(PRICING.USD.plus.monthly, 'USD')
+export const PLUS_YEARLY_LABEL = formatPrice(PRICING.USD.plus.yearly, 'USD')
+export const FAMILY_MONTHLY_LABEL = formatPrice(PRICING.USD.family_pro.monthly, 'USD')
+export const FAMILY_YEARLY_LABEL = formatPrice(PRICING.USD.family_pro.yearly, 'USD')
+export const LEGACY_PLUS_MONTHLY_LABEL = formatPrice(LEGACY_PRICING.USD.plus.monthly, 'USD')
+export const LEGACY_FAMILY_MONTHLY_LABEL = formatPrice(LEGACY_PRICING.USD.family_pro.monthly, 'USD')
+
+/** Doctor-plan prices (separate from consumer tiers), USD. */
+export const DOCTOR_PRICING = { monthly: 29.99, yearly: 299.99 } as const
+export const DOCTOR_MONTHLY_LABEL = formatPrice(DOCTOR_PRICING.monthly, 'USD')
+export const DOCTOR_YEARLY_LABEL = formatPrice(DOCTOR_PRICING.yearly, 'USD')
+
+/** Structured-data offer price string, e.g. for schema.org Offer.price. */
+export function offerPrice(tier: 'plus' | 'family_pro', cycle: 'monthly' | 'yearly'): string {
+  return PRICING.USD[tier][cycle].toFixed(2)
 }
 
 /** Yearly savings percentage for display. */

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { StructuredData } from "@/components/structured-data"
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: "Kynthai vs Medisafe: which medication app fits your family",
   description:
@@ -68,7 +69,7 @@ const ROWS: { label: string; kynthai: string; medisafe: string }[] = [
   },
   {
     label: "Paid plans (USD)",
-    kynthai: "Plus $19.99/month or $119/year; Family Pro $39.99/month or $249/year",
+    kynthai: 'Plus ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year; Family Pro ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year',
     medisafe: "Premium subscription, priced in the app store",
   },
 ]

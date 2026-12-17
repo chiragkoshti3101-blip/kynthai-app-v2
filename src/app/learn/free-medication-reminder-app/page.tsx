@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 const FAQS = [
   { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Kynthai free tier includes smart medication reminders with snooze, drug interaction checking, and adherence tracking for 1 member. Missed-dose caregiver alerts are part of Family Pro. No credit card required to start free.' },
   { q: 'What features does Kynthai free plan include?', a: 'The free plan includes 1 member profile, up to 10 medications, 3 AI chats per day, smart reminders with snooze and streaks, and drug interaction checks. No credit card required.' },
   { q: 'What is the best free pill reminder app with family sharing?', a: 'Kynthai free tier supports 1 member with up to 10 medications, reminders with snooze, and drug interaction checking. Family sharing for up to 4 members with caregiver alerts is Family Pro.' },
-  { q: 'Can I use a medication reminder app for multiple family members for free?', a: 'Kynthai free plan supports 1 member profile. For up to 4 family members with shared caregiver dashboards, the Family Pro plan ($39.99/month) is available. Launch pricing offers $19.99/month for the first 3 months.' },
+  { q: 'Can I use a medication reminder app for multiple family members for free?', a: 'Kynthai free plan supports 1 member profile. For up to 4 family members with shared caregiver dashboards, the Family Pro plan (' + FAMILY_MONTHLY_LABEL + '/month) is available. Launch pricing offers ' + LEGACY_FAMILY_MONTHLY_LABEL + '/month for the first 3 months.' },
   { q: 'Are free medication reminder apps effective?', a: 'Yes. Free medication reminder apps like Kynthai provide smart notifications and adherence tracking that significantly improve medication adherence compared to phone alarms or pill organizers alone.' },
   { q: 'Do free medication reminder apps have ads?', a: 'Kynthai free plan does not include ads. The free tier is supported by paid plan upgrades. All core medication reminder and safety features are available without ads.' },
 ]
@@ -109,7 +110,7 @@ export default function FreeMedicationReminderAppPage() {
               <tr className="border-b border-slate-200">
                 <th className="text-left py-2 pr-4 font-semibold text-slate-800">Feature</th>
                 <th className="text-left py-2 pr-4 font-semibold text-slate-800">Free</th>
-                <th className="text-left py-2 font-semibold text-slate-800">Plus ($19.99/mo)</th>
+                <th className="text-left py-2 font-semibold text-slate-800">Plus ({PLUS_MONTHLY_LABEL}/mo)</th>
               </tr>
             </thead>
             <tbody className="text-slate-600">

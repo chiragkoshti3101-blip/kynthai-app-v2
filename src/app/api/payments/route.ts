@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
       description?: string;
       provider?: string;
       checkoutFounder?: boolean;
+      cycle?: string;
     }>(req);
     if (!body) return jsonError('Invalid JSON', 400);
     if (!body.amount || Number(body.amount) <= 0) return jsonError('Valid amount is required', 400);
@@ -52,6 +53,11 @@ export async function POST(req: NextRequest) {
     );
     const matchesLaunch = body.checkoutFounder === true && !!launchPrices &&
       Math.abs(Number(body.amount) - launchPrices.monthly) <= 0.01;
+    // Founder/launch pricing is monthly-only (H9): a yearly founder
+    // amount must not slip through the standard-price check either.
+    if (body.checkoutFounder === true && body.cycle === 'yearly') {
+      return jsonError('Launch pricing is monthly-only', 400);
+    }
     if (!matchesStandard && !matchesLaunch) {
       return jsonError('Amount does not match the selected subscription tier', 400);
     }
@@ -144,6 +150,15 @@ export async function POST(req: NextRequest) {
               // SECURITY: tier is set server-side from the validated tier — never
               // echoed verbatim from client input.
               tier: tierKey,
+              // Server-set founder proof: the webhook accepts a legacy
+              // amount only with this flag (or a legacy Price ID), so a
+              // founder payment actually grants its tier (H9).
+              founder: matchesLaunch ? 'true' : 'false',
+              cycle:
+                body.cycle === 'yearly' ||
+                Math.abs(Number(body.amount) - prices.yearly) <= 0.01
+                  ? 'yearly'
+                  : 'monthly',
             },
             description: sanitizeText(body.description, 300) || 'Kynthai.com subscription',
             // Enable Apple Pay, Google Pay, and other wallets dynamically based

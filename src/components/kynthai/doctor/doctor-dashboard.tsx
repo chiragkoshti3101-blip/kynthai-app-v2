@@ -38,6 +38,7 @@ import { Separator } from '@/components/ui/separator';
 import { useTheme } from 'next-themes';
 import { KynthaiBrand } from '@/components/kynthai/logo';
 import { useAppStore, type AuthUser } from '@/lib/store';
+import { DOCTOR_MONTHLY_LABEL, DOCTOR_YEARLY_LABEL } from '@/lib/currency';
 import { useRouter } from 'next/navigation';
 import { t, getLanguage, setLanguage, initLanguage } from '@/lib/i18n';
 import { useGreeting } from '@/lib/greeting';
@@ -1418,12 +1419,12 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                           <div className="flex items-baseline justify-between gap-2">
                             <p className="text-sm font-semibold">Upgrade to Pro</p>
                             <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                              $29.99
+                              {DOCTOR_MONTHLY_LABEL}
                               <span className="text-xs font-normal text-muted-foreground">
                                 /month
                               </span>
                               <span className="mx-1 text-muted-foreground">·</span>
-                              $299.99
+                              {DOCTOR_YEARLY_LABEL}
                               <span className="text-xs font-normal text-muted-foreground">
                                 /year
                               </span>
@@ -2769,7 +2770,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
               <div>
                 <p className="text-sm font-semibold">{upgradeAnnual ? 'Annual' : 'Monthly'} plan</p>
                 <p className="text-xs text-muted-foreground">
-                  {upgradeAnnual ? '$299.99 / year' : '$29.99 / month'}
+                  {upgradeAnnual ? DOCTOR_YEARLY_LABEL + ' / year' : DOCTOR_MONTHLY_LABEL + ' / month'}
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={() => setUpgradeAnnual(v => !v)}>

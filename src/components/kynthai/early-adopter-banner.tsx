@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Gift, Clock, Users, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 interface EarlyAdopterBannerProps {
   onGetStarted: (portal?: string) => void;
 }
@@ -20,10 +21,10 @@ export function EarlyAdopterBanner({ onGetStarted }: EarlyAdopterBannerProps) {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold leading-snug sm:text-base">
-                Launch offer — Plus $9.99/mo · Family Pro $19.99/mo for 3 months
+                Launch offer — Plus {LEGACY_PLUS_MONTHLY_LABEL}/mo · Family Pro {LEGACY_FAMILY_MONTHLY_LABEL}/mo for 3 months
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-emerald-100 sm:text-sm">
-                Then $19.99/mo Plus · $39.99/mo Family Pro · monthly billing only · renewal price shown before checkout
+                Then {PLUS_MONTHLY_LABEL}/mo Plus · {FAMILY_MONTHLY_LABEL}/mo Family Pro · monthly billing only · renewal price shown before checkout
               </p>
             </div>
           </div>

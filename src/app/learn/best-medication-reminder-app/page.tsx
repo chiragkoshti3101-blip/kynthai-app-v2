@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { StructuredData } from "@/components/structured-data"
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: "Best medication reminder app (2026): 4 apps compared honestly",
   description:
@@ -33,7 +34,7 @@ const FAQ = [
   {
     q: "How much do medication reminder apps cost?",
     a:
-      "Most are free to start. Kynthai Plus is $19.99 per month or $119 per year, and Family Pro is $39.99 per month or $249 per year for up to four people. Medisafe, MyTherapy and CareClinic each publish their own pricing, and every one of them changes it, so confirm on the vendor page before you buy.",
+      'Most are free to start. Kynthai Plus is ' + PLUS_MONTHLY_LABEL + ' per month or ' + PLUS_YEARLY_LABEL + ' per year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + ' per month or ' + FAMILY_YEARLY_LABEL + ' per year for up to four people. Medisafe, MyTherapy and CareClinic each publish their own pricing, and every one of them changes it, so confirm on the vendor page before you buy.',
   },
   {
     q: "Which app is best for elderly parents?",
@@ -47,7 +48,7 @@ const PICKS = [
     best: "Families managing 2-4 people",
     app: "Kynthai",
     why:
-      "One account, up to four member profiles, shared adherence and caretaker alerts. AI label scan fills in a prescription instead of typing it. Free for one profile; Plus $19.99/month or $119/year.",
+      'One account, up to four member profiles, shared adherence and caretaker alerts. AI label scan fills in a prescription instead of typing it. Free for one profile; Plus ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year.',
     href: "/what-is-kynthai",
   },
   {
@@ -74,7 +75,7 @@ const PICKS = [
 ]
 
 const ROWS = [
-  ["Kynthai", "Up to 4 people", "Yes, caretaker view", "1 profile, 10 medications, 3 AI chats/day", "$19.99/month"],
+  ["Kynthai", "Up to 4 people", "Yes, caretaker view", "1 profile, 10 medications, 3 AI chats/day", PLUS_MONTHLY_LABEL + '/month'],
   ["Medisafe", "One person", "Limited", "Yes, with premium upsell", "Vendor pricing"],
   ["MyTherapy", "One person", "No", "Yes, fully free", "Free"],
   ["CareClinic", "One person", "No", "Yes, with paid plans", "Vendor pricing"],
@@ -186,7 +187,7 @@ export default function Page() {
       <h2 className="mt-8 text-xl font-semibold text-slate-900">If you are setting up care for a household</h2>
       <p className="mt-3 text-sm leading-relaxed text-slate-700">
         Two adults and two children is the case most apps fail. Each person needs their own list, and one
-        person needs to see all of them. Kynthai Family Pro covers four people for $39.99 a month or $249 a
+        person needs to see all of them. Kynthai Family Pro covers four people for {FAMILY_MONTHLY_LABEL} a month or {FAMILY_YEARLY_LABEL} a
         year. Below that, expect to run two separate accounts and reconcile them yourself.
       </p>
 

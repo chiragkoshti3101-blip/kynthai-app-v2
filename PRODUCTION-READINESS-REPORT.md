@@ -1,6 +1,13 @@
 # Kynthai Production Readiness Report
 **Generated:** 2026-07-29 05:05 UTC
-**Status:** ✅ **PRODUCTION READY**
+**Status:** ⚠️ **SUPERSEDED — historical snapshot, do not rely on it.**
+
+> This report predates the December 2026 repository audit and the
+> fix batches that followed it. Its "production ready" verdict and
+> compliance claims below are **not current**: Kynthai is not a
+> HIPAA-covered entity or business associate and does not claim HIPAA
+> compliance (see `HIPAA-COMPLIANCE.md`), and readiness is tracked in
+> `docs/PRODUCTION_READINESS.md`. Kept for history only.
 
 ---
 
@@ -154,8 +161,8 @@ The deployed app serves the following production-grade config:
 - **CSRF** — double-submit cookie on all mutating endpoints
 - **Rate limiting** — 100 req / 15 min per IP, 10 req / 60s for auth
 - **CSP / CORS** — restricted to `kynthai.app` and `www.kynthai.app`
-- **HIPAA/GDPR/CCPA** — all compliance modes active
-- **PII retention** — 2,555 days (7 years — HIPAA-aligned)
+- **Compliance flags** — env flags named HIPAA/GDPR/CCPA were set; a flag is not a compliance claim (see banner above)
+- **PII retention** — 2,555 days (7 years)
 - **Log retention** — 90 days, JSON format
 
 ---
@@ -233,4 +240,4 @@ These are **not bugs** — they're integrations you need to enable before they'r
 
 **Verdict: ship it.** 🚀
 
-The marketing site, auth, and core flows are all production-ready. The HIPAA-compliant infrastructure is in place. Add third-party API keys as you sign up for each service.
+Historical verdict only — see the superseded banner at the top. Kynthai does not claim HIPAA compliance.

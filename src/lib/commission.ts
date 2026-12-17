@@ -13,6 +13,7 @@
  */
 
 import { getDoctorTierConfig } from './doctor-subscription'
+import { PRICING, LEGACY_PRICING, EARLY_ADOPTER_PRICING } from './currency'
 
 export type LoyaltyTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum'
 
@@ -122,8 +123,11 @@ export const PAYOUT_POLICY = {
 /** Kynthai subscription tiers — prices in USD per month. */
 export const SUBSCRIPTION_TIERS = {
   free: { monthly: 0, yearly: 0 },
-  plus: { monthly: 19.99, yearly: 199.99 },
-  family_pro: { monthly: 39.99, yearly: 399.99 },
+  // Canonical consumer pricing (src/lib/currency.ts) — previously this
+  // copy carried different yearly numerals, so admin revenue math
+  // disagreed with what customers actually pay.
+  plus: PRICING.USD.plus,
+  family_pro: PRICING.USD.family_pro,
 } as const
 
 /**
@@ -132,15 +136,12 @@ export const SUBSCRIPTION_TIERS = {
  */
 export const LEGACY_SUBSCRIPTION_TIERS = {
   free: { monthly: 0, yearly: 0 },
-  plus: { monthly: 9.99, yearly: 99.99 },
-  family_pro: { monthly: 19.99, yearly: 199.99 },
+  plus: LEGACY_PRICING.USD.plus,
+  family_pro: LEGACY_PRICING.USD.family_pro,
 } as const
 
 /** Promotional intro prices in USD per month (first 3 months, then standard). */
-export const EARLY_ADOPTER_TIERS = {
-  individual: { monthly: 9.99, yearly: 99.99 },
-  family: { monthly: 19.99, yearly: 199.99 },
-} as const
+export const EARLY_ADOPTER_TIERS = EARLY_ADOPTER_PRICING.USD
 
 /** Platform commission for appointments — uses DOCTOR_BASE_FEE_PCT as base,
  *  adjusted by patient subscription tier, doctor loyalty, and the doctor's own

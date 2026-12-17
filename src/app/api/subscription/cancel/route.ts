@@ -1,53 +1,87 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { logAudit } from '@/lib/auth'
-import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk, audit } from '@/lib/api-helpers'
+import { requireAuthWithCsrf, jsonError, jsonOk } from '@/lib/api-helpers'
 import { logger } from '@/lib/logger'
+import { subscriptionPeriodEnd } from '@/lib/stripe-subscriptions'
 export const dynamic = 'force-dynamic'
 
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY
-
-async function getStripe() {
-  if (typeof (globalThis as any).Stripe === 'function') {
-    return new (globalThis as any).Stripe(STRIPE_SECRET_KEY)
-  }
-  // Dynamic import avoids bundler issues when SDK is optional.
-  const stripeModule = await import('stripe')
-  const Stripe = (stripeModule as any).default || (stripeModule as any)
-  return new Stripe(STRIPE_SECRET_KEY)
-}
-
+/**
+ * POST /api/subscription/cancel — cancel at period end (H9).
+ *
+ * Sets cancel_at_period_end on the Stripe subscription; the user keeps
+ * their tier until the paid period ends, when Stripe deletes the
+ * subscription and the webhook (sole tier writer) downgrades them.
+ * This endpoint never writes subscriptionTier itself.
+ */
 export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
   const u = user
 
-  if (!u.stripeCustomerId) {
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY
+  if (!stripeSecretKey || !/^sk_(live|test)_[A-Za-z0-9]{24,}$/.test(stripeSecretKey)) {
+    return jsonError(
+      'Billing is not configured, so there is no Stripe subscription to cancel. Please contact support.',
+      503,
+      'STRIPE_NOT_CONFIGURED',
+    )
+  }
+  if (!u.stripeCustomerId && !(u as { stripeSubscriptionId?: string | null }).stripeSubscriptionId) {
     return jsonError('No active subscription found for this account.', 404, 'NO_SUBSCRIPTION')
   }
 
   try {
-    if (!STRIPE_SECRET_KEY || STRIPE_SECRET_KEY === 'sk_test_...' || STRIPE_SECRET_KEY === 'sk_live_...') {
-      await db.user.update({ where: { id: u.id }, data: { subscriptionTier: 'free', stripeCustomerId: null } })
-      await logAudit(u.id, 'subscription.cancel', 'mock_no_stripe_key')
-      return jsonOk({ cancelled: true, method: 'mock' })
+    const Stripe = (await import('stripe')).default
+    const stripe = new Stripe(stripeSecretKey)
+
+    let subscriptionId = (u as { stripeSubscriptionId?: string | null }).stripeSubscriptionId ?? null
+    if (!subscriptionId && u.stripeCustomerId) {
+      const subs = await stripe.subscriptions.list({
+        customer: u.stripeCustomerId,
+        status: 'active',
+        limit: 1,
+      })
+      subscriptionId = subs.data[0]?.id ?? null
+    }
+    if (!subscriptionId) {
+      // Legacy one-time-payment tier with no Stripe subscription: the
+      // webhook owns tier changes, so don't downgrade here — surface it
+      // for support instead of silently revoking paid access.
+      await logAudit(u.id, 'subscription.cancel', 'no_stripe_subscription')
+      return jsonError(
+        'No active Stripe subscription found. If you paid previously, please contact support so we can close your plan correctly.',
+        409,
+        'NO_STRIPE_SUBSCRIPTION',
+      )
     }
 
-    const stripe = await getStripe()
-    const customerSubs = await stripe.subscriptions.list({ customer: u.stripeCustomerId, status: 'active', limit: 1 })
-    const active = customerSubs.data[0]
-    if (!active) {
-      await db.user.update({ where: { id: u.id }, data: { subscriptionTier: 'free', stripeCustomerId: null } })
-      await logAudit(u.id, 'subscription.cancel', 'no_active_sub')
-      return jsonOk({ cancelled: true, method: 'local' })
-    }
+    const updated = await stripe.subscriptions.update(subscriptionId, {
+      cancel_at_period_end: true,
+    })
+    const periodEnd = subscriptionPeriodEnd(updated)
 
-    await stripe.subscriptions.cancel(active.id)
-    await db.user.update({ where: { id: u.id }, data: { subscriptionTier: 'free', stripeCustomerId: null } })
-    await logAudit(u.id, 'subscription.cancel', `stripe_sub=${active.id}`)
-    return jsonOk({ cancelled: true, method: 'stripe' })
+    // Reflect the pending cancellation locally for display; tier and
+    // status remain webhook-owned.
+    await db.user.update({
+      where: { id: u.id },
+      data: {
+        subscriptionCancelAtPeriodEnd: true,
+        ...(periodEnd ? { subscriptionCurrentPeriodEnd: periodEnd } : {}),
+      },
+    }).catch(() => undefined)
+
+    await logAudit(u.id, 'subscription.cancel_at_period_end', `stripe_sub=${subscriptionId}`)
+    return jsonOk({
+      cancelled: true,
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: periodEnd?.toISOString() ?? null,
+      message: periodEnd
+        ? `Your plan stays active until ${periodEnd.toISOString().slice(0, 10)}, then it will not renew.`
+        : 'Your plan will not renew at the end of the current billing period.',
+    })
   } catch (error) {
-    logger.phiSafeError(error)
+    logger.phiSafeError(error, 'subscription.cancel')
     return jsonError('Failed to cancel subscription. Please contact support.', 500, 'CANCEL_FAILED')
   }
 }

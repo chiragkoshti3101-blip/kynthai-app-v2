@@ -5,6 +5,7 @@ import { Lock, CreditCard, Users, CheckCircle, Globe, Monitor } from 'lucide-rea
 import { cn } from '@/lib/utils';
 import { StaggerGroup, StaggerItem } from '@/components/kynthai/animations';
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export function ProofStrip() {
   const items = [
     {
@@ -40,7 +41,7 @@ export function ProofStrip() {
     {
       icon: CreditCard,
       label: 'Transparent USD pricing',
-      sub: 'Plus $19.99/mo or $119/yr · Family Pro $39.99/mo or $249/yr.',
+      sub: 'Plus ' + PLUS_MONTHLY_LABEL + '/mo or ' + PLUS_YEARLY_LABEL + '/yr · Family Pro ' + FAMILY_MONTHLY_LABEL + '/mo or ' + FAMILY_YEARLY_LABEL + '/yr.',
       accent: 'border-teal-500/30 bg-teal-500/5',
     },
   ];

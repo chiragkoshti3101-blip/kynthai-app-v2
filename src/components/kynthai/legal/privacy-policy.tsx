@@ -1,5 +1,6 @@
 'use client'
 
+import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 // B04 — Privacy Officer email
 const PRIVACY_OFFICER_EMAIL = 'privacy@kynthai.app'
 const SUPPORT_EMAIL = 'support@kynthai.app'
@@ -611,15 +612,15 @@ export function TermsOfService() {
       <p>Kynthai offers the following subscription tiers:</p>
       <ul>
         <li><strong>Free:</strong> Limited AI features (3 AI chats/day), basic medication tracking, family profiles for 1 member.</li>
-        <li><strong>Plus:</strong> $19.99/month or $119/year — unlimited AI consultations, drug interactions, weekly health insights, 1 member profile.</li>
-        <li><strong>Family Pro:</strong> $39.99/month or $249/year — Includes all Plus features, up to 4 member profiles, caretaker dashboard, shared lab reports, family health journal, priority support.</li>
+        <li><strong>Plus:</strong> {PLUS_MONTHLY_LABEL}/month or {PLUS_YEARLY_LABEL}/year — unlimited AI consultations, drug interactions, weekly health insights, 1 member profile.</li>
+        <li><strong>Family Pro:</strong> {FAMILY_MONTHLY_LABEL}/month or {FAMILY_YEARLY_LABEL}/year — Includes all Plus features, up to 4 member profiles, caretaker dashboard, shared lab reports, family health journal, priority support.</li>
       </ul>
       <p><strong>Launch offer.</strong> New subscribers may be offered a promotional rate of
-        $9.99/month (Plus) or $19.99/month (Family Pro) for the first 3 billing months. The
+        {LEGACY_PLUS_MONTHLY_LABEL}/month (Plus) or {LEGACY_FAMILY_MONTHLY_LABEL}/month (Family Pro) for the first 3 billing months. The
         standard price above applies automatically from the fourth month. The renewal price and
         date are shown before you complete checkout.</p>
       <p><strong>Founding members.</strong> Members who subscribed under our earlier founding-member
-        pricing keep the rate they signed up at ($9.99/month Individual, $19.99/month Family) for as
+        pricing keep the rate they signed up at ({LEGACY_PLUS_MONTHLY_LABEL}/month Individual, {LEGACY_FAMILY_MONTHLY_LABEL}/month Family) for as
         long as that subscription remains active. Price changes apply to new subscriptions only.</p>
       <p>All prices shown are the full charge — no hidden fees or surprise charges.
         State sales tax, if applicable, will be itemized at checkout per your state.

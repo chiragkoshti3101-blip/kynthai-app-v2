@@ -48,7 +48,7 @@ import {
   partnerKeeps,
   PAYOUT_POLICY,
 } from '@/lib/commission';
-import { type Currency, CURRENCIES, PRICING, formatPrice, yearlySavingsPct } from '@/lib/currency';
+import { type Currency, CURRENCIES, PRICING, formatPrice, yearlySavingsPct, DOCTOR_MONTHLY_LABEL, DOCTOR_YEARLY_LABEL } from '@/lib/currency';
 
 type BillingCycle = 'monthly' | 'yearly';
 
@@ -123,7 +123,7 @@ const TIERS: Tier[] = [
 ];
 
 export function PricingPage() {
-  const { setScreen, setCheckoutTier, currency } = useAppStore();
+  const { setScreen, setCheckoutTier, setCheckoutCycle, setCheckoutFounder, currency } = useAppStore();
   const router = useRouter();
   const [cycle, setCycle] = React.useState<BillingCycle>('yearly');
 
@@ -137,8 +137,12 @@ export function PricingPage() {
   const savingsFamily = yearlySavingsPct(safeCurrency, 'family_pro');
   const savingsLabel = Math.min(savingsPlus, savingsFamily);
 
-  function startCheckout(tier: 'plus' | 'family_pro') {
+  function startCheckout(tier: 'plus' | 'family_pro', founder = false) {
     setCheckoutTier(tier);
+    // H9: the selected billing cycle must reach checkout — yearly
+    // previously always became a monthly charge. Founder is monthly-only.
+    setCheckoutCycle(founder ? 'monthly' : cycle);
+    setCheckoutFounder(founder);
     router.push('/checkout');
   }
 
@@ -151,7 +155,7 @@ export function PricingPage() {
     return null; // professional / enterprise
   }
 
-  /** Subtle USD subtitle, e.g. "$9.99/mo · cancel anytime". */
+  /** Subtle USD subtitle, e.g. "<price>/mo · cancel anytime". */
   function inrSubtitle(tierId: string, billingCycle: 'monthly' | 'yearly'): string {
     const price = tierPrice(tierId) ?? 0;
     if (billingCycle === 'yearly') {
@@ -259,7 +263,7 @@ export function PricingPage() {
       {/* Early Adopter Card */}
       <section className="mx-auto max-w-3xl px-4 pb-8 sm:px-6 lg:px-8">
         <EarlyAdopterCard
-          onSelect={type => startCheckout(type === 'family' ? 'family_pro' : 'plus')}
+          onSelect={type => startCheckout(type === 'family' ? 'family_pro' : 'plus', true)}
         />
       </section>
 
@@ -524,7 +528,7 @@ export function PricingPage() {
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <div className="text-right">
                     <span className="text-3xl font-bold">
-                      {cycle === 'yearly' ? '$299.99' : '$29.99'}
+                      {cycle === 'yearly' ? DOCTOR_YEARLY_LABEL : DOCTOR_MONTHLY_LABEL}
                     </span>
                     <span className="text-sm text-muted-foreground">
                       {cycle === 'yearly' ? '/yr' : '/mo'}

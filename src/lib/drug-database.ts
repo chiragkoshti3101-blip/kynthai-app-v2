@@ -33,7 +33,7 @@ const DRUGS: Drug[] = [
     genericName: 'Omeprazole',
     strengths: ['20mg', '40mg'],
     category: 'Proton Pump Inhibitor',
-    commonBrands: ['Prilosec', 'Nexium', 'Omeprazole'],
+    commonBrands: ['Prilosec', 'Omeprazole'], // Nexium is esomeprazole, a different drug
   },
   {
     name: 'Paracetamol',
