@@ -167,11 +167,6 @@ export function LandingFooter() {
             <p className="text-[0.75rem] leading-relaxed">
               Kynthai LLC · 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States
             </p>
-            <p className="text-[0.75rem] leading-relaxed">
-              Kynthai and the Kynthai logo are trademarks of Kynthai LLC (pending). All
-              other trademarks, service marks, and trade names are the property of their respective
-              owners.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-300">

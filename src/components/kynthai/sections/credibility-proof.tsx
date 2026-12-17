@@ -19,7 +19,7 @@ export function CredibilityProof() {
       icon: User,
       title: 'Founder',
       lines: [
-        `${COMPANY.founder}, ${COMPANY.founderTitle}, founded Kynthai in 2025.`,
+        `${COMPANY.founder}, ${COMPANY.founderTitle}.`,
         'He writes the product guides and answers support email.',
       ],
     },

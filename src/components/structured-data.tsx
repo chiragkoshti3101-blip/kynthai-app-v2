@@ -104,7 +104,6 @@ const ORG_SCHEMA = {
       availableLanguage: ['English'],
     },
   ],
-  foundingDate: '2025',
   ...(SOCIAL_PROFILES.length ? { sameAs: [...SOCIAL_PROFILES] } : {}),
   knowsAbout: [
     'Medication Adherence',
