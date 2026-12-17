@@ -115,7 +115,7 @@ I've attached our app details and screenshots. Please let me know if you
 need any additional information.
 
 Best regards,
-Chirag Koshti
+Chirag Kosti
 Founder & CEO, Kynthai LLC
 press@kynthai.app
 ```

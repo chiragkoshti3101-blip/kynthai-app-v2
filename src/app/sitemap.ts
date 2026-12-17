@@ -5,9 +5,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Real per-section dates: a fabricated 'now' on all 49 URLs makes lastmod
   // meaningless and forces regeneration on every request.
   const siteWide = new Date('2026-12-11T00:00:00Z')
+  const geoUpdate = new Date('2026-12-17T00:00:00Z')
 
   const pages: MetadataRoute.Sitemap = [
-    { url: base, lastModified: siteWide, changeFrequency: 'daily', priority: 1 },
+    { url: base, lastModified: geoUpdate, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/pricing`, lastModified: siteWide, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/download`, lastModified: siteWide, changeFrequency: 'weekly', priority: 0.9 },
     { url: `${base}/about`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.7 },
@@ -21,6 +22,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/vs/medisafe`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/vs/mytherapy`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/vs/pill-reminder`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/compare`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/vs/everydose`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/vs/caring-village`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/vs/apple-health-medications`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${base}/learn/remote-parent-medication-management`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/learn/missed-dose-alerts-for-family-caregivers`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/learn/sibling-medication-coordination`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${base}/learn/prescription-scan-medication-setup`, lastModified: geoUpdate, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/what-is-kynthai`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/features`, lastModified: siteWide, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/features/medication-reminders`, lastModified: siteWide, changeFrequency: 'monthly', priority: 0.7 },

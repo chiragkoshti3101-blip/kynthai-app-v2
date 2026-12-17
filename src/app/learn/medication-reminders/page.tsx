@@ -47,7 +47,7 @@ export default function MedicationRemindersPage() {
         </h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          <span>By <strong className="text-slate-700">Chirag Koshti</strong>, Founder of Kynthai</span>
+          <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
           <span>Last updated: December 2, 2026</span>
           <span>·</span>

@@ -24,7 +24,7 @@ const FAQ = [
   {
     q: "Who makes Kynthai?",
     a:
-      "Kynthai LLC, founded by Chirag Koshti and registered at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States.",
+      "Kynthai LLC, founded by Chirag Kosti and registered at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States.",
   },
   {
     q: "Is Kynthai available outside the United States?",
@@ -35,7 +35,7 @@ const FAQ = [
 
 const FACTS = [
   ["Legal name", "Kynthai LLC (Missouri limited liability company, United States)"],
-  ["Founded by", "Chirag Koshti, Founder & CEO"],
+  ["Founded by", "Chirag Kosti, Founder & CEO"],
   ["Product form", "Web app only. No native iOS or Android app yet."],
   ["Primary customer", "Adult children in the United States managing medications for aging parents"],
   ["Registered address", "117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, US"],

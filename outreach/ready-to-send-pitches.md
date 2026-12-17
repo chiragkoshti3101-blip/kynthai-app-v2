@@ -13,7 +13,7 @@
 
 Hi [Editor Name],
 
-I'm Chirag Koshti, founder of Kynthai — a privacy-first family health management platform. I've been following ReferralMD's coverage of health tech innovation and thought our perspective on AI-powered medication management would resonate with your readers.
+I'm Chirag Kosti, founder of Kynthai — a privacy-first family health management platform. I've been following ReferralMD's coverage of health tech innovation and thought our perspective on AI-powered medication management would resonate with your readers.
 
 **Proposed title:** "How AI Medication Reminders Are Changing Family Health Management"
 
@@ -28,7 +28,7 @@ I can include original data from our platform and cite peer-reviewed sources (WH
 Would this be a good fit for ReferralMD? I'm happy to adjust the angle to match your editorial calendar.
 
 Best regards,
-Chirag Koshti
+Chirag Kosti
 Founder & CEO, Kynthai LLC
 press@kynthai.app
 https://kynthai.app
@@ -44,7 +44,7 @@ https://kynthai.app
 
 Hi [Editor Name],
 
-I'm Chirag Koshti, founder of Kynthai, a family health management platform. I noticed Telehealth.org's excellent coverage of digital health tools and wanted to pitch a piece on how medication management technology is evolving for families — not just individual patients.
+I'm Chirag Kosti, founder of Kynthai, a family health management platform. I noticed Telehealth.org's excellent coverage of digital health tools and wanted to pitch a piece on how medication management technology is evolving for families — not just individual patients.
 
 **Proposed title:** "Digital Health Tools for Family Medication Management: Beyond Individual Pill Reminders"
 
@@ -60,7 +60,7 @@ I can provide original research data and case studies. The piece would be ~1,200
 I've attached a full draft for your review. Would you be open to publishing this?
 
 Best regards,
-Chirag Koshti
+Chirag Kosti
 Founder & CEO, Kynthai LLC
 press@kynthai.app
 https://kynthai.app
@@ -76,7 +76,7 @@ https://kynthai.app
 
 Hi [Editor Name],
 
-I'm Chirag Koshti, founder of Kynthai. AgingCare's resources for family caregivers are invaluable, and I'd love to contribute a practical guide on medication safety for elderly parents — a topic I know your readers care deeply about.
+I'm Chirag Kosti, founder of Kynthai. AgingCare's resources for family caregivers are invaluable, and I'd love to contribute a practical guide on medication safety for elderly parents — a topic I know your readers care deeply about.
 
 **Proposed title:** "Medication Safety for Elderly Parents: A Caregiver's Complete Guide"
 
@@ -92,7 +92,7 @@ The piece would be ~1,500 words with actionable checklists and a comparison of m
 I'd be honored to contribute to AgingCare's caregiver resources. Let me know if this fits your editorial needs.
 
 Best regards,
-Chirag Koshti
+Chirag Kosti
 Founder & CEO, Kynthai LLC
 press@kynthai.app
 https://kynthai.app

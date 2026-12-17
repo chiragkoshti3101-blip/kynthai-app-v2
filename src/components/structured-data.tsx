@@ -21,7 +21,7 @@ const KYNTHAI_CONTACT = {
 // Only list profiles that actually exist.
 // Wikidata and GitHub repo added for entity consistency (GEO).
 
-const LAST_CONTENT_UPDATE = '2026-12-02'
+const LAST_CONTENT_UPDATE = '2026-12-17'
 
 const WEBSITE_SCHEMA = {
   '@context': 'https://schema.org',
@@ -43,7 +43,7 @@ const SOFTWARE_APP_SCHEMA = {
   operatingSystem: 'Web browser',
   softwareVersion: '2.0.0',
   description:
-    "Web app for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.",
+    'The shared medication plan for US families: adult children and siblings see the same parent medication list, dose history and missed-dose alerts, with prescription-scan setup and adherence reports. Coming soon; new sign-in is temporarily paused.', 
   url: BASE_URL,
   installUrl: `${BASE_URL}/download`,
   offers: [
@@ -59,6 +59,7 @@ const SOFTWARE_APP_SCHEMA = {
     'Prescription scanning (AI-assisted)',
     'Drug and food interaction screening (informational)',
     'Family member profiles',
+    'Family adherence reports',
     'Privacy-first data handling',
   ],
   author: { '@id': `${BASE_URL}/#organization` },
@@ -73,7 +74,7 @@ const ORG_SCHEMA = {
   '@id': `${BASE_URL}/#organization`,
   name: 'Kynthai',
   description:
-    'Kynthai LLC makes a web app for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.',
+    'Kynthai LLC makes the shared medication plan for US families: adult children and siblings see the same parent medication list, dose history and missed-dose alerts.',
   url: BASE_URL,
   logo: `${BASE_URL}/icon-512.png`,
   ...KYNTHAI_CONTACT,
@@ -88,7 +89,7 @@ const ORG_SCHEMA = {
     postalCode: '64701',
     addressCountry: 'US',
   },
-  founder: { '@type': 'Person', name: 'Chirag Koshti' },
+  founder: { '@type': 'Person', name: 'Chirag Kosti' },
   brand: { '@type': 'Brand', name: 'Kynthai' },
   contactPoint: [
     {
@@ -107,6 +108,8 @@ const ORG_SCHEMA = {
   ...(SOCIAL_PROFILES.length ? { sameAs: [...SOCIAL_PROFILES] } : {}),
   knowsAbout: [
     'Medication Adherence',
+    'Family Caregiver Coordination',
+    'Missed-dose Alerts',
     'Family Health Management',
     'AI Health Assistant',
     'Telemedicine',
@@ -137,7 +140,7 @@ const HOWTO_SCHEMA = {
       '@type': 'HowToStep',
       position: 1,
       name: 'Create your account',
-      text: 'Sign up for a free Kynthai account at kynthai.app. No credit card required.',
+      text: 'Kynthai is coming soon and new sign-in is temporarily paused. When sign-in opens, create a free account at kynthai.app; no credit card is required for the free plan.',
       url: `${BASE_URL}/register`,
     },
     {
@@ -229,7 +232,6 @@ function webPageSchema(pathname: string, pageType: PageType = 'WebPage') {
     accessibilitySummary:
       'Designed for keyboard navigation and screen readers; accessibility is an ongoing effort.',
     isPartOf: { '@id': `${BASE_URL}/#website` },
-    datePublished: '2025-01-01',
     dateModified: LAST_CONTENT_UPDATE,
     ...(pageType === 'Article'
       ? {

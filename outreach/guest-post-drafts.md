@@ -67,7 +67,7 @@ For families managing care across generations, a [family health management app](
 
 ---
 
-**Author Bio:** Chirag Koshti is the founder of Kynthai, a privacy-first family health management platform. Learn more at [kynthai.app](https://kynthai.app).
+**Author Bio:** Chirag Kosti is the founder of Kynthai, a privacy-first family health management platform. Learn more at [kynthai.app](https://kynthai.app).
 
 ---
 
@@ -174,7 +174,7 @@ Medication safety for elderly parents is an ongoing responsibility, not a one-ti
 
 ---
 
-**Author Bio:** Chirag Koshti is the founder of Kynthai, a family health management app designed for caregivers managing medications across generations. Learn more at [kynthai.app](https://kynthai.app).
+**Author Bio:** Chirag Kosti is the founder of Kynthai, a family health management app designed for caregivers managing medications across generations. Learn more at [kynthai.app](https://kynthai.app).
 
 ---
 
@@ -258,7 +258,7 @@ The $290 billion cost of non-adherence isn't just a number — it represents mil
 
 ---
 
-**Author Bio:** Chirag Koshti is the founder of Kynthai, a privacy-first family health management platform. Learn more at [kynthai.app](https://kynthai.app).
+**Author Bio:** Chirag Kosti is the founder of Kynthai, a privacy-first family health management platform. Learn more at [kynthai.app](https://kynthai.app).
 
 ---
 

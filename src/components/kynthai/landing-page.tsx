@@ -14,6 +14,7 @@ import { CredibilityProof } from './sections/credibility-proof'
 import { FAQ } from './sections/faq-section'
 import { BentoFeatures } from './sections/bento-features'
 import { isSignInDisabled } from '@/lib/signin-pause'
+import Link from 'next/link'
 
 export interface LandingPageProps {
   onGetStarted: (type?: string) => void
@@ -48,6 +49,33 @@ export function LandingPage({
       <LandingNav goToLogin={onPickPortal} />
       <main id="main-content">
         <HeroSection onGetStarted={onGetStarted} />
+        <section aria-labelledby="what-is-kynthai-heading" className="mx-auto max-w-3xl px-4 py-10 text-center">
+          <h2 id="what-is-kynthai-heading" className="text-2xl font-semibold tracking-tight">
+            What is Kynthai?
+          </h2>
+          <p data-speakable className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Kynthai is the shared medication plan for US families. Adult children and siblings see
+            the same parent medication list, dose history and missed-dose alerts, with
+            prescription-scan setup and adherence reports — so the whole family works from one
+            accurate record instead of group-chat fragments.
+          </p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            <Link className="font-medium text-emerald-700 underline" href="/what-is-kynthai">
+              What Kynthai is — and is not
+            </Link>
+            {' · '}
+            <Link className="font-medium text-emerald-700 underline" href="/compare">
+              Compare medication apps
+            </Link>
+            {' · '}
+            <Link
+              className="font-medium text-emerald-700 underline"
+              href="/learn/remote-parent-medication-management"
+            >
+              Managing a parent&apos;s medicines remotely
+            </Link>
+          </p>
+        </section>
         <ProofStrip />
         <HowItWorks />
         <BentoFeatures />
