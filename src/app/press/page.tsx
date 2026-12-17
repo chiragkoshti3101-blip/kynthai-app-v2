@@ -51,7 +51,6 @@ export default function PressPage() {
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Company Overview</h2>
         <div className="mt-4 space-y-3 text-slate-600">
           <p><strong>Company:</strong> Kynthai LLC, a Missouri limited liability company</p>
-          <p><strong>Founded:</strong> 2025</p>
           <p><strong>Headquarters:</strong> 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States</p>
           <p><strong>Founder &amp; CEO:</strong> Chirag Koshti</p>
           <p><strong>Website:</strong> <a href="https://kynthai.app" className="text-emerald-700 underline" target="_blank" rel="noopener noreferrer">kynthai.app</a></p>
