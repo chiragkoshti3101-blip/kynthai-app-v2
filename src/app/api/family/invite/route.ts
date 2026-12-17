@@ -16,6 +16,7 @@ import crypto from 'crypto';
 import { canAddMemberProfile, entitlementsFor } from '@/lib/entitlements';
 import { isValidIanaTimezone } from '@/lib/reminder-clock';
 import { ESCALATION_CONSENT_UPDATE, mergeNotificationPrefs } from '@/lib/notification-prefs';
+import { hashBearerToken, matchesBearerToken } from '@/lib/bearer-token';
 
 /** Constant-time string comparison to prevent timing attacks on tokens. */
 function safeTokenCompare(a: string, b: string): boolean {
@@ -121,7 +122,9 @@ export async function POST(req: NextRequest) {
         relation: sanitizeText(body.relation, 60),
         inviteEmail: email,
         inviteToken: token,
-        relationVerificationToken: relationToken,
+        // H4: digest at rest only.
+        relationVerificationToken: null,
+        relationVerificationToken_hash: hashBearerToken(relationToken),
         inviteStatus: 'pending',
         timezone: isValidIanaTimezone(body.timezone) ? body.timezone : null,
         inviteExpiresAt,
@@ -182,7 +185,9 @@ export async function POST(req: NextRequest) {
     if (body.relationVerificationToken) {
       const tokenMatches =
         safeTokenCompare(pending.inviteToken ?? '', body.relationVerificationToken) ||
-        safeTokenCompare(pending.relationVerificationToken ?? '', body.relationVerificationToken);
+        matchesBearerToken(body.relationVerificationToken,
+          (pending as any).relationVerificationToken_hash,
+          pending.relationVerificationToken);
       if (!tokenMatches) {
         return jsonError(
           'Invalid verification token. Please use the link sent to your email.',
@@ -201,6 +206,7 @@ export async function POST(req: NextRequest) {
         relationVerificationToken: null,
         // H7: backfill the member zone from the accepting account.
         ...(pending.timezone ? {} : { timezone: isValidIanaTimezone(u.timezone) ? u.timezone : null }),
+        relationVerificationToken_hash: null,
       },
     });
     // H6: consent captured at invite acceptance arms follow-up sharing in

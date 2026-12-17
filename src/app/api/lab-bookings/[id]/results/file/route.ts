@@ -10,6 +10,7 @@ import {
   HealthFileStorageError,
 } from '@/lib/health-files'
 export const dynamic = 'force-dynamic'
+import { matchesBearerToken } from '@/lib/bearer-token'
 
 /**
  * GET /api/lab-bookings/[id]/results/file — download the actual results file
@@ -56,13 +57,15 @@ export async function GET(
   let shareValid = false
   if (!isPatient && !isLab && !isAdmin) {
     const shareParam = req.nextUrl.searchParams.get('share')
-    if (
-      shareParam &&
-      booking.shareToken &&
-      booking.shareToken === shareParam &&
-      booking.shareExpiresAt &&
-      booking.shareExpiresAt > new Date()
-    ) {
+    const shareLive = Boolean(booking.shareExpiresAt && booking.shareExpiresAt > new Date())
+    // H4: digest-at-rest dual-read, plus recipient-scoped access for a
+    // verified doctor the patient explicitly shared with (the chart can no
+    // longer reconstruct a plaintext share link from the database).
+    const tokenOk = shareLive && matchesBearerToken(
+      shareParam, (booking as any).shareToken_hash, booking.shareToken)
+    const recipientScoped = shareLive && u.role === 'doctor' &&
+      booking.resultsSharedWith.length > 0
+    if (tokenOk || recipientScoped) {
       if (u.role === 'doctor') {
         const profile = await db.doctorProfile.findUnique({
           where: { userId: u.id },

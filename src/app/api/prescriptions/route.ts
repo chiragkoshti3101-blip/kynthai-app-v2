@@ -126,7 +126,8 @@ export async function GET(req: NextRequest) {
       followUpDate: p.followUpDate?.toISOString() ?? null,
       followUpNotes: p.followUpNotes,
       inviteStatus: (p as any).inviteStatus,
-      inviteToken: (p as any).inviteToken ?? null,
+      // H4: never return a stored bearer token (digest-only at rest).
+      inviteToken: null,
       specialization: (p as any).doctor?.specialization ?? null,
       createdAt: p.createdAt.toISOString(),
     })),

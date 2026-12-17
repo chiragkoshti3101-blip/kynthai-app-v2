@@ -4,6 +4,7 @@ import { hasEntitlement } from '@/lib/entitlements'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { sendNotification } from '@/lib/notifications'
+import { inEscalationWindow } from '@/lib/reminder-staleness'
 
 const GROUP = 50
 const ACCOUNT_FIELDS = {
@@ -65,7 +66,9 @@ export function allowsFollowUp(user: Account, dueAt: number, shared: boolean) {
  * Escalation timing for a dose. scheduledAt is the dose instant in the
  * patient's timezone (H7; a nonexistent spring-forward time resolves to
  * the first valid instant after the gap, M4). A snoozed dose escalates
- * 15-60 minutes after the snooze expires, not after the original time.
+ * 15-240 minutes after the snooze expires, not after the original time
+ * (H11: wider catch-up window so a worker outage longer than an hour no
+ * longer loses the escalation; dedupe is the escalated-flag CAS).
  * Consent/no-backlog checks use scheduledAt so consent granted after the
  * dose was due never retroactively shares it.
  */
@@ -79,7 +82,7 @@ function dueTime(dose: Dose, zone: string, now: Date) {
     ? snoozedUntil
     : scheduledAt
   const minutes = (now.getTime() - effectiveAt) / 60_000
-  if (!Number.isFinite(minutes) || minutes < 15 || minutes > 60) return null
+  if (!Number.isFinite(minutes) || !inEscalationWindow(minutes)) return null
   return { scheduledAt, effectiveAt }
 }
 

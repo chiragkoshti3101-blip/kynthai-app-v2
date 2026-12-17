@@ -5,6 +5,7 @@ import { sanitizeText, rateLimit } from '@/lib/security'
 import { requireAuthWithCsrf, jsonError, jsonOk, readJson } from '@/lib/api-helpers'
 import { sendNotification } from '@/lib/notifications'
 import crypto from 'crypto'
+import { hashBearerToken } from '@/lib/bearer-token'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,7 +82,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   await db.labBooking.update({
     where: { id },
     data: {
-      shareToken,
+      // H4: digest at rest only; plaintext lives in the issued link.
+      shareToken: null,
+      shareToken_hash: hashBearerToken(shareToken),
       shareExpiresAt,
       // Keep the recipient list with the booking so chart access and the
       // result-file endpoint can enforce the patient's specific selection.

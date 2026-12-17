@@ -40,3 +40,9 @@ updates:
     directory: "/android"
     schedule:
       interval: "weekly"
+
+  # Docker base images (node:22-alpine pin, H15)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"

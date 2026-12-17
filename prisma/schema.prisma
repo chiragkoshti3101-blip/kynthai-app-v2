@@ -357,7 +357,8 @@ model LabBooking {
   resultsNote          String?
   resultsNote_enc      String?    @map("resultsNote_enc")
   resultUploadedAt     DateTime?
-  shareToken           String?    @unique
+  shareToken           String?    @unique // legacy plaintext; new shares store shareToken_hash only (H4)
+  shareToken_hash      String?    @unique @map("shareToken_hash")
   shareExpiresAt       DateTime?
   // Payment
   stripePaymentIntentId String?
@@ -457,7 +458,8 @@ model Prescription {
   followUpDate      DateTime?
   followUpNotes     String?
   followUpNotes_enc String?       @map("followUpNotes_enc")
-  inviteToken       String?
+  inviteToken       String? // legacy plaintext; new invites store inviteToken_hash only (H4)
+  inviteToken_hash  String?       @map("inviteToken_hash")
   inviteStatus      String?       @default("sent")
   inviteExpiresAt   DateTime?
   createdAt         DateTime      @default(now())
@@ -596,7 +598,8 @@ model FamilyMember {
   inviteStatus              String       @default("pending")
   inviteExpiresAt           DateTime?
   timezone                  String? // IANA zone of this member (patient); dose wall-clock uses it (H7). Null = linked user, then owner.
-  relationVerificationToken String? // token proving the invitee's relationship identity
+  relationVerificationToken String? // legacy plaintext; new tokens store relationVerificationToken_hash only (H4)
+  relationVerificationToken_hash String? @map("relationVerificationToken_hash")
   createdAt                 DateTime     @default(now())
   medications               Medication[]
 

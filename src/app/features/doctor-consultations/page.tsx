@@ -99,7 +99,7 @@ export default function DoctorConsultationsPage() {
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
-          Consultation data (video, messages, prescriptions) is encrypted in transit (TLS 1.3).
+          Consultation data (video, messages, prescriptions) is encrypted in transit (TLS).
           Doctors receive only the data necessary for the consultation. You control what adherence
           data is shared. Kynthai is not a HIPAA-covered entity — see our{' '}
           <Link href="/privacy" className="text-emerald-700 underline">Privacy Policy</Link>.

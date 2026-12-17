@@ -2,7 +2,7 @@
 /**
  * CI dependency audit gate runner.
  *
- * Runs `pnpm audit --json` and fails the build on every HIGH or CRITICAL
+ * Runs `npm audit --json` and fails the build on every HIGH or CRITICAL
  * advisory, except for an explicit, reviewed allowlist entry in
  * check-deps.mjs. No advisory exceptions are currently required; the
  * package-level fallback remains empty.
@@ -15,9 +15,11 @@ import { isAllowlistedAdvisory, isAllowlistedPackage } from './check-deps.mjs';
 
 let raw;
 try {
-  raw = execFileSync('pnpm', ['audit', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  // H15: npm is the single package manager; audit the npm lockfile tree
+  // that Vercel actually installs (previously pnpm audit on a diverged lock).
+  raw = execFileSync('npm', ['audit', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 } catch (e) {
-  // pnpm audit exits non-zero when findings exist; stdout still has the JSON.
+  // npm audit exits non-zero when findings exist; stdout still has the JSON.
   raw = `${e.stdout || ''}`;
 }
 
@@ -25,36 +27,29 @@ let audit;
 try {
   audit = JSON.parse(raw);
 } catch {
-  console.error('[deps] could not parse pnpm audit output');
+  console.error('[deps] could not parse npm audit output');
   process.exit(2);
 }
 
-if (audit?.error || !audit?.advisories || typeof audit.advisories !== 'object' ||
-    Array.isArray(audit.advisories) || !audit.metadata || typeof audit.metadata !== 'object' ||
-    Array.isArray(audit.metadata)) {
-  console.error('[deps] incomplete pnpm audit response');
+if (!audit?.vulnerabilities || typeof audit.vulnerabilities !== 'object' ||
+    Array.isArray(audit.vulnerabilities) || !audit.metadata?.vulnerabilities) {
+  console.error('[deps] incomplete npm audit response');
   process.exit(2);
 }
 const summary = audit.metadata.vulnerabilities;
-const advisories = Object.values(audit.advisories);
-if (advisories.some(a => typeof a?.severity !== 'string' || !a.module_name) ||
+const vulnerabilities = audit.vulnerabilities;
+const advisories = Object.values(vulnerabilities);
+if (advisories.some(a => typeof a?.severity !== 'string' || !a.name) ||
     ['critical', 'high'].some(level => Number(summary?.[level]) > 0 &&
       !advisories.some(a => a.severity.toLowerCase() === level))) {
-  console.error('[deps] inconsistent pnpm audit results');
+  console.error('[deps] inconsistent npm audit results');
   process.exit(2);
 }
 for (const advisory of advisories) {
   if (['low', 'moderate'].includes(advisory.severity)) {
-    console.log(`[deps] ${advisory.severity}: ${advisory.module_name} ${advisory.url || ''}`);
+    console.log(`[deps] ${advisory.severity}: ${advisory.name}`);
   }
 }
-const vulnerabilities = Object.fromEntries(Object.entries(audit.advisories).map(([id, advisory]) => [
-  `${advisory.module_name} (${id})`, {
-    severity: advisory.severity,
-    range: advisory.vulnerable_versions,
-    via: [{ url: advisory.url }],
-  },
-]));
 const blockers = [];
 const allowlisted = [];
 

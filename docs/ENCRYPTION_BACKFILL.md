@@ -5,7 +5,7 @@ Kynthai stores sensitive columns in encrypted shadow fields (`*_enc`, plus optio
 ## Runtime behavior (Batch 0–1)
 
 - **Writes:** Prisma encryption middleware and `encryptSensitiveFields()` encrypt plaintext into `*_enc`, clear the plaintext column (empty string when the schema requires non-null), and never leave stale plaintext when only `*_enc` is supplied.
-- **Reads:** Prefer `*_enc`; when `ENCRYPTION_TRANSITIONAL` is not `false`, fall back to legacy plaintext if `*_enc` is null.
+- **Reads (H4):** Strict by default in BOTH the Prisma middleware and the REST adapter (`decryptSensitiveFields`): `*_enc` only, plaintext-only rows read back null. Legacy plaintext fallback requires the explicit opt-in `ENCRYPTION_TRANSITIONAL=true` and is only acceptable during an active backfill window.
 
 ## Backfill script (do not run in CI)
 
@@ -20,6 +20,14 @@ The reviewed, **non-destructive** backfill lives at `scripts/encrypt-existing-da
 
 **Prerequisites:** database backup, `DATABASE_URL`, `ENCRYPTION_KEY` (same as production), maintenance window.
 
-**Production cutover (after verify):** set `ENCRYPTION_TRANSITIONAL=false` so reads never fall back to plaintext.
+**Production cutover:** strict mode is now the default, so deploying it
+before the backfill blanks plaintext-only fields. Sequence: (1) set
+`ENCRYPTION_TRANSITIONAL=true` in production, (2) deploy, (3) run
+`--apply --verify`, (4) confirm zero plaintext-only rows, (5) remove the
+env var. Read-only prod check on 2026-12-16 found plaintext-only values in
+`users.name` (12), `users.phone` (10), `users.dateOfBirth` (10) and one
+doctor profile (`licenseNumber`/`degreeType`/`medicalCouncil`); all other
+encrypted pairs were zero. No live lab share / prescription invite /
+family relation tokens were stored.
 
 This script does **not** drop columns or run destructive migrations. Dropping plaintext columns is a separate batch after legal/ops sign-off.

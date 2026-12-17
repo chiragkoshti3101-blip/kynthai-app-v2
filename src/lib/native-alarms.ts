@@ -1,8 +1,14 @@
 /**
- * Native OS alarms + on-device notification history.
- * Android APK: DoseAlarm plugin → full-screen intent over other apps.
- * iOS: local notifications (time-sensitive); true full-screen takeover is not allowed by Apple.
- * Web: no-op for OS full-screen; uses Web Push + in-app overlay.
+ * Native OS alarms + on-device notification history (H12: one mechanism
+ * per platform, never both for the same dose).
+ * Android APK: DoseAlarm plugin ONLY (exact AlarmManager + full-screen
+ *   intent). LocalNotifications is a fallback solely when the plugin call
+ *   itself fails, so a dose cannot ring twice.
+ * iOS: LocalNotifications ONLY, time-sensitive interruption level (requires
+ *   the com.apple.developer.usernotifications.time-sensitive entitlement in
+ *   ios/App/App/App.entitlements + the capability on the App ID). Apple does
+ *   not allow full-screen takeover.
+ * Web: no-op for OS alarms; Web Push + in-app overlay.
  */
 
 'use client'
@@ -84,6 +90,8 @@ export async function scheduleNativeAlarm(input: NativeAlarmInput): Promise<void
 
   // Android: custom exact AlarmManager plugin (must registerPlugin — Capacitor 8
   // does not expose custom plugins on Capacitor.Plugins by default).
+  // H12: on success this is the ONLY mechanism for the dose — return before
+  // the LocalNotifications path below can schedule a duplicate.
   if (platform === 'android') {
     try {
       const { registerPlugin } = await import('@capacitor/core')
@@ -96,12 +104,13 @@ export async function scheduleNativeAlarm(input: NativeAlarmInput): Promise<void
         body: input.body,
         atMs: input.at.getTime(),
       })
+      return
     } catch (e) {
       console.warn('[native-alarms] DoseAlarm plugin failed, falling back', e)
     }
   }
 
-  // iOS (and Android fallback): Capacitor local notifications
+  // iOS (and Android plugin-failure fallback): Capacitor local notifications
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     try {
@@ -125,6 +134,9 @@ export async function scheduleNativeAlarm(input: NativeAlarmInput): Promise<void
           body: input.body,
           schedule: { at: input.at, allowWhileIdle: true },
           channelId: 'kynthai_dose_alarm',
+          // iOS: break through Focus/summary when the time-sensitive
+          // entitlement is provisioned; harmless where it is not.
+          interruptionLevel: 'timeSensitive',
           extra: {
             medName: input.medName || '',
             alarm: '1',
@@ -144,8 +156,13 @@ export async function scheduleNativeAlarm(input: NativeAlarmInput): Promise<void
 export async function cancelNativeAlarm(id: number): Promise<void> {
   if (!isNative()) return
   try {
-    const DoseAlarm = (window as any).Capacitor?.Plugins?.DoseAlarm
-    if (DoseAlarm?.cancel) await DoseAlarm.cancel({ id })
+    // H12: Capacitor 8 does not expose custom plugins on Capacitor.Plugins;
+    // the previous lookup silently never cancelled the Android alarm.
+    const { registerPlugin } = await import('@capacitor/core')
+    const DoseAlarm = registerPlugin<{
+      cancel: (opts: { id: number }) => Promise<unknown>
+    }>('DoseAlarm')
+    await DoseAlarm.cancel({ id })
   } catch {
     /* ignore */
   }
@@ -157,8 +174,10 @@ export async function cancelNativeAlarm(id: number): Promise<void> {
   }
 }
 
-export async function cancelAllNativeAlarms(): Promise<void> {
+export async function cancelAllNativeAlarms(ids: number[] = []): Promise<void> {
   if (!isNative()) return
+  // Android DoseAlarm has no list API; cancel the ids the caller scheduled.
+  for (const id of ids) void cancelNativeAlarm(id)
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     const pending = await LocalNotifications.getPending()
@@ -378,4 +397,16 @@ export async function restoreNativeAlarms(): Promise<void> {
     const DoseAlarm = registerPlugin<{ restore: () => Promise<void> }>('DoseAlarm')
     await DoseAlarm.restore()
   } catch { /* plugin missing or not Android */ }
+}
+
+/** Rolling native-alarm horizon: schedule this many days ahead (H12). */
+export const NATIVE_ALARM_HORIZON_DAYS = 7
+
+/** Deterministic 31-bit notification id for a reminder row id. */
+export function nativeAlarmId(reminderId: string): number {
+  let h = 0
+  for (let i = 0; i < reminderId.length; i++) {
+    h = (Math.imul(31, h) + reminderId.charCodeAt(i)) | 0
+  }
+  return Math.abs(h) % 2000000000
 }

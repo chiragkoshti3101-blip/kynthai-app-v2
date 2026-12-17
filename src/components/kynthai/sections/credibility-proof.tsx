@@ -37,7 +37,7 @@ export function CredibilityProof() {
       title: 'Privacy',
       lines: [
         'Kynthai is not a HIPAA-covered entity and does not claim HIPAA compliance.',
-        'TLS 1.3 in transit. Uploaded documents and prescription images use AES-256-GCM at rest.',
+        'TLS in transit. Uploaded documents and prescription images use AES-256-GCM at rest.',
         'We do not sell health data. You can request export or deletion.',
       ],
     },

@@ -8,12 +8,12 @@ import { StructuredData } from '@/components/structured-data'
 export const metadata: Metadata = {
   title: 'Open Kynthai — Kynthai is a web app',
   description:
-    'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
+    'Kynthai is a web app — open kynthai.app in your browser. An optional Android APK may be available on this page. There is no iOS app and no App Store or Google Play listing yet.',
   alternates: { canonical: 'https://kynthai.app/download' },
   openGraph: {
     title: 'Open Kynthai — Kynthai is a web app',
     description:
-      'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
+      'Kynthai is a web app — open kynthai.app in your browser. An optional Android APK may be available on this page. There is no iOS app and no App Store or Google Play listing yet.',
     url: 'https://kynthai.app/download',
     siteName: 'Kynthai',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Download Kynthai' }],
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Open Kynthai — Kynthai is a web app',
     description:
-      'Kynthai is currently a web app. Open kynthai.app in your browser. There is no native iOS or Android app yet.',
+      'Kynthai is a web app — open kynthai.app in your browser. An optional Android APK may be available on this page. There is no iOS app and no App Store or Google Play listing yet.',
     images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
@@ -61,8 +61,10 @@ export default function DownloadPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Open Kynthai in your browser</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            <strong>Kynthai is currently a web app.</strong> There is no native iOS app, App Store
-            listing or Google Play listing yet. Open kynthai.app in your browser on a phone or computer.
+            <strong>Kynthai is a web app.</strong> Open kynthai.app in your browser on a phone or
+            computer. Android users can optionally install the APK below when a build is available
+            for on-device dose alarms. There is no iOS app, App Store listing or Google Play
+            listing yet.
           </p>
         </div>
 

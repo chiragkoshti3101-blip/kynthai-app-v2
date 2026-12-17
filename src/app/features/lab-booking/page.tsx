@@ -88,7 +88,7 @@ export default function LabBookingPage() {
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
-          Lab results are encrypted at rest (AES-256-GCM) and transmitted over TLS 1.3.
+          Lab results are encrypted at rest (AES-256-GCM) and transmitted over TLS.
           Results are shared with doctors only with your explicit consent. Kynthai is not a
           HIPAA-covered entity — see our{' '}
           <Link href="/privacy" className="text-emerald-700 underline">Privacy Policy</Link>.

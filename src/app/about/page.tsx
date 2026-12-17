@@ -102,8 +102,9 @@ export default function AboutPage() {
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">Product status</h2>
       <p className="mt-3 leading-relaxed text-slate-600">
-        <strong>Kynthai is currently a web app.</strong> Open kynthai.app in a browser on a phone or
-        computer. There is no native iOS app and no Google Play listing yet. You can add a home
+        <strong>Kynthai is a web app.</strong> Open kynthai.app in a browser on a phone or
+        computer. An optional Android APK may be available on the download page for on-device
+        dose alarms. There is no iOS app and no App Store or Google Play listing yet. You can add a home
         screen shortcut, but reminders that fire after you close the browser depend on your browser
         and device settings.
       </p>

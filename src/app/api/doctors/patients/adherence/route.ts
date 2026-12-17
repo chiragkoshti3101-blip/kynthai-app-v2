@@ -61,13 +61,16 @@ export async function GET(req: NextRequest) {
         ? Math.round((takenWeek / weekReminders.length) * 100)
         : 0
 
-      // Fetch the latest prescription with inviteToken for this patient
+      // H4: invite tokens are digest-only at rest, so a link cannot be
+      // reconstructed from the database. Report pending state instead;
+      // re-issuing a prescription creates a fresh link.
       const latestRx = await db.prescription.findFirst({
-        where: { patientId: pid, doctorId: profile.id, inviteToken: { not: null } },
+        where: { patientId: pid, doctorId: profile.id, inviteStatus: 'sent' },
         orderBy: { createdAt: 'desc' },
-        select: { inviteToken: true },
+        select: { id: true },
       })
-      const inviteLink = latestRx?.inviteToken ? `/invite?token=${latestRx.inviteToken}` : null
+      const inviteLink = null
+      const invitePending = Boolean(latestRx)
 
       return {
         id: patient.id,
@@ -80,6 +83,7 @@ export async function GET(req: NextRequest) {
         takenWeek,
         adherence,
         inviteLink,
+        invitePending,
       }
     }),
   )
