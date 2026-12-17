@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { HeroCarePreview } from './hero-care-preview';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 function HeroReveal({
   children,
@@ -37,6 +38,7 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ onGetStarted }: HeroSectionProps) {
+  const signInPaused = isSignInDisabled();
   return (
     <section className="relative isolate pl-safe pr-safe">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -137,9 +139,19 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Privacy-first
               </span>
               <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
-              <span className="font-semibold text-foreground">Free to start</span>
-              <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
-              <span>No credit card required</span>
+              {signInPaused ? (
+                <>
+                  <span className="font-semibold text-foreground">Coming soon</span>
+                  <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+                  <span>Sign-in opens soon</span>
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold text-foreground">Free to start</span>
+                  <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+                  <span>No credit card required</span>
+                </>
+              )}
             </div>
           </HeroReveal>
         </div>
@@ -158,6 +170,13 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
 
 function GetStartedButton({ onGetStarted }: { onGetStarted: (type?: string) => void }) {
   const [pending, setPending] = React.useState(false);
+  if (isSignInDisabled()) {
+    return (
+      <Button variant="brand" size="cta" disabled className="w-full shadow-emerald-600/25 sm:w-auto">
+        Coming soon — sign-in opens soon
+      </Button>
+    );
+  }
   return (
     <Button
       variant="brand"

@@ -27,6 +27,8 @@ import { checkEnrollmentGate } from '@/lib/fraud-guard';
 import { createSafeServerClient } from '@/lib/supabase/get-server-client';
 import { withTimeout } from '@/lib/with-timeout';
 import { isDemoIdentityEmail } from '@/lib/demo-policy';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 export const dynamic = 'force-dynamic';
 
 const WEAK_PASSWORDS = new Set([
@@ -38,6 +40,9 @@ const WEAK_PASSWORDS = new Set([
 
 export async function POST(req: NextRequest) {
   try {
+    // Sign-in pause (on by default; see lib/signin-pause): refuse before
+    // any session/account work. Existing sessions remain valid.
+    if (isSignInDisabled()) return signInPausedResponse();
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
     if (limited) return limited;
     const distributed = await rateLimitProduction(req, 10, 60000);

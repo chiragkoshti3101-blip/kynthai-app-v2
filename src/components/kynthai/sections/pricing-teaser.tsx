@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PRICING, formatPrice, yearlySavingsPct } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { ScrollReveal, StaggerGroup, StaggerItem } from '@/components/kynthai/animations';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 function PricingTeaser({
   onGetStarted,
@@ -17,6 +18,7 @@ function PricingTeaser({
   onCheckout?: (tier: 'plus' | 'family_pro') => void;
 }) {
   const currency = 'USD';
+  const signInPaused = isSignInDisabled();
   type Tier = {
     name: string;
     price: string;
@@ -109,10 +111,16 @@ function PricingTeaser({
             Consumer plans
           </Badge>
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Start free. <span className="text-emerald-600">Upgrade only when you need more.</span>
+            {signInPaused ? (
+              <>Coming soon. <span className="text-emerald-600">Pricing shown for launch.</span></>
+            ) : (
+              <>Start free. <span className="text-emerald-600">Upgrade only when you need more.</span></>
+            )}
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Prices for families, in USD. No credit card to start. No lock-in. Cancel anytime.
+            {signInPaused
+              ? 'Prices for families, in USD. Sign-in opens soon. No lock-in. Cancel anytime.'
+              : 'Prices for families, in USD. No credit card to start. No lock-in. Cancel anytime.'}
           </p>
         </div>
       </ScrollReveal>
@@ -195,12 +203,13 @@ function PricingTeaser({
                 </ul>
 
                 <Button
+                  disabled={signInPaused}
                   onClick={t.onClick}
                   size={t.highlight ? 'cta' : 'ctaSecondary'}
                   variant={t.highlight ? 'brand' : 'outline'}
                   className="mt-6 w-full"
                 >
-                  {t.cta}
+                  {signInPaused ? 'Coming soon — sign-in opens soon' : t.cta}
                 </Button>
               </Card>
             </StaggerItem>

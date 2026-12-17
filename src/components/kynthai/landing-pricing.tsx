@@ -16,11 +16,13 @@ import {
   Users,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isSignInDisabled } from '@/lib/signin-pause'
 
 /* ------------------------------------------------------------------ */
 /* LandingPricing — inline pricing teaser (client island)             */
 /* ------------------------------------------------------------------ */
 export function LandingPricing({ onGetStarted }: { onGetStarted: () => void }) {
+  const signInPaused = isSignInDisabled()
   const { setScreen, currency } = useAppStore()
   const router = useRouter()
 
@@ -65,10 +67,16 @@ export function LandingPricing({ onGetStarted }: { onGetStarted: () => void }) {
           Simple, honest pricing
         </Badge>
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Start free. <span className="text-emerald-600">Upgrade only when you need more.</span>
+          {signInPaused ? (
+            <>Coming soon. <span className="text-emerald-600">Pricing shown for launch.</span></>
+          ) : (
+            <>Start free. <span className="text-emerald-600">Upgrade only when you need more.</span></>
+          )}
         </h2>
         <p className="mt-3 text-muted-foreground">
-          No credit card to start. No lock-in. Cancel anytime.
+          {signInPaused
+            ? 'Sign-in opens soon. No lock-in. Cancel anytime.'
+            : 'No credit card to start. No lock-in. Cancel anytime.'}
         </p>
         <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
           <DollarSign className="h-3 w-3" />
@@ -118,6 +126,7 @@ export function LandingPricing({ onGetStarted }: { onGetStarted: () => void }) {
               ))}
             </ul>
             <Button
+              disabled={signInPaused}
               onClick={t.onClick}
               className={cn(
                 'mt-6 min-h-11 w-full',
@@ -125,7 +134,7 @@ export function LandingPricing({ onGetStarted }: { onGetStarted: () => void }) {
               )}
               variant={t.highlight ? 'default' : 'outline'}
             >
-              {t.cta}
+              {signInPaused ? 'Coming soon — sign-in opens soon' : t.cta}
             </Button>
           </Card>
         ))}

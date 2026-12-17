@@ -21,11 +21,16 @@ import { isUserBlocked } from '@/lib/fraud-guard';
 import { db } from '@/lib/db';
 import { signMfaPendingToken, MFA_PENDING_COOKIE, MFA_PENDING_TTL_MS } from '@/lib/session-signing';
 import { isSecureRequest } from '@/lib/csrf';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    // Sign-in pause (on by default; see lib/signin-pause): refuse before
+    // any session/account work. Existing sessions remain valid.
+    if (isSignInDisabled()) return signInPausedResponse();
     const { searchParams, origin } = req.nextUrl;
     const code = searchParams.get('code');
     const next = safeNextPath(searchParams.get('next'));

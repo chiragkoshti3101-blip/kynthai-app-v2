@@ -23,6 +23,8 @@ import { getSupabaseProfile } from '@/lib/supabase/sync';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { isDemoLoginAccount } from '@/lib/demo-accounts';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 import { getDemoAccountPassword } from '@/lib/demo-password';
 import {
   isDemoIdentityEmail,
@@ -34,6 +36,9 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    // Sign-in pause (on by default; see lib/signin-pause): refuse before
+    // any session/account work. Existing sessions remain valid.
+    if (isSignInDisabled()) return signInPausedResponse();
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
     if (limited) return limited;
     const distributed = await rateLimitProduction(req, 10, 60000);

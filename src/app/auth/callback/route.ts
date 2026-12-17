@@ -12,6 +12,8 @@ import { isUserBlocked } from '@/lib/fraud-guard';
 import { isSecureRequest } from '@/lib/csrf';
 import { db } from '@/lib/db';
 import { logAudit } from '@/lib/auth';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 
 /**
  * Auth callback route — handles OAuth (Google, GitHub, etc.) and magic link
@@ -25,6 +27,9 @@ import { logAudit } from '@/lib/auth';
  * success response via the cookie jar below).
  */
 export async function GET(request: NextRequest) {
+  // Sign-in pause (on by default; see lib/signin-pause): refuse before
+  // exchanging the code. Existing sessions remain valid.
+  if (isSignInDisabled()) return signInPausedResponse();
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
   const next = safeNextPath(searchParams.get('next'));

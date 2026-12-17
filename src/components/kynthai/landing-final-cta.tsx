@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Monitor, ShieldCheck, Bell, Lock } from 'lucide-react';
 import { ScrollReveal } from '@/components/kynthai/animations';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
   const router = useRouter();
+  const signInPaused = isSignInDisabled();
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-16">
@@ -34,18 +36,29 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
               One shared medication plan for the whole family.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-pretty text-sm text-emerald-50 sm:mt-4 sm:text-base">
-              Open Kynthai in your browser. Start free today — no credit card required. Cancel paid
-              plans anytime when billing is active.
+              {signInPaused
+                ? 'Kynthai is coming soon for US families. Sign-in is temporarily paused while we prepare for launch — please check back shortly.'
+                : 'Open Kynthai in your browser. Start free today — no credit card required. Cancel paid plans anytime when billing is active.'}
             </p>
             <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:mt-6 sm:flex-row sm:gap-3">
-              <Button
-                size="cta"
-                onClick={onGetStarted}
-                className="w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
-              >
-                Start Free
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+              {signInPaused ? (
+                <Button
+                  size="cta"
+                  disabled
+                  className="w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
+                >
+                  Coming soon — sign-in opens soon
+                </Button>
+              ) : (
+                <Button
+                  size="cta"
+                  onClick={onGetStarted}
+                  className="w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
+                >
+                  Start Free
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 size="ctaSecondary"
                 variant="outline"
