@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Medication Reminders — How Kynthai Helps You Never Miss a Dose',
   description:
@@ -84,8 +85,8 @@ export default function MedicationRemindersPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> Up to 10 medications, 1 member profile, smart reminders, adherence tracking.</li>
-          <li><strong>Plus ($19.99/mo or $119/yr):</strong> Unlimited medications, 1 member profile, unlimited AI chat, drug interaction checks, weekly AI insights.</li>
-          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Everything in Plus for up to 4 members, caretaker dashboard, missed-dose escalation, family adherence leaderboard.</li>
+          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Unlimited medications, 1 member profile, unlimited AI chat, drug interaction checks, weekly AI insights.</li>
+          <li><strong>Family Pro ({FAMILY_MONTHLY_LABEL}/mo or {FAMILY_YEARLY_LABEL}/yr):</strong> Everything in Plus for up to 4 members, caretaker dashboard, missed-dose escalation, family adherence leaderboard.</li>
         </ul>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>

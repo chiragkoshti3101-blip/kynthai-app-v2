@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Press Kit — Kynthai Media Resources',
   description:
@@ -23,7 +24,7 @@ const FAQS = [
   { q: 'What is Kynthai?', a: 'Kynthai is a web app for family medication reminders and caregiver coordination, built for adult children in the United States managing medications for aging parents. It is operated by Kynthai LLC, a Missouri limited liability company.' },
   { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Koshti, based in Harrisonville, Missouri.' },
   { q: 'Is Kynthai a web app or a phone app?', a: 'Kynthai is currently a web app. There is no native iOS app and no Google Play listing yet.' },
-  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free consumer plan with medication reminders, interaction screening and up to 10 medications. Paid consumer plans start at $19.99/month. Doctor, lab and employer offerings are separate.' },
+  { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free consumer plan with medication reminders, interaction screening and up to 10 medications. Paid consumer plans start at ' + PLUS_MONTHLY_LABEL + '/month. Doctor, lab and employer offerings are separate.' },
 ]
 
 export default function PressPage() {
@@ -77,9 +78,9 @@ export default function PressPage() {
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
           <li>Up to 4 family member profiles per account</li>
           <li>Free tier: 1 member, up to 10 medications, 3 AI chats/day, all reminders</li>
-          <li>Plus plan: $19.99/month or $119/year (unlimited medications, AI chat, interaction checks)</li>
-          <li>Family Pro: $39.99/month or $249/year (up to 4 members, caretaker dashboard, missed-dose escalation)</li>
-          <li>Launch pricing: $9.99/month Plus, $19.99/month Family Pro for first 3 months</li>
+          <li>Plus plan: {PLUS_MONTHLY_LABEL}/month or {PLUS_YEARLY_LABEL}/year (unlimited medications, AI chat, interaction checks)</li>
+          <li>Family Pro: {FAMILY_MONTHLY_LABEL}/month or {FAMILY_YEARLY_LABEL}/year (up to 4 members, caretaker dashboard, missed-dose escalation)</li>
+          <li>Launch pricing: {LEGACY_PLUS_MONTHLY_LABEL}/month Plus, {LEGACY_FAMILY_MONTHLY_LABEL}/month Family Pro for first 3 months</li>
           <li>Primary customer: adult children in the United States managing medications for aging parents</li>
           <li>Kynthai does not publish user counts, ratings or customer testimonials until they can be verified</li>
           <li>Medication adherence improves by up to 50% with reminder apps (WHO)</li>

@@ -3,6 +3,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
+import { FAMILY_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 export function TrustStats() {
   const stats: Array<{
     label: string;
@@ -12,8 +13,8 @@ export function TrustStats() {
     { label: 'AI-Powered Features', value: '10', note: 'In Plus plan' },
     { label: 'Medicine Added In', value: '<30s', note: 'AI-assisted' },
     { label: 'Starting Price', value: 'Free', note: 'Free plan available' },
-    { label: 'Plus', value: '$19.99/mo', note: 'Excludes taxes' },
-    { label: 'Family Pro', value: '$39.99/mo', note: 'Up to 4 members' },
+    { label: 'Plus', value: PLUS_MONTHLY_LABEL + '/mo', note: 'Excludes taxes' },
+    { label: 'Family Pro', value: FAMILY_MONTHLY_LABEL + '/mo', note: 'Up to 4 members' },
     { label: 'Family members', value: 'Up to 4', note: 'Single dashboard' },
   ];
 

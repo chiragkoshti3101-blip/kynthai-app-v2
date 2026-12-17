@@ -30,7 +30,7 @@ interface MedicineInfo {
 // this against the patient's CURRENT medication list to proactively flag
 // real concerns (not invented ones). Format: drug key → array of drug keys
 // it interacts with. A bidirectional lookup helper is provided.
-const DRUG_INTERACTIONS: Record<string, string[]> = {
+export const DRUG_INTERACTIONS: Record<string, string[]> = {
   warfarin: ['aspirin', 'ibuprofen', 'naproxen', 'amiodarone', 'fluconazole', 'metronidazole', 'trimethoprim', 'ciprofloxacin', 'amoxicillin', 'diltiazem', 'fluvastatin', 'simvastatin', 'lovastatin', 'phenytoin', 'carbamazepine', 'rifampin'],
   aspirin: ['warfarin', 'ibuprofen', 'naproxen', 'methotrexate', 'lithium', 'ace_inhibitors', 'lisinopril', 'enalapril', 'ramipril', 'beta_blockers', 'metoprolol', 'propranolol', 'furosemide'],
   clopidogrel: ['warfarin', 'omeprazole', 'esomeprazole', 'aspirin', 'naproxen', 'ibuprofen'],

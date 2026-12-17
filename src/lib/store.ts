@@ -72,6 +72,7 @@ interface AppState {
   loginPortal: LoginPortal;
   checkoutTier: 'plus' | 'family_pro';
   checkoutFounder: boolean; // Founder's Circle pricing
+  checkoutCycle: 'monthly' | 'yearly'; // billing cycle chosen on pricing (H9: yearly must reach checkout)
   onboardingComplete: boolean;
   onboardingRole: 'patient' | 'caretaker' | 'doctor' | 'lab';
   /** User's preferred currency for subscription pricing. Auto-detected on first visit. */
@@ -90,6 +91,7 @@ interface AppState {
   setLoginPortal: (p: LoginPortal) => void;
   setCheckoutTier: (t: 'plus' | 'family_pro') => void;
   setCheckoutFounder: (f: boolean) => void;
+  setCheckoutCycle: (c: 'monthly' | 'yearly') => void;
   setCurrency: (c: Currency) => void;
   setLanguage: (l: Locale) => void;
   setDoctorOnline: (v: boolean) => void;
@@ -114,6 +116,7 @@ export const selectors = {
   loginPortal: (s: AppState) => s.loginPortal,
   checkoutTier: (s: AppState) => s.checkoutTier,
   checkoutFounder: (s: AppState) => s.checkoutFounder,
+  checkoutCycle: (s: AppState) => s.checkoutCycle,
   onboardingComplete: (s: AppState) => s.onboardingComplete,
   onboardingRole: (s: AppState) => s.onboardingRole,
   currency: (s: AppState) => s.currency,
@@ -134,6 +137,7 @@ export const useAppStore = create<AppState>()(
       loginPortal: 'caretaker',
       checkoutTier: 'plus',
       checkoutFounder: false,
+      checkoutCycle: 'monthly',
       onboardingComplete: false,
       onboardingRole: 'patient',
       currency: detectCurrency(),
@@ -147,6 +151,7 @@ export const useAppStore = create<AppState>()(
       setLoginPortal: loginPortal => set({ loginPortal }),
       setCheckoutTier: checkoutTier => set({ checkoutTier }),
       setCheckoutFounder: checkoutFounder => set({ checkoutFounder }),
+      setCheckoutCycle: checkoutCycle => set({ checkoutCycle }),
       setCurrency: currency => set({ currency }),
       setLanguage: language => set({ language }),
       setDoctorOnline: doctorOnline => set({ doctorOnline }),

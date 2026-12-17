@@ -20,9 +20,6 @@ export async function POST(req: NextRequest) {
   // Audit: prescription scan access (queries medication + allergy sensitive health data)
   await logAudit(user.id, 'prescription_intelligence.create', { resourceType: 'PrescriptionIntelligence' })
 
-  const tierErr = await checkAiTier(user, 'prescription analysis')
-  if (tierErr) return tierErr
-
   try {
     const body = await readJson<{ imageData?: unknown; text?: unknown }>(req)
     if (!body) return jsonError('Invalid JSON', 400)
@@ -36,6 +33,17 @@ export async function POST(req: NextRequest) {
 
     if (!imageData && !text) {
       return jsonError('Either imageData (base64/data URI) or text is required', 400)
+    }
+
+    // Validate image MIME up front so quota (below) is only reserved
+    // for requests that will actually reach the LLM.
+    const imageUrl = imageData
+      ? imageData.startsWith('data:')
+        ? imageData
+        : `data:image/jpeg;base64,${imageData}`
+      : null
+    if (imageUrl && !/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(imageUrl)) {
+      return jsonError('imageData must be a base64 JPEG/PNG/WebP/GIF data URI', 400)
     }
 
     // Build patient context for interaction checking
@@ -59,16 +67,16 @@ export async function POST(req: NextRequest) {
       : ''
 
     if (!isAiAvailable()) return NextResponse.json({ intelligence: null, message: 'AI prescription intelligence requires NVIDIA_API_KEY.' })
+
+    // M1: quota reserved after validation/provider check.
+    const tierErr = await checkAiTier(user, 'prescription analysis')
+    if (tierErr) return tierErr
     
     const safeText = text ? sanitizeForAi(text, MAX_TEXT_LEN) : ''
     const textUserContent = `Analyze this prescription text and extract all medication information:\n\n"${safeText}"${patientContext}`
 
     let userMessage: string | Array<{ type: string; text?: string; image_url?: { url: string } }>
-    if (imageData) {
-      const imageUrl = imageData.startsWith('data:') ? imageData : `data:image/jpeg;base64,${imageData}`
-      if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(imageUrl)) {
-        return jsonError('imageData must be a base64 JPEG/PNG/WebP/GIF data URI', 400)
-      }
+    if (imageData && imageUrl) {
       userMessage = [
         {
           type: 'text',
@@ -85,7 +93,7 @@ export async function POST(req: NextRequest) {
 
         messages: [
           {
-            role: 'assistant',
+            role: 'system',
             content: `You are a clinical pharmacist AI assistant focused on US prescription analysis. Analyze the provided prescription and extract comprehensive medication information.
 
 Return ONLY valid JSON (no markdown) with this exact shape:

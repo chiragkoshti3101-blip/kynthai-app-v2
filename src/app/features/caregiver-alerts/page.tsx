@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Caregiver Alerts — Keep Family in the Loop on Missed Doses',
   description:
@@ -83,8 +84,8 @@ export default function CaregiverAlertsPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> 1 member profile. No caretaker escalation.</li>
-          <li><strong>Plus ($19.99/mo or $119/yr):</strong> 1 member profile. No caretaker escalation. AI features unlimited.</li>
-          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Up to 4 member profiles, caretaker dashboard, missed-dose escalation, SOS alerts, family adherence leaderboard.</li>
+          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> 1 member profile. No caretaker escalation. AI features unlimited.</li>
+          <li><strong>Family Pro ({FAMILY_MONTHLY_LABEL}/mo or {FAMILY_YEARLY_LABEL}/yr):</strong> Up to 4 member profiles, caretaker dashboard, missed-dose escalation, SOS alerts, family adherence leaderboard.</li>
         </ul>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>

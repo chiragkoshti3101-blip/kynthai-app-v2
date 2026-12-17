@@ -2,13 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { LEGACY_FAMILY_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 const FAQS = [
   { q: 'What is a family health tracking app?', a: 'A family health tracking app is a digital tool that helps families monitor medications, appointments, health metrics, and care coordination for multiple family members in one place. Apps like Kynthai provide this with medication reminders, adherence tracking, and caregiver alerts.' },
   { q: 'How do I track family health records?', a: 'Use a family health app that supports multiple member profiles, medication tracking, appointment reminders, and shared health records. Kynthai provides medication tracking, adherence monitoring, and family sharing for up to 4 members.' },
   { q: 'What is the best family health management app?', a: 'The best family health management app supports multiple member profiles, medication reminders with caregiver alerts, drug interaction checking, adherence tracking, and family sharing. Kynthai offers all these features with a privacy-first approach.' },
   { q: 'Can I track medications for my entire family in one app?', a: 'Yes. Apps like Kynthai support up to 4 family member profiles, each with their own medication list, reminder schedule, and adherence tracking, all managed from a single caregiver dashboard.' },
   { q: 'How do I organize family health records?', a: 'Organize family health records by using a digital health app that stores medication lists, appointment history, and health metrics for each family member. Keep physical copies of important documents and ensure emergency information is accessible.' },
-  { q: 'Is there a free family health tracking app?', a: 'Kynthai offers a free tier with 1 member profile and up to 10 medications. For up to 4 family members with full caregiver features, the Family Pro plan is available. Launch pricing offers $19.99/month for the first 3 months.' },
+  { q: 'Is there a free family health tracking app?', a: 'Kynthai offers a free tier with 1 member profile and up to 10 medications. For up to 4 family members with full caregiver features, the Family Pro plan is available. Launch pricing offers ' + LEGACY_FAMILY_MONTHLY_LABEL + '/month for the first 3 months.' },
 ]
 
 export const metadata: Metadata = {

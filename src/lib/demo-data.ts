@@ -6,6 +6,8 @@
  * or NEXT_PUBLIC_ENABLE_DEMO === 'true'.
  */
 
+import { LEGACY_PRICING } from './currency';
+
 // ── Medications ────────────────────────────────────────────────────────────
 
 export const DEMO_MEDICATIONS_FATHER: Medication[] = [
@@ -700,8 +702,8 @@ export const ADMIN_PARTNER_REVENUE: PartnerRevenueRow[] = [
 ];
 
 export const ADMIN_SUB_REVENUE: SubscriptionRevenue = {
-  plus: { subscribers: 420, revenue: 420 * 9.99 },
-  familyPro: { subscribers: 130, revenue: 130 * 19.99 },
+  plus: { subscribers: 420, revenue: 420 * LEGACY_PRICING.USD.plus.monthly },
+  familyPro: { subscribers: 130, revenue: 130 * LEGACY_PRICING.USD.family_pro.monthly },
   period: 'July 2026',
 };
 

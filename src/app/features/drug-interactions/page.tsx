@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Drug Interaction Checker — Check Medication Safety',
   description:
@@ -91,8 +92,8 @@ export default function DrugInteractionsPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> Drug interaction checks included (limited AI chats: 3/day).</li>
-          <li><strong>Plus ($19.99/mo or $119/yr):</strong> Unlimited interaction checks with unlimited AI chat.</li>
-          <li><strong>Family Pro ($39.99/mo or $249/yr):</strong> Everything in Plus for all 4 members.</li>
+          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Unlimited interaction checks with unlimited AI chat.</li>
+          <li><strong>Family Pro ({FAMILY_MONTHLY_LABEL}/mo or {FAMILY_YEARLY_LABEL}/yr):</strong> Everything in Plus for all 4 members.</li>
         </ul>
 
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>

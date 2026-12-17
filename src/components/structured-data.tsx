@@ -1,4 +1,5 @@
 import type { FaqEntry } from '@/components/kynthai/faq-data'
+import { offerPrice } from '@/lib/currency'
 
 const SOCIAL_PROFILES = ['https://www.linkedin.com/company/kynthai/', 'https://www.wikidata.org/wiki/Q142354672', 'https://github.com/chiragkoshti3101-blip/kynthai-app-v2'] as const
 
@@ -47,10 +48,10 @@ const SOFTWARE_APP_SCHEMA = {
   installUrl: `${BASE_URL}/download`,
   offers: [
     { '@type': 'Offer', name: 'Free Plan', price: '0', priceCurrency: 'USD' },
-    { '@type': 'Offer', name: 'Plus (monthly)', price: '19.99', priceCurrency: 'USD', billingIncrement: 'P1M' },
-    { '@type': 'Offer', name: 'Plus (annual)', price: '119.00', priceCurrency: 'USD', billingIncrement: 'P1Y' },
-    { '@type': 'Offer', name: 'Family Pro (monthly)', price: '39.99', priceCurrency: 'USD', billingIncrement: 'P1M' },
-    { '@type': 'Offer', name: 'Family Pro (annual)', price: '249.00', priceCurrency: 'USD', billingIncrement: 'P1Y' },
+    { '@type': 'Offer', name: 'Plus (monthly)', price: offerPrice('plus', 'monthly'), priceCurrency: 'USD', billingIncrement: 'P1M' },
+    { '@type': 'Offer', name: 'Plus (annual)', price: offerPrice('plus', 'yearly'), priceCurrency: 'USD', billingIncrement: 'P1Y' },
+    { '@type': 'Offer', name: 'Family Pro (monthly)', price: offerPrice('family_pro', 'monthly'), priceCurrency: 'USD', billingIncrement: 'P1M' },
+    { '@type': 'Offer', name: 'Family Pro (annual)', price: offerPrice('family_pro', 'yearly'), priceCurrency: 'USD', billingIncrement: 'P1Y' },
   ],
   featureList: [
     'Smart medication reminders',

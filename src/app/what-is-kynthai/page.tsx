@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { StructuredData } from "@/components/structured-data"
 
+import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: "What is Kynthai? The family health app, explained (2026)",
   description:
@@ -13,7 +14,7 @@ const FAQ = [
   {
     q: "What is Kynthai?",
     a:
-      "Kynthai is a web app operated by Kynthai LLC, a Missouri limited liability company. It is built for adult children in the United States who manage medications for an aging parent. One account holds up to four family profiles with medication reminders, caregiver alerts, a shared medication list, prescription scanning and interaction screening. It is free to start; Plus is $19.99/month or $119/year, Family Pro $39.99/month or $249/year. Doctor, lab and employer offerings are separate.",
+      'Kynthai is a web app operated by Kynthai LLC, a Missouri limited liability company. It is built for adult children in the United States who manage medications for an aging parent. One account holds up to four family profiles with medication reminders, caregiver alerts, a shared medication list, prescription scanning and interaction screening. It is free to start; Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, Family Pro ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. Doctor, lab and employer offerings are separate.',
   },
   {
     q: "Is Kynthai the same as the word kynthai in Khasi or Pnar?",
@@ -40,9 +41,9 @@ const FACTS = [
   ["Registered address", "117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, US"],
   ["Website", "kynthai.app"],
   ["Free tier", "One profile, up to 10 medications, 3 AI chats a day"],
-  ["Plus", "$19.99/month or $119/year"],
-  ["Family Pro", "$39.99/month or $249/year, up to 4 people"],
-  ["Launch offer", "$9.99 (Plus) and $19.99 (Family Pro) per month for the first 3 months, monthly billing only"],
+  ["Plus", PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year'],
+  ["Family Pro", FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year, up to 4 people'],
+  ["Launch offer", LEGACY_PLUS_MONTHLY_LABEL + ' (Plus) and ' + LEGACY_FAMILY_MONTHLY_LABEL + ' (Family Pro) per month for the first 3 months, monthly billing only'],
 ]
 
 export default function Page() {
@@ -60,7 +61,7 @@ export default function Page() {
         for adult children in the United States who manage medications for an aging parent. One
         account holds up to four family profiles, with dose reminders, caregiver alerts, a shared
         medication list, prescription scanning and interaction screening. The free tier covers one
-        person and up to 10 medications; paid consumer plans start at $19.99 a month.
+        person and up to 10 medications; paid consumer plans start at {PLUS_MONTHLY_LABEL} a month.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">The short version</h2>

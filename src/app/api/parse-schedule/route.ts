@@ -34,16 +34,6 @@ export async function POST(req: NextRequest) {
 
   await logAudit(user.id, 'schedule.parse')
 
-  const tierErr = await checkAiTier(user, 'schedule parsing')
-  if (tierErr) return tierErr
-
-  if (!isAiAvailable()) {
-    return NextResponse.json({
-      schedule: null,
-      message: 'AI schedule parsing requires NVIDIA_API_KEY.',
-    })
-  }
-
   try {
     const body = await readJson<{ text?: unknown }>(req)
     if (!body) return jsonError('Invalid JSON', 400)
@@ -51,10 +41,21 @@ export async function POST(req: NextRequest) {
     const text = sanitizeText(String(body.text ?? ''), MAX_TEXT_LEN)
     if (!text) return jsonError('text is required', 400, 'VALIDATION_ERROR')
 
+    if (!isAiAvailable()) {
+      return NextResponse.json({
+        schedule: null,
+        message: 'AI schedule parsing requires NVIDIA_API_KEY.',
+      })
+    }
+
+    // M1: quota reserved after validation/provider check.
+    const tierErr = await checkAiTier(user, 'schedule parsing')
+    if (tierErr) return tierErr
+
     const completion = (await withAiTimeout(
       createChatCompletion({
         messages: [
-          { role: 'assistant', content: PROMPT },
+          { role: 'system', content: PROMPT },
           { role: 'user', content: `${text}${user.allergies ? `\n\nPatient allergies: ${user.allergies}` : ''}` },
         ],
       }),
