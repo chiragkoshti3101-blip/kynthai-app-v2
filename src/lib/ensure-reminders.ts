@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import { parseTimes } from '@/lib/parse-times'
-import { clockParts, DEFAULT_TZ } from '@/lib/reminder-clock'
+import { clockParts, DEFAULT_TZ, resolvePatientTimezone } from '@/lib/reminder-clock'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { todayStr } from '@/lib/utils'
 
@@ -73,15 +73,26 @@ export async function ensureTodayRemindersForAllActive(): Promise<number> {
     const familyIds = [...new Set(meds.flatMap(m => m.familyMemberId ? [m.familyMemberId] : []))]
     const users: { id: string; timezone: string | null }[] = ids.length
       ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, timezone: true } }) : []
-    const members: { id: string; family: { owner: { timezone: string | null } } }[] = familyIds.length
+    const members: {
+      id: string; timezone: string | null
+      user: { timezone: string | null } | null
+      family: { owner: { timezone: string | null } }
+    }[] = familyIds.length
       ? await db.familyMember.findMany({
         where: { id: { in: familyIds } },
-        select: { id: true, family: { select: { owner: { select: { timezone: true } } } } },
+        select: {
+          id: true, timezone: true,
+          user: { select: { timezone: true } },
+          family: { select: { owner: { select: { timezone: true } } } },
+        },
       }) : []
     const zones = new Map(users.map(u => [u.id, u.timezone]))
-    const ownerZones = new Map(members.map(m => [m.id, m.family?.owner?.timezone]))
+    const memberZones = new Map(members.map(m => [m.id, resolvePatientTimezone(
+      m.timezone, m.user?.timezone, m.family?.owner?.timezone,
+    )]))
     const planned = meds.map(m => {
-      const zone = (m.familyMemberId && ownerZones.get(m.familyMemberId)) ||
+      // H7: family doses use the patient's zone, not the caretaker's.
+      const zone = (m.familyMemberId && memberZones.get(m.familyMemberId)) ||
         (m.userId && zones.get(m.userId)) || DEFAULT_TZ
       let date: string
       try { date = clockParts(zone, now).isoDate } catch { date = clockParts(DEFAULT_TZ, now).isoDate }

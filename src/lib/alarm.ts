@@ -257,7 +257,7 @@ export function playSuccessChime() {
   }
 }
 
-export type TimedReminder = { id: string; time: string; status?: string }
+export type TimedReminder = { id: string; time: string; status?: string; snoozedUntil?: string | Date | null }
 
 /** Due if scheduled time is now or up to 15 minutes past (still pending). */
 export function pickDueReminder<T extends TimedReminder>(reminders: T[]): T | null {
@@ -266,7 +266,10 @@ export function pickDueReminder<T extends TimedReminder>(reminders: T[]): T | nu
   let bestDelta = Infinity
   for (const r of reminders) {
     if (r.status && r.status !== 'pending') continue
-    const ms = msUntilReminder(r.time)
+    // Snoozed doses are due at snooze expiry, not the original time.
+    const snoozedMs = r.snoozedUntil ? new Date(r.snoozedUntil).getTime() - now : null
+    if (snoozedMs !== null && snoozedMs > 15_000) continue
+    const ms = snoozedMs !== null ? snoozedMs : msUntilReminder(r.time)
     // msUntilReminder returns negative if within last 60s past, else +24h
     // Treat -60s..+15s as due; also 0..wait if we just crossed
     if (ms <= 15_000 && ms >= -60_000) {
@@ -285,7 +288,9 @@ export function pickNextFutureReminder<T extends TimedReminder>(reminders: T[]):
   let bestWait = Infinity
   for (const r of reminders) {
     if (r.status && r.status !== 'pending') continue
-    const ms = msUntilReminder(r.time)
+    const ms = r.snoozedUntil
+      ? new Date(r.snoozedUntil).getTime() - Date.now()
+      : msUntilReminder(r.time)
     if (ms > 15_000 && ms < bestWait) {
       bestWait = ms
       best = r

@@ -17,6 +17,7 @@ const since = '2026-11-16T12:30:00Z'
 const preferences = { reminders: true, doseFollowUp: true, doseFollowUpSince: since, family: true, shareFollowUp: true, shareFollowUpSince: since }
 const user = (id: string, overrides = {}) => ({
   id, isDemo: false, role: 'patient', consentAccepted: true, dataProcessingConsent: true,
+  subscriptionTier: 'family_pro',
   deletedAt: null, verificationLevel: 'unverified', timezone: 'UTC', notificationPrefs: JSON.stringify(preferences), ...overrides,
 })
 const dose = { id: 'row', medicationId: 'med', date: new Date('2026-11-17T00:00:00Z'), time: '23:55', reminderCount: 2 }
@@ -144,7 +145,7 @@ it('keeps the signed-in owner scope and never treats a stale write as a success'
 it('escalates a legacy family med with userId null via the family owner (C4)', async () => {
   m.medication.findMany.mockResolvedValue([{ id: 'med', userId: null, familyMemberId: 'link' }])
   m.familyMember.findMany.mockImplementation(async ({ where }) => {
-    if (where.id?.in) return [{ id: 'link', family: { ownerId: 'one', deletedAt: null } }]
+    if (where.id?.in) return [{ id: 'link', timezone: null, user: null, family: { ownerId: 'one', deletedAt: null, owner: { timezone: 'UTC' } } }]
     if (where.id === 'link') return [{ userId: null, familyId: 'house', role: 'patient' }]
     return []
   })
@@ -194,4 +195,29 @@ it('yields after a complete account page and resumes without leaking account ide
   expect(m.user.findMany.mock.calls[1][0]).toMatchObject({ skip: 50, orderBy: { id: 'asc' } })
   expect(second).not.toHaveProperty('nextOffset')
   expect(m.send).not.toHaveBeenCalled()
+})
+
+it('does not escalate when the owner plan excludes missed-dose alerts (H6/H10)', async () => {
+  m.user.findMany.mockResolvedValue([user('one', { subscriptionTier: 'plus' })])
+  m.user.findUnique.mockImplementation(async ({ where }) => user(where.id, { subscriptionTier: 'plus' }))
+  expect((await run()).escalated).toBe(0)
+  expect(m.send).not.toHaveBeenCalled()
+})
+
+it('escalates a spring-forward nonexistent dose after the gap (M4)', async () => {
+  // 2026-03-08 02:30 does not exist in America/New_York; policy fires the
+  // dose at 03:00 EDT (07:00Z), so escalation is due 15-60 min after that.
+  const early = JSON.stringify({ ...preferences, doseFollowUpSince: '2026-01-01T00:00:00Z', shareFollowUpSince: '2026-01-01T00:00:00Z' })
+  m.user.findMany.mockResolvedValue([user('one', { timezone: 'America/New_York', notificationPrefs: early })])
+  m.user.findUnique.mockImplementation(async ({ where }) => user(where.id, { timezone: 'America/New_York', notificationPrefs: early }))
+  m.reminder.findMany.mockResolvedValue([{ ...dose, date: new Date('2026-03-08T00:00:00Z'), time: '02:30' }])
+  vi.setSystemTime(new Date('2026-03-08T07:20:00Z'))
+  expect((await run()).escalated).toBe(1)
+})
+
+it('waits for snooze expiry before escalating (M2)', async () => {
+  m.reminder.findMany.mockResolvedValue([{ ...dose, snoozedUntil: new Date('2026-11-18T00:30:00Z') }])
+  expect((await run()).escalated).toBe(0)
+  vi.setSystemTime(new Date('2026-11-18T00:50:00Z'))
+  expect((await run()).escalated).toBe(1)
 })

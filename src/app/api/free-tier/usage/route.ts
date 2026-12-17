@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-helpers';
-import { getFreeTierUsage, canAddMedication, canUseAI } from '@/lib/free-tier-guard';
+import { getFreeTierUsage, canAddMedication, canUseAI, FREE_TIER_AI_LIMIT, FREE_TIER_MEDICINE_LIMIT } from '@/lib/free-tier-guard';
 import { applyStandardHeaders } from '@/lib/api-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -15,17 +15,17 @@ export async function GET(req: NextRequest) {
   if (response || !user) return response!;
 
   const type = req.nextUrl.searchParams.get('type') || 'medicine';
-  const usage = await getFreeTierUsage(user.id);
+  const usage = await getFreeTierUsage(user.id, user.timezone);
 
   if (type === 'ai') {
-    const canUse = await canUseAI(user.id);
+    const canUse = await canUseAI(user.id, user.subscriptionTier);
     return applyStandardHeaders(
-      NextResponse.json({ usedToday: usage.aiChatsUsed, limit: 1, canUse })
+      NextResponse.json({ usedToday: usage.aiChatsUsed, limit: FREE_TIER_AI_LIMIT, canUse })
     );
   }
 
-  const canAdd = await canAddMedication(user.id);
+  const canAdd = await canAddMedication(user.id, user.subscriptionTier);
   return applyStandardHeaders(
-    NextResponse.json({ usedToday: usage.medicinesAdded, limit: 1, canAdd })
+    NextResponse.json({ usedToday: usage.medicationsActive, medicationsActive: usage.medicationsActive, limit: FREE_TIER_MEDICINE_LIMIT, canAdd })
   );
 }

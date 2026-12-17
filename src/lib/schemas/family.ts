@@ -18,6 +18,8 @@ export const createMemberSchema = z.object({
   userId:       dbIdOptional,
   /** COMPLIANCE: must be true and accompanied by guardianName when age is under 18. */
   parentalConsentGiven: z.boolean().optional().default(false),
+  /** H7: patient's IANA timezone for dose wall-clock times. */
+  timezone: z.string().max(64).optional().nullable(),
   /** COMPLIANCE: full legal name of the parent/guardian consenting on behalf of a minor. */
   guardianName: z.string().max(120).optional().nullable(),
 })
@@ -36,6 +38,10 @@ export const inviteSchema = z.object({
   relationVerificationToken: z.string().min(32).optional().nullable(),
   /** Role to assign on invite — caretaker gets write access */
   inviteeRole: z.enum(['patient','caretaker','viewer']).optional().default('patient'),
+  /** H7: invitee's IANA timezone, if known at invite time. */
+  timezone: z.string().max(64).optional().nullable(),
+  /** H6: on accept, explicit consent to missed-dose follow-up sharing. */
+  escalationConsent: z.boolean().optional().default(false),
 })
 
 /** GET /api/family/members — query parameters */

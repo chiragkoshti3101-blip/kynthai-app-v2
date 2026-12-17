@@ -3,6 +3,7 @@ const ops = vi.hoisted(() => ({ last: vi.fn(), audit: vi.fn(), sweep: vi.fn() })
 vi.mock('@/lib/auth', () => ({ logAudit: ops.audit }))
 vi.mock('@/lib/db', () => ({ db: { auditLog: { findFirst: ops.last } } }))
 vi.mock('@/lib/reminder-followup', () => ({ runFollowUps: ops.sweep }))
+vi.mock('@/lib/sos-realert', () => ({ runSosReAlerts: async () => ({ checked: 0, reAlerted: 0, failed: 0 }) }))
 import { followUpAfterTick } from '../followup-scheduler'
 
 const stamp = Date.parse('2026-12-01T11:00:00Z')

@@ -105,3 +105,79 @@ export function isValidIanaTimezone(value: unknown): value is string {
     return false
   }
 }
+
+/**
+ * Patient timezone resolution (audit H7): a family member's own timezone
+ * wins, then their linked account's timezone, then the family owner's,
+ * then the default. Invalid stored values are skipped, never thrown on.
+ */
+export function resolvePatientTimezone(
+  memberTimezone?: string | null,
+  linkedUserTimezone?: string | null,
+  ownerTimezone?: string | null,
+): string {
+  for (const zone of [memberTimezone, linkedUserTimezone, ownerTimezone]) {
+    if (isValidIanaTimezone(zone)) return zone
+  }
+  return DEFAULT_TZ
+}
+
+function wallAsUtcMs(instantMs: number, timeZone: string): number {
+  const { dateStr, timeStr } = partsInZone(new Date(instantMs), timeZone)
+  return Date.parse(`${dateStr}T${timeStr}:00Z`)
+}
+
+/**
+ * Resolve a local calendar date + "HH:MM" wall-clock time in a zone to the
+ * UTC instant (epoch ms) at which that dose is due.
+ *
+ * DST policy (audit M4):
+ *   - Nonexistent times (spring-forward gap, e.g. 02:30 on the day clocks
+ *     jump 02:00 -> 03:00) fire at the first valid instant after the gap
+ *     (03:00 local), instead of never firing or firing hours late. The
+ *     dose is late by the remainder of the gap, never early.
+ *   - Ambiguous times (fall-back repeat, e.g. 01:30 twice) fire at the
+ *     first occurrence only; per-dose dedupe keys prevent a second send.
+ *
+ * Returns NaN for a malformed date/time or invalid zone.
+ */
+export function resolveLocalInstant(dateStr: string, timeStr: string, timeZone: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr)) {
+    return Number.NaN
+  }
+  if (!isValidIanaTimezone(timeZone)) return Number.NaN
+  const targetWall = Date.parse(`${dateStr}T${timeStr}:00Z`)
+  if (!Number.isFinite(targetWall)) return Number.NaN
+
+  // Candidate instants from the offsets in force around the target. An
+  // exact wall-clock match is a real occurrence (two on fall-back days).
+  const candidates = new Set<number>()
+  for (const probe of [targetWall - 18 * 3600_000, targetWall, targetWall + 18 * 3600_000]) {
+    const offset = wallAsUtcMs(probe, timeZone) - Math.floor(probe / 60_000) * 60_000
+    candidates.add(targetWall - offset)
+  }
+  const exact = [...candidates].filter((c) => wallAsUtcMs(c, timeZone) === targetWall)
+  if (exact.length) return Math.min(...exact)
+
+  // Gap: candidates bracket the transition. Binary-search (minute
+  // precision) for the first instant whose wall clock is at/after target.
+  let lo = Math.min(...candidates)
+  let hi = Math.max(...candidates)
+  if (wallAsUtcMs(lo, timeZone) >= targetWall || wallAsUtcMs(hi, timeZone) < targetWall) {
+    return Number.NaN
+  }
+  while (hi - lo > 60_000) {
+    const mid = lo + Math.floor((hi - lo) / 120_000) * 60_000
+    if (wallAsUtcMs(mid, timeZone) >= targetWall) hi = mid
+    else lo = mid
+  }
+  return hi
+}
+
+/** True when date+time does not exist in the zone (spring-forward gap). */
+export function isNonexistentLocalTime(dateStr: string, timeStr: string, timeZone: string): boolean {
+  const instant = resolveLocalInstant(dateStr, timeStr, timeZone)
+  if (!Number.isFinite(instant)) return false
+  const parts = partsInZone(new Date(instant), timeZone)
+  return parts.dateStr !== dateStr || parts.timeStr !== timeStr
+}

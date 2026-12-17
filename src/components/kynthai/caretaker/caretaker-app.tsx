@@ -54,6 +54,7 @@ import { MedicationAlarmHost } from '@/components/medication/medication-alarm-ho
 import { WebAlertsBanner } from '@/components/kynthai/web-alerts-banner'
 import { InstallAppBanner } from '@/components/kynthai/install-app-banner'
 import { NotificationPermissionBanner } from '@/components/kynthai/notification-permission-banner';
+import { AlertsNotArmedBanner } from '@/components/kynthai/alerts-not-armed-banner';
 import { FamilyCircle } from '@/components/kynthai/family/family-circle';
 import { OfflineIndicator } from '@/components/kynthai/offline-indicator';
 import { useOfflineQueue } from '@/hooks/use-offline-queue';
@@ -561,6 +562,11 @@ export function CaretakerApp({ user }: { user: AuthUser }) {
       )}
 
       <main id="main-content" className="mx-auto max-w-3xl w-full flex-1 px-4 pt-safe pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+        {!isDemo && (
+          <div className="mb-4">
+            <AlertsNotArmedBanner />
+          </div>
+        )}
         <AnimatePresence initial={false}>
           {tab === 'family' && (
             <FadeIn key="family">
@@ -1074,10 +1080,13 @@ function SosTab({
         method: 'POST',
         headers,
         body: JSON.stringify({
-          location: `Caretaker app — ${selected.name}`,
-          notes: `${tier === 'critical' ? 'Critical' : 'Family'} SOS triggered from caretaker app`,
+          // No location: this device is the caretaker's, not the patient's.
+          ...( /^[0-9a-f-]{36}$/i.test(selected.id) || /^c[0-9a-z]{24}$/i.test(selected.id)
+            ? { familyMemberId: selected.id }
+            : {}),
+          notes: `${tier === 'critical' ? 'Critical' : 'Family'} SOS triggered from caretaker app for ${selected.name}`,
           medicalInfo: '',
-                  }),
+        }),
       });
       const sosData = (await sosRes.json().catch(() => ({}))) as { error?: string; alertId?: string };
       anyOk = sosRes.ok;
@@ -1296,6 +1305,10 @@ function AddMemberDialog({
   const [relation, setRelation] = React.useState('spouse');
   const [age, setAge] = React.useState('');
   const [email, setEmail] = React.useState('');
+  // H7: the member's own timezone drives their dose times.
+  const [timezone, setTimezone] = React.useState(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+  );
 
   const submit = async () => {
     if (!name || !relation) return;
@@ -1341,6 +1354,7 @@ function AddMemberDialog({
           email: trimmedEmail,
           name,
           relation,
+          timezone,
         }),
       });
       if (!res.ok) {
@@ -1434,6 +1448,38 @@ function AddMemberDialog({
               placeholder="e.g. aarav@example.com"
             />
             <p className="text-[0.6875rem] text-muted-foreground">The family invite is sent to this address.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fm-timezone">Their timezone</Label>
+            <div className="relative">
+              <select
+                id="fm-timezone"
+                value={timezone}
+                onChange={e => setTimezone(e.target.value)}
+                className="w-full appearance-none rounded-md border border-input bg-background px-2 py-1.5 pr-8 text-sm"
+              >
+                {[
+                  'America/New_York',
+                  'America/Chicago',
+                  'America/Denver',
+                  'America/Phoenix',
+                  'America/Los_Angeles',
+                  'America/Anchorage',
+                  'Pacific/Honolulu',
+                  ...(timezone && ![
+                    'America/New_York', 'America/Chicago', 'America/Denver',
+                    'America/Phoenix', 'America/Los_Angeles',
+                    'America/Anchorage', 'Pacific/Honolulu',
+                  ].includes(timezone) ? [timezone] : []),
+                ].map(zone => (
+                  <option key={zone} value={zone}>{zone.replace(/_/g, ' ')}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+            <p className="text-[0.6875rem] text-muted-foreground">
+              Dose reminders use their local time, not yours.
+            </p>
           </div>
         </div>
         <DialogFooter>

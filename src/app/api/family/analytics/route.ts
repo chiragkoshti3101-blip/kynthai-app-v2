@@ -4,6 +4,7 @@ import { rateLimit } from '@/lib/security'
 import { requireAuth, jsonError, jsonOk, parseJsonCol, checkConsent } from '@/lib/api-helpers'
 import { logAudit } from '@/lib/auth'
 import { dateStr } from '@/lib/utils'
+import { canAccessFeature } from '@/lib/entitlements'
 export const dynamic = 'force-dynamic'
 
 // GET /api/family/analytics — cross-member adherence analytics.
@@ -49,6 +50,21 @@ export async function GET(req: NextRequest) {
     }) as any
   }
   if (!targetFamily) return jsonError('No family found', 404)
+
+  // H10: family adherence reports are a Family Pro entitlement, governed
+  // by the family owner's plan (a caretaker member may be on Free).
+  const ownerTier = targetFamily.ownerId === u.id
+    ? u.subscriptionTier
+    : (await db.user.findUnique({
+        where: { id: targetFamily.ownerId },
+        select: { subscriptionTier: true },
+      }))?.subscriptionTier
+  const gate = canAccessFeature(ownerTier, 'family_analytics')
+  if (!gate.allowed) {
+    return jsonError(gate.reason!, 403, {
+      code: 'PLAN_LIMIT_REACHED', feature: gate.feature, requiredTier: gate.requiredTier,
+    })
+  }
 
   const days: string[] = []
   for (let i = 6; i >= 0; i--) {

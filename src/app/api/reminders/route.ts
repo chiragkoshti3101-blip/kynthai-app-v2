@@ -107,14 +107,21 @@ export async function POST(req: NextRequest) {
   if (response || !user) return response!
   const u = user!
 
-  const body = await readJson<{ medicationId?: string; date?: string; time?: string; status?: string }>(req)
-  if (!body || !body.medicationId || !body.date || !body.time || !body.status) {
+  const body = await readJson<{
+    medicationId?: string; date?: string; time?: string; status?: string
+    action?: string; snoozeMinutes?: number
+  }>(req)
+  if (!body || !body.medicationId || !body.date || !body.time || (!body.status && body.action !== 'snooze')) {
     return jsonError('medicationId, date, time, status are required', 400)
   }
-  const status = sanitizeText(body.status, 30) as ReminderStatus
+  // M2 snooze: dose stays pending; delivery/escalation wait until expiry.
+  const isSnooze = body.action === 'snooze' || body.status === 'snoozed'
+  const status = (isSnooze ? 'pending' : sanitizeText(body.status, 30)) as ReminderStatus
   if (!['pending', 'taken', 'skipped'].includes(status)) {
     return jsonError('Invalid status', 400)
   }
+  const snoozeMinutes = Math.min(120, Math.max(5, Math.floor(Number(body.snoozeMinutes) || 15)))
+  const snoozedUntil = isSnooze ? new Date(Date.now() + snoozeMinutes * 60_000) : null
   // reminder.date is a DateTime column — the caretaker app sends date-only
   // ("2026-08-11"); normalize to full ISO-8601 or Prisma rejects the upsert.
   const date = body.date.includes('T') ? body.date : toISODateTime(body.date)
@@ -139,19 +146,27 @@ export async function POST(req: NextRequest) {
     const current = await db.reminder.findUnique({ where: { id: existing.id } })
     return jsonOk(current)
   }
+  if (isSnooze && existing && existing.status !== 'pending') {
+    return jsonError('Only a pending dose can be snoozed', 409)
+  }
 
   const reminder = await db.reminder.upsert({
     where: { medicationId_date_time: { medicationId: body.medicationId, date, time: body.time } },
-    update: { status, takenAt: status === 'taken' ? new Date() : null },
+    update: {
+      status,
+      takenAt: status === 'taken' ? new Date() : null,
+      snoozedUntil,
+    },
     create: {
       medicationId: body.medicationId,
       date,
       time: body.time,
       status,
       takenAt: status === 'taken' ? new Date() : null,
+      snoozedUntil,
     },
   })
 
-  await logAudit(u.id, 'reminder.mark', `med=${body.medicationId} date=${body.date} time=${body.time} status=${status}`)
+  await logAudit(u.id, isSnooze ? 'reminder.snooze' : 'reminder.mark', `med=${body.medicationId} date=${body.date} time=${body.time} status=${status}${isSnooze ? ` snoozeMinutes=${snoozeMinutes}` : ''}`)
   return jsonOk(reminder)
 }

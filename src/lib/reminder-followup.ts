@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
-import { clockParts, DEFAULT_TZ } from '@/lib/reminder-clock'
+import { DEFAULT_TZ, resolveLocalInstant, resolvePatientTimezone } from '@/lib/reminder-clock'
+import { hasEntitlement } from '@/lib/entitlements'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { sendNotification } from '@/lib/notifications'
@@ -7,19 +8,24 @@ import { sendNotification } from '@/lib/notifications'
 const GROUP = 50
 const ACCOUNT_FIELDS = {
   id: true, timezone: true, role: true, notificationPrefs: true, isDemo: true,
+  subscriptionTier: true,
   verificationLevel: true, deletedAt: true, consentAccepted: true, dataProcessingConsent: true,
 }
 type Account = {
   id: string; timezone: string | null; role: string; notificationPrefs: string | null
+  subscriptionTier?: string | null
   isDemo: boolean; deletedAt: Date | null; verificationLevel: string; consentAccepted: boolean; dataProcessingConsent: boolean
 }
 type Dose = {
   id: string; date: Date; time: string; medicationId: string; reminderCount: number
+  snoozedUntil?: Date | null
 }
 type Medicine = {
   id: string; userId: string | null; familyMemberId: string | null
   /** Resolved owner: userId, or the family owner for legacy null rows (C4). */
   ownerId: string
+  /** Patient timezone for dose wall-clock (H7); owner zone for personal meds. */
+  patientTimezone?: string
 } & MedicationScheduleFields
 
 /**
@@ -55,18 +61,26 @@ export function allowsFollowUp(user: Account, dueAt: number, shared: boolean) {
       typeof prefs.shareFollowUpSince === 'string' && Date.parse(prefs.shareFollowUpSince) <= dueAt))
 }
 
-function dueTime(dose: Dose, owner: Account, now: Date) {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(dose.time)) return null
-  const zone = owner.timezone || DEFAULT_TZ
-  const clock = clockParts(zone, now)
-  const scheduled = Date.parse(dose.date.toISOString().slice(0, 10) + 'T' + dose.time + ':00Z')
-  const current = Date.parse(clock.dateStr + 'T' + clock.timeStr + ':00Z')
-  const minutes = (current - scheduled) / 60_000
+/**
+ * Escalation timing for a dose. scheduledAt is the dose instant in the
+ * patient's timezone (H7; a nonexistent spring-forward time resolves to
+ * the first valid instant after the gap, M4). A snoozed dose escalates
+ * 15-60 minutes after the snooze expires, not after the original time.
+ * Consent/no-backlog checks use scheduledAt so consent granted after the
+ * dose was due never retroactively shares it.
+ */
+function dueTime(dose: Dose, zone: string, now: Date) {
+  const scheduledAt = resolveLocalInstant(
+    dose.date.toISOString().slice(0, 10), dose.time, zone || DEFAULT_TZ,
+  )
+  if (!Number.isFinite(scheduledAt)) return null
+  const snoozedUntil = dose.snoozedUntil ? new Date(dose.snoozedUntil).getTime() : null
+  const effectiveAt = snoozedUntil !== null && snoozedUntil > scheduledAt
+    ? snoozedUntil
+    : scheduledAt
+  const minutes = (now.getTime() - effectiveAt) / 60_000
   if (!Number.isFinite(minutes) || minutes < 15 || minutes > 60) return null
-  const at = Math.floor(now.getTime() / 60_000) * 60_000 - minutes * 60_000
-  // Skip a nonexistent local time instead of inferring a dose across a clock change.
-  const local = clockParts(zone, new Date(at))
-  return local.dateStr === dose.date.toISOString().slice(0, 10) && local.timeStr === dose.time ? at : null
+  return { scheduledAt, effectiveAt }
 }
 
 export async function recordAcceptedFollowUp(dose: Dose) {
@@ -139,8 +153,13 @@ async function recipients(med: Medicine, owner: Account, dueAt: number) {
 async function processDose(dose: Dose, med: Medicine, background: boolean, now: Date): Promise<Outcome> {
   const owner = await account(med.ownerId)
   if (!owner || !settings(owner)) return 'skipped'
-  const due = dueTime(dose, owner, now)
-  if (due === null || (background && !allowsFollowUp(owner, due, false))) return 'skipped'
+  // H6/H10: missed-dose alerts are a Family Pro entitlement. Consent may be
+  // captured on any plan, but no alert is sent while the owner's plan does
+  // not include it (the dashboard surfaces this as "alerts not armed").
+  if (!hasEntitlement(owner.subscriptionTier, 'missed_dose_escalation')) return 'skipped'
+  const timing = dueTime(dose, med.patientTimezone || owner.timezone || DEFAULT_TZ, now)
+  if (timing === null || (background && !allowsFollowUp(owner, timing.scheduledAt, false))) return 'skipped'
+  const due = timing.scheduledAt
   const targets = await recipients(med, owner, due)
   if (!targets.size) return 'skipped'
   let accepted = 0
@@ -203,7 +222,7 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
       ...(!after && offset ? { skip: offset } : {}),
       orderBy: { id: 'asc' }, take: GROUP, select: ACCOUNT_FIELDS,
     })
-    const eligible = owners.filter(u => settings(u) && (!background || allowsFollowUp(u, now.getTime(), false)))
+    const eligible = owners.filter(u => settings(u) && hasEntitlement(u.subscriptionTier, 'missed_dose_escalation') && (!background || allowsFollowUp(u, now.getTime(), false)))
     if (eligible.length) {
       let cursor: string | undefined
       for (;;) {
@@ -224,31 +243,50 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
         })
         if (!rows.length) break
         const eligibleIds = new Set(eligible.map(u => u.id))
-        const unresolved = rows.filter(m => !m.userId && m.familyMemberId)
         const familyOwners = new Map<string, string>()
-        if (unresolved.length) {
-          const members: { id: string; family: { ownerId: string; deletedAt: Date | null } | null }[] =
-            await db.familyMember.findMany({
-              where: { id: { in: [...new Set(unresolved.map(m => m.familyMemberId!))] } },
-              select: { id: true, family: { select: { ownerId: true, deletedAt: true } } },
-            })
+        const memberZones = new Map<string, string>()
+        const memberIds = [...new Set(rows.flatMap(m => m.familyMemberId ? [m.familyMemberId] : []))]
+        if (memberIds.length) {
+          const members: {
+            id: string; timezone: string | null
+            user: { timezone: string | null } | null
+            family: { ownerId: string; deletedAt: Date | null; owner: { timezone: string | null } } | null
+          }[] = await db.familyMember.findMany({
+            where: { id: { in: memberIds } },
+            select: {
+              id: true, timezone: true,
+              user: { select: { timezone: true } },
+              family: { select: { ownerId: true, deletedAt: true, owner: { select: { timezone: true } } } },
+            },
+          })
           for (const member of members) {
             if (member.family && !member.family.deletedAt) {
               familyOwners.set(member.id, member.family.ownerId)
             }
+            // H7: patient zone first, then linked account, then owner.
+            memberZones.set(member.id, resolvePatientTimezone(
+              member.timezone, member.user?.timezone, member.family?.owner?.timezone,
+            ))
           }
         }
         const meds: Medicine[] = rows.flatMap(m => {
           const ownerId = resolveMedicationOwnerId(
             m, m.familyMemberId ? familyOwners.get(m.familyMemberId) : null)
-          return ownerId && eligibleIds.has(ownerId) ? [{ ...m, ownerId }] : []
+          if (!ownerId || !eligibleIds.has(ownerId)) return []
+          const owner = eligible.find(u => u.id === ownerId)
+          return [{
+            ...m, ownerId,
+            patientTimezone: m.familyMemberId
+              ? memberZones.get(m.familyMemberId) || owner?.timezone || DEFAULT_TZ
+              : owner?.timezone || DEFAULT_TZ,
+          }]
         })
         const byId = new Map(meds.map(m => [m.id, m]))
         const byOwner = new Map(eligible.map(u => [u.id, u]))
         const doses: Dose[] = await db.reminder.findMany({
           where: { medicationId: { in: meds.map(m => m.id) }, status: 'pending', deletedAt: null,
             escalated: false, date: { gte: new Date(now.getTime() - 2 * 86400000), lte: new Date(now.getTime() + 86400000) } },
-          select: { id: true, medicationId: true, reminderCount: true, date: true, time: true },
+          select: { id: true, medicationId: true, reminderCount: true, date: true, time: true, snoozedUntil: true },
           orderBy: { id: 'asc' },
         })
         for (let i = 0; i < doses.length; i += 8) {
@@ -261,7 +299,7 @@ export async function runFollowUps(scope: { userId: string } | { background: tru
               // interval off-day, outside the course) even if a legacy
               // reminder row exists for it.
               if (!med || !owner || !isMedicationDueOnDate(med, dose.date) ||
-                  dueTime(dose, owner, now) === null) { stats.skipped++; return }
+                  dueTime(dose, med.patientTimezone || owner.timezone || DEFAULT_TZ, now) === null) { stats.skipped++; return }
               const outcome = await processDose(dose, med, background, now)
               stats[outcome]++
             } catch { stats.failed++ }

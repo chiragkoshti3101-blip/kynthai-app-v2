@@ -21,8 +21,14 @@ export const createLabBookingSchema = z.object({
 
 export const emergencySosSchema = z.object({
   location:    z.string().max(300).optional().nullable(),
+  // H13: real device geolocation, only when the client actually has it.
+  latitude:    z.number().min(-90).max(90).optional().nullable(),
+  longitude:   z.number().min(-180).max(180).optional().nullable(),
+  accuracyMeters: z.number().min(0).max(100000).optional().nullable(),
   notes:       z.string().max(1000).optional().nullable(),
   medicalInfo: z.string().max(1000).optional().nullable(),
+  // Caretaker-initiated SOS on behalf of a family member.
+  familyMemberId: dbIdOptional,
 })
 
 // ── Doctor: notes ────────────────────────────────────────────────────

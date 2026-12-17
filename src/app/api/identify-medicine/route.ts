@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createChatCompletion, isAiAvailable, choicesOf } from '@/lib/nvidia'
-import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiTier } from '@/lib/api-helpers'
+import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent } from '@/lib/api-helpers'
+import { canAccessFeature } from '@/lib/entitlements'
 import { logAudit } from '@/lib/auth'
 import { withAiTimeout, AiTimeoutError, AI_TIMEOUTS } from '@/lib/ai-timeout'
 import { sanitizeText, rateLimit } from '@/lib/security'
@@ -41,8 +42,22 @@ export async function POST(req: NextRequest) {
   const { response, user } = await requireAuthWithCsrf(req)
   if (response || !user) return response!
 
-  const tierErr = await checkAiTier(user, 'medicine identification')
-  if (tierErr) return tierErr
+  const consentErr = checkAiConsent(user)
+  if (consentErr) return consentErr
+  // H10: pill identifier is a Plus/Family Pro entitlement.
+  const gate = canAccessFeature(user.subscriptionTier, 'pill_identifier')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      {
+        error: gate.reason,
+        code: 'PLAN_LIMIT_REACHED',
+        feature: gate.feature,
+        requiredTier: gate.requiredTier,
+        limitReached: true,
+      },
+      { status: 403 },
+    )
+  }
 
   // Audit: medicine identification (AI call)
   await logAudit(user.id, 'medicine.identify')
@@ -127,7 +142,15 @@ export async function POST(req: NextRequest) {
     // Redact any true PII/PHI identifiers the model echoed back. Drug names
     // and dosages are product content and are never redacted by this filter.
     if (typeof parsed.description === 'string') parsed.description = safeAIResponse(parsed.description)
-    if (typeof parsed.safetyNote === 'string') parsed.safetyNote = safeAIResponse(parsed.safetyNote)
+    // H14: this is unverified packaging-text reading by a vision model —
+    // no imprint/FDA verification. The safety note is forced server-side;
+    // a model-supplied note can never soften or omit it.
+    parsed.identificationBasis = 'packaging_text'
+    parsed.verified = false
+    parsed.safetyNote =
+      'Suggestion only: this reads text visible on packaging and does not verify the pill itself. ' +
+      'Do not take, stop, or change any medicine based on this result. ' +
+      'Confirm with a pharmacist, especially if the packaging is damaged, unlabelled, or the pill is loose.'
 
     return NextResponse.json({ result: parsed })
   } catch (error) {

@@ -1,9 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { requireAuth, requireAuthWithCsrf, jsonError, jsonOk } from '@/lib/api-helpers'
 import { db } from '@/lib/db'
 import { logger } from '@/lib/logger'
 import { logAudit } from '@/lib/auth'
 import { z } from 'zod'
+import { mergeNotificationPrefs, parseNotificationPrefs } from '@/lib/notification-prefs'
+import { evaluateEscalationStatus, parseEscalationPrefs } from '@/lib/escalation-status'
+import { hasEntitlement } from '@/lib/entitlements'
 export const dynamic = 'force-dynamic'
 
 // PATCH /api/user/notification-prefs
@@ -56,42 +59,8 @@ export async function PATCH(req: NextRequest) {
       where: { id: user.id },
       select: { notificationPrefs: true },
     })
-    let currentPrefs = {
-      reminders: true,
-      doseFollowUp: false,
-      shareFollowUp: false,
-      labResults: true,
-      emergency: true,
-      insights: true,
-      family: true,
-    }
-    if (currentUser?.notificationPrefs) {
-      try {
-        const parsed = JSON.parse(currentUser.notificationPrefs)
-        if (parsed && typeof parsed === 'object') currentPrefs = { ...currentPrefs, ...parsed }
-      } catch {
-        /* malformed legacy JSON is replaced by safe defaults */
-      }
-    }
-
     if (!currentUser) return jsonError('Account unavailable', 404)
-    const mergedPrefs = { ...currentPrefs, ...updates } as typeof currentPrefs & {
-      doseFollowUpSince?: string
-      shareFollowUpSince?: string
-    }
-    const now = new Date().toISOString()
-    if (updates.doseFollowUp === true && (currentPrefs.doseFollowUp !== true || !mergedPrefs.doseFollowUpSince)) {
-      mergedPrefs.doseFollowUpSince = now
-    }
-    if (updates.shareFollowUp === true && (currentPrefs.shareFollowUp !== true || !mergedPrefs.shareFollowUpSince)) {
-      mergedPrefs.shareFollowUpSince = now
-    }
-    // Revocation also clears the dependent consent. Re-enabling the parent
-    // does not silently reactivate an earlier sharing decision.
-    if (!mergedPrefs.reminders) mergedPrefs.doseFollowUp = false
-    if (!mergedPrefs.doseFollowUp) delete mergedPrefs.doseFollowUpSince
-    if (!mergedPrefs.doseFollowUp || !mergedPrefs.family) mergedPrefs.shareFollowUp = false
-    if (!mergedPrefs.shareFollowUp) delete mergedPrefs.shareFollowUpSince
+    const mergedPrefs = mergeNotificationPrefs(currentUser.notificationPrefs, updates)
 
     const saved = await db.user.updateMany({
       where: { id: user.id, notificationPrefs: currentUser.notificationPrefs ?? null },
@@ -129,32 +98,84 @@ export async function GET(req: NextRequest) {
       where: { id: user.id },
       select: { notificationPrefs: true },
     })
-    const defaults = {
-      reminders: true,
-      doseFollowUp: false,
-      shareFollowUp: false,
-      labResults: true,
-      emergency: true,
-      insights: true,
-      family: true,
-    }
-    let prefs = defaults
-    if (currentUser?.notificationPrefs) {
-      try {
-        const parsed = JSON.parse(currentUser.notificationPrefs)
-        if (parsed && typeof parsed === 'object') prefs = { ...defaults, ...parsed }
-      } catch {
-        /* return safe defaults */
-      }
-    }
+    const prefs = parseNotificationPrefs(currentUser?.notificationPrefs)
+    const escalation = await escalationStatusFor(user.id, user.subscriptionTier, prefs)
 
     return jsonOk({ preferences: {
       reminders: prefs.reminders, doseFollowUp: prefs.doseFollowUp === true,
       shareFollowUp: prefs.shareFollowUp === true, labResults: prefs.labResults,
       emergency: prefs.emergency, insights: prefs.insights, family: prefs.family,
-    } })
+    }, escalation })
   } catch (error) {
     logger.phiSafeError(error, 'notification-prefs.GET')
     return jsonError('Failed to load notification preferences', 500)
   }
+}
+
+/**
+ * H6: whether missed-dose alerts would actually fire for this account,
+ * with plain-language blockers for the dashboard "alerts not armed" state.
+ */
+async function escalationStatusFor(
+  userId: string,
+  tier: string | null | undefined,
+  prefs: ReturnType<typeof parseNotificationPrefs>,
+) {
+  const [owned, memberships] = await Promise.all([
+    db.family.findMany({ where: { ownerId: userId }, select: { id: true, ownerId: true } }),
+    db.familyMember.findMany({
+      where: { userId, inviteStatus: 'accepted' },
+      select: { familyId: true },
+    }),
+  ])
+  const familyIds = [...new Set([
+    ...owned.map((f: { id: string }) => f.id),
+    ...memberships.map((m: { familyId: string }) => m.familyId),
+  ])]
+  // Escalation is governed by the family owner's plan, which may not be
+  // this account's plan (e.g. a patient in a Family Pro household).
+  let effectiveTier = tier
+  if (familyIds.length && !hasEntitlement(tier, 'missed_dose_escalation')) {
+    const families = await db.family.findMany({
+      where: { id: { in: familyIds } },
+      select: { owner: { select: { subscriptionTier: true } } },
+    })
+    if (families.some((f: { owner: { subscriptionTier: string | null } | null }) =>
+      hasEntitlement(f.owner?.subscriptionTier, 'missed_dose_escalation'))) {
+      effectiveTier = 'family_pro'
+    }
+  }
+  let recipientCount = 0
+  if (familyIds.length) {
+    const recipients = await db.familyMember.findMany({
+      where: { familyId: { in: familyIds }, inviteStatus: 'accepted' },
+      select: { userId: true },
+    })
+    const otherIds = [...new Set(
+      recipients.map((r: { userId: string | null }) => r.userId)
+        .filter((id: string | null) => id && id !== userId),
+    )] as string[]
+    if (otherIds.length) {
+      // A recipient only receives shared follow-ups after their own
+      // consent switches are on; count only those who can actually be
+      // alerted so "armed" never overstates protection.
+      const accounts = await db.user.findMany({
+        where: { id: { in: otherIds } },
+        select: { id: true, notificationPrefs: true },
+      })
+      recipientCount = accounts.filter(
+        (a: { notificationPrefs: string | null }) => {
+          const rp = parseEscalationPrefs(a.notificationPrefs)
+          return rp.reminders === true && rp.doseFollowUp === true &&
+            rp.family === true && rp.shareFollowUp === true
+        },
+      ).length
+    }
+  }
+  return evaluateEscalationStatus({
+    tier: effectiveTier,
+    prefs,
+    hasFamily: familyIds.length > 0,
+    recipientCount,
+  })
 }
