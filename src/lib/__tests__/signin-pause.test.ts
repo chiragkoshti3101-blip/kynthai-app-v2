@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
   isSignInDisabled,
@@ -73,6 +73,14 @@ vi.mock('@/lib/demo-policy', () => ({
 }));
 
 import { POST as loginPOST } from '@/app/api/auth/login/route';
+
+beforeEach(() => {
+  // CI sets CI=true, which exempts fixtures from the pause; these tests
+  // assert production default behaviour, so clear it unless a test sets it.
+  vi.stubEnv('CI', '');
+  vi.stubEnv('VERCEL', '');
+  vi.stubEnv('VERCEL_ENV', '');
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
