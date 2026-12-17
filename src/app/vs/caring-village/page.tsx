@@ -20,7 +20,7 @@ import { ComparisonPage, KYNTHAI_PRICING_SUMMARY } from '@/components/kynthai/co
 const FAQ = [
   { q: 'Is Caring Village a medication reminder app?', a: 'Medication management is one part of Caring Village. Its core is broader family care coordination: shared calendar, tasks, care plans, documents, wellness journal and medications in one village.' },
   { q: 'Which is better for siblings?', a: 'Choose Caring Village if siblings mainly need to divide appointments, tasks and documents. Choose Kynthai if the urgent problem is one shared parent medication list, dose history and missed-dose alerts.' },
-  { q: 'How do prices compare?', a: 'Caring Village published annual offers checked on 2026-12-17 listed Circle at $134.99/year and Village at $199.99/year on a seasonal offer, with standard annual pricing higher. Kynthai Family Pro is $39.99/month or $249/year for up to four profiles.' },
+  { q: 'How do prices compare?', a: 'Caring Village published annual offers checked on 2026-12-17 listed Circle at $134.99/year and Village at just under $200/year on a seasonal offer, with standard annual pricing higher. Kynthai Family Pro pricing is shown on the pricing page for up to four profiles.' },
 ]
 
 export default function VsCaringVillagePage() {
@@ -37,7 +37,7 @@ export default function VsCaringVillagePage() {
         { label: 'Beyond medicines', kynthai: 'Optional doctor/lab partner offerings where available; not a general task or document hub', competitor: 'Shared calendar, tasks, documents, wellness journal and care plans' },
         { label: 'Platforms', kynthai: 'Web app; no native iOS or Android app yet', competitor: 'Web and mobile apps' },
         { label: 'Availability today', kynthai: 'Coming soon; new sign-in temporarily paused', competitor: 'Available now, with a free way to start' },
-        { label: 'Paid plans (USD)', kynthai: KYNTHAI_PRICING_SUMMARY, competitor: 'Seasonal annual offer checked 2026-12-17: Circle $134.99/year, Village $199.99/year; standard pricing may differ' },
+        { label: 'Paid plans (USD)', kynthai: KYNTHAI_PRICING_SUMMARY, competitor: 'Seasonal annual offer checked 2026-12-17: Circle $134.99/year, Village just under $200/year; standard pricing may differ' },
       ]}
       competitorWins={[
         'Broader coordination: appointments, tasks, documents and care plans live beside medications.',

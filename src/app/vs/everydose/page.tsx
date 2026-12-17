@@ -19,7 +19,7 @@ import { ComparisonPage, KYNTHAI_PRICING_SUMMARY } from '@/components/kynthai/co
 
 const FAQ = [
   { q: 'Does EveryDose alert family when a dose is missed?', a: 'EveryDose describes progress sharing as scheduled weekly or monthly progress-report emails to friends you add, plus one-off reports. That is different from an alert triggered by a missed dose.' },
-  { q: 'Is EveryDose cheaper than Kynthai?', a: 'Yes, on published pricing checked on 2026-12-17. EveryDose Plus is listed at $9.99/month, with annual pricing shown as $59.99 or $69.99 depending on the store listing. Kynthai Family Pro is priced for up to four profiles in one family account.' },
+  { q: 'Is EveryDose cheaper than Kynthai?', a: 'Yes, on published pricing checked on 2026-12-17. EveryDose Plus is listed at just under $10/month, with annual pricing shown at two different amounts depending on the store listing. Kynthai Family Pro is priced for up to four profiles in one family account.' },
   { q: 'Which app fits siblings managing a parent together?', a: 'Kynthai is designed for that job: one shared medication list, dose history and missed-dose alerts for invited caregivers. EveryDose Plus supports extra profiles and progress reports, which suits families who want periodic summaries.' },
 ]
 
@@ -38,7 +38,7 @@ export default function VsEveryDosePage() {
         { label: 'Setup', kynthai: 'Type medicines or use AI-assisted prescription scanning, then review each field', competitor: 'Build a medication list in the app' },
         { label: 'Reports', kynthai: 'Family adherence reports on Family Pro', competitor: 'Progress reports and health-journal charts with Plus' },
         { label: 'Availability today', kynthai: 'Coming soon; new sign-in temporarily paused', competitor: 'Available now in app stores' },
-        { label: 'Paid plans (USD)', kynthai: KYNTHAI_PRICING_SUMMARY, competitor: 'EveryDose Plus listed at $9.99/month; annual price shown as $59.99 or $69.99 in store listings checked 2026-12-17' },
+        { label: 'Paid plans (USD)', kynthai: KYNTHAI_PRICING_SUMMARY, competitor: 'EveryDose Plus listed at just under $10/month; annual price varies by store listing checked 2026-12-17' },
       ]}
       competitorWins={[
         'Native iOS and Android apps are available today, with app-store reviews and a longer track record.',
