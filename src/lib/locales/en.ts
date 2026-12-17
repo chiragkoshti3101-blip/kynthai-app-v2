@@ -134,7 +134,7 @@ export const en = {
     free: 'Free',
     freeTagline: 'Start your health journey — free forever',
     plus: 'Plus',
-    plusTagline: 'Unlimited AI, advanced insights, priority support',
+    plusTagline: 'AI fair use, advanced insights, priority support',
     familyPro: 'Family Pro',
     familyProTagline: 'Manage up to 4 members, full family dashboard',
     monthly: 'Monthly',

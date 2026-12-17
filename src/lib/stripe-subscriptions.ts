@@ -1,10 +1,11 @@
 /**
  * Stripe Subscriptions wiring (H9) — pure helpers, no Stripe SDK calls.
  *
- * Prices themselves stay canonical in src/lib/currency.ts (Plus
- * monthly/yearly, Family Pro monthly/yearly, founder/legacy rates).
- * What lives in env is only the Stripe Price *IDs* Raj creates in the
- * Stripe dashboard for those amounts:
+ * Prices themselves stay canonical in src/lib/currency.ts. Raj must
+ * create NEW Stripe Prices at the 2026-12-17 amounts and put their IDs
+ * in env (do not reuse old-price IDs):
+ *   Plus/Family monthly+yearly amounts from currency.ts (USD).
+ * Founder IDs are only for grandfathered renewals, not new checkouts:
  *
  *   STRIPE_PRICE_PLUS_MONTHLY          STRIPE_PRICE_PLUS_YEARLY
  *   STRIPE_PRICE_FAMILY_MONTHLY        STRIPE_PRICE_FAMILY_YEARLY

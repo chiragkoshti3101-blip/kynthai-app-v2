@@ -228,6 +228,9 @@ model DoctorProfile {
   subscriptionTier    String                   @default("free")
   subscriptionRenews  DateTime?
   patientSlotCap      Int                      @default(5)
+  // Shareable doctor invite link slug (/dr/<slug>); generated on demand
+  // for verified doctors only. No clinical access from the link alone.
+  inviteSlug          String?                  @unique
   verificationStatus  String                   @default("pending")
   rejectionReason     String?
   rejectionReason_enc String?                  @map("rejectionReason_enc")
@@ -1104,7 +1107,16 @@ model Feedback {
 model NewsletterSubscriber {
   id        String   @id @default(cuid())
   email     String   @unique
-  source    String? // landing | pricing | footer | other
+  source    String? // landing | pricing | footer | prelaunch | founding_waitlist | doctor_invite | other
+  // Founding-family waitlist context (all optional, consent-gated)
+  careContext String? // mother | father | spouse | myself | other
+  mainProblem String? // missed_doses | siblings | too_many_medicines | refills | other
+  usState     String?
+  consentAt   DateTime?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  referralCode String? // e.g. doctor invite slug that referred this signup
   // @map so Prisma queries the snake_case column created by the migration
   // and the self-healing DDL (they use created_at). Without it Prisma
   // queries "createdAt" and a raw-created table fails with P2022.

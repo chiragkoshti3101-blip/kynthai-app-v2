@@ -415,3 +415,22 @@ export async function reserveAiUsage(userId: string, limit: number): Promise<boo
   if (typeof allowed !== 'boolean') throw new Error('Invalid AI reservation result')
   return allowed
 }
+
+/** Atomic monthly fair-use reservation (see usage-caps.ts + migration). */
+export async function reserveMonthlyUsage(
+  userId: string, feature: string, limit: number, units = 1,
+): Promise<boolean> {
+  const { url, key } = config()
+  const response = await fetch(`${url}/rest/v1/rpc/kynthai_reserve_monthly_usage`, {
+    method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(30000),
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_user_id: userId, p_feature: feature, p_limit: limit, p_units: units }),
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new RestDatabaseError(response.status, error.code)
+  }
+  const allowed = await response.json()
+  if (typeof allowed !== 'boolean') throw new Error('Invalid monthly usage result')
+  return allowed
+}

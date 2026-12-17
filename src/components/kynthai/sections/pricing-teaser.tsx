@@ -43,6 +43,7 @@ function PricingTeaser({
         'Up to 10 medications',
         'All dose reminders',
         '3 AI chats / day (preview)',
+        'Missed-dose alert to 1 caregiver',
         'Interaction screening (informational)',
       ],
       cta: 'Start Free',
@@ -59,7 +60,8 @@ function PricingTeaser({
       features: [
         '1 member profile',
         'Unlimited medications',
-        'Unlimited AI chat (preview)',
+        'Missed-dose alerts to 1 caregiver',
+        'AI chat 300/mo, scan+pill 30/mo fair use (preview)',
         'Prescription scanning (AI-assisted)',
         'Interaction screening (informational)',
         'Priority support (24h response)',
@@ -79,7 +81,7 @@ function PricingTeaser({
       features: [
         'Up to 4 member profiles',
         'Everything in Plus for all members',
-        'Caregiver dashboard & missed-dose alerts',
+        'Caregiver dashboard & alerts to unlimited caregivers',
         'Family adherence reports',
         'SOS alerts to your contacts',
         'Dedicated family support',
@@ -112,14 +114,14 @@ function PricingTeaser({
           </Badge>
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
             {signInPaused ? (
-              <>Coming soon. <span className="text-emerald-600">Pricing shown for launch.</span></>
+              <>Founding families first. <span className="text-emerald-600">Launch pricing, no intro doubling.</span></>
             ) : (
               <>Start free. <span className="text-emerald-600">Upgrade only when you need more.</span></>
             )}
           </h2>
           <p className="mt-3 text-muted-foreground">
             {signInPaused
-              ? 'Prices for families, in USD. Sign-in opens soon. No lock-in. Cancel anytime.'
+              ? 'Prices for families, in USD. Join the founding waitlist above. No lock-in. Cancel anytime.'
               : 'Prices for families, in USD. No credit card to start. No lock-in. Cancel anytime.'}
           </p>
         </div>
@@ -209,7 +211,7 @@ function PricingTeaser({
                   variant={t.highlight ? 'brand' : 'outline'}
                   className="mt-6 w-full"
                 >
-                  {signInPaused ? 'Coming soon — sign-in opens soon' : t.cta}
+                  {signInPaused ? 'Join founding waitlist above' : t.cta}
                 </Button>
               </Card>
             </StaggerItem>

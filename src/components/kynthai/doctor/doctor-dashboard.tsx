@@ -44,6 +44,7 @@ import { t, getLanguage, setLanguage, initLanguage } from '@/lib/i18n';
 import { useGreeting } from '@/lib/greeting';
 import { ProfileHub } from '@/components/kynthai/patient/profile-hub';
 import { PatientCare } from './patient-care';
+import { DoctorInviteLinkCard } from './doctor-invite-link-card';
 import { PatientChart, type DoctorPatientChart } from './patient-chart';
 import { OfflineIndicator } from '@/components/kynthai/offline-indicator';
 import { NotificationCenter } from '@/components/kynthai/notification-center';
@@ -1682,7 +1683,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
                           </div>
                         ) : (
                           <button
-                            onClick={() => { setEditingFee(true); setNewFee(String(profile.consultationFee)); }}
+                            onClick={() => { setEditingFee(true); setNewFee(String(profile.consultationFee / 100)); }}
                             className="flex items-center gap-1 justify-center mx-auto text-base sm:text-lg font-bold hover:opacity-70 transition-opacity"
                             title="Edit consultation fee"
                           >
@@ -1941,6 +1942,7 @@ export function DoctorDashboard({ user, profile, isDemo = false }: { user: AuthU
           <>
             {/* Patient Care — full prescribe + adherence + nudge + invite flow */}
             <div className="pt-2">
+              <DoctorInviteLinkCard />
               <PatientCare
                 isDemo={isDemo}
                 onPatientClick={p => {

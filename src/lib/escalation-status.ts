@@ -52,7 +52,7 @@ export function evaluateEscalationStatus(input: {
   if (!planEntitled) {
     blockers.push({
       code: 'plan_required',
-      message: 'Missed-dose alerts are included with Family Pro. Your current plan does not send them.',
+      message: 'Missed-dose alerts are included on every plan (Free/Plus: 1 caregiver, Family Pro: unlimited).',
     })
   }
   if (prefs.reminders !== true) {

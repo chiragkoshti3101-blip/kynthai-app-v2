@@ -59,9 +59,10 @@ describe('webhook tier proof (H9)', () => {
   })
 
   it('legacy amount grants only with a server-set founder claim (underpay guard)', () => {
-    const legacyFamily = LEGACY_PRICING.USD.family_pro.monthly
-    // Equals current Plus monthly — bare legacy acceptance would upgrade-underpay.
-    expect(legacyFamily).toBe(PRICING.USD.plus.monthly)
+    const legacyFamily = LEGACY_PRICING.USD.family_pro.yearly
+    // Legacy yearly differs from every current amount — bare legacy
+    // acceptance would grant Family at a non-current price.
+    expect(legacyFamily).not.toBe(PRICING.USD.family_pro.yearly)
     expect(
       verifiedTier({ amountDollars: legacyFamily, currency: 'usd', claimedTier: 'family_pro', env: {} }),
     ).toBeNull()
@@ -76,7 +77,7 @@ describe('webhook tier proof (H9)', () => {
     ).toBe('family_pro')
     expect(
       verifiedTier({
-        amountDollars: LEGACY_PRICING.USD.plus.monthly,
+        amountDollars: LEGACY_PRICING.USD.plus.yearly,
         currency: 'usd',
         claimedTier: 'plus',
         founderClaim: true,

@@ -273,7 +273,7 @@ export async function POST(req: NextRequest) {
         title: 'Appointment request sent',
         body: `Your ${apptType} request with Dr. ${appointment.doctor.user.name} for ${patientApptDate} has been sent.\n\n` +
           `Reason: ${reason || 'General consultation'}\n` +
-          `Fee: $${doctor.consultationFee}\n\n` +
+          `Fee: $${(doctor.consultationFee / 100).toFixed(2)}\n\n` +
           `Status: Pending — waiting for doctor to confirm\n\n` +
           `You'll receive a notification once the doctor responds.\n\n` +
           `Open Kynthai to view: ${process.env.NEXT_PUBLIC_APP_URL || 'https://kynthai.app'}/patient`,

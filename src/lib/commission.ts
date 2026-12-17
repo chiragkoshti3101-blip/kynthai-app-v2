@@ -140,7 +140,7 @@ export const LEGACY_SUBSCRIPTION_TIERS = {
   family_pro: LEGACY_PRICING.USD.family_pro,
 } as const
 
-/** Promotional intro prices in USD per month (first 3 months, then standard). */
+/** @deprecated Founding prices equal standard pricing; no intro doubling. */
 export const EARLY_ADOPTER_TIERS = EARLY_ADOPTER_PRICING.USD
 
 /** Platform commission for appointments — uses DOCTOR_BASE_FEE_PCT as base,

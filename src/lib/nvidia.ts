@@ -177,6 +177,9 @@ export async function createChatCompletion(
     throw new Error('CLINE_API_KEY (or OPENAI_API_KEY/NVIDIA_API_KEY) must be set for AI features')
   }
   const { model: _dropped, ...params } = body
+  // Fair-use cost guardrail: bound output tokens on every AI call.
+  const requestedMax = typeof params.max_tokens === 'number' ? params.max_tokens : 700
+  params.max_tokens = Math.min(Math.max(requestedMax, 1), 1000)
   let lastErr: unknown = null
   for (const provider of chain) {
     const client = new OpenAI({

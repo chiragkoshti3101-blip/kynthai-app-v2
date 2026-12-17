@@ -677,8 +677,8 @@ export async function sendInvite(
 ): Promise<RouteResult> {
   const target = { ...(await loadUserTarget(patientId)), ...overrides }
   const r = await sendNotification(target, {
-    title: `Prescription from Dr. ${doctorName}`,
-    body: `You have a new prescription with ${medCount} medication(s). Review and accept: ${inviteLink}\n\nPhone setup and Android availability: ${APP_URL}/download`,
+    title: `Your doctor recommended Kynthai — prescription from Dr. ${doctorName}`,
+    body: `Dr. ${doctorName} sent you a prescription with ${medCount} medication(s) on Kynthai. Open your invite to review it and start dose reminders: ${inviteLink}\n\nNothing is shared back with your doctor — no records, no adherence tracking — until you accept. Phone setup: ${APP_URL}/download`,
     type: 'invite',
     data: { inviteLink, doctorName },
     ...(dedupeKey ? { dedupeKey: `${dedupeKey}:patient` } : {}),

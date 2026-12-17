@@ -614,13 +614,13 @@ export function TermsOfService() {
       <p>Kynthai offers the following subscription tiers:</p>
       <ul>
         <li><strong>Free:</strong> Limited AI features (3 AI chats/day), basic medication tracking, family profiles for 1 member.</li>
-        <li><strong>Plus:</strong> {PLUS_MONTHLY_LABEL}/month or {PLUS_YEARLY_LABEL}/year — unlimited AI consultations, drug interactions, weekly health insights, 1 member profile.</li>
+        <li><strong>Plus:</strong> {PLUS_MONTHLY_LABEL}/month or {PLUS_YEARLY_LABEL}/year — AI fair use (chat 300/month, scan+pill 30/month, AI search 30/month), missed-dose alerts to 1 caregiver, drug interactions, weekly health insights, 1 member profile.</li>
         <li><strong>Family Pro:</strong> {FAMILY_MONTHLY_LABEL}/month or {FAMILY_YEARLY_LABEL}/year — Includes all Plus features, up to 4 member profiles, caretaker dashboard, shared lab reports, family health journal, priority support.</li>
       </ul>
-      <p><strong>Launch offer.</strong> New subscribers may be offered a promotional rate of
-        {LEGACY_PLUS_MONTHLY_LABEL}/month (Plus) or {LEGACY_FAMILY_MONTHLY_LABEL}/month (Family Pro) for the first 3 billing months. The
-        standard price above applies automatically from the fourth month. The renewal price and
-        date are shown before you complete checkout.</p>
+      <p><strong>Founding families.</strong> The first 100 US families on the founding
+        waitlist receive 3 months of Family Pro free at launch, then the standard price above.
+        There is no intro-rate doubling. Fair-use monthly allowances for AI features apply on
+        every plan and are shown on the pricing page.</p>
       <p><strong>Founding members.</strong> Members who subscribed under our earlier founding-member
         pricing keep the rate they signed up at ({LEGACY_PLUS_MONTHLY_LABEL}/month Individual, {LEGACY_FAMILY_MONTHLY_LABEL}/month Family) for as
         long as that subscription remains active. Price changes apply to new subscriptions only.</p>

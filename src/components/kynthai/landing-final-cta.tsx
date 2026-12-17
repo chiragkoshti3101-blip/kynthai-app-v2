@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Monitor, ShieldCheck, Bell, Lock } from 'lucide-react';
 import { ScrollReveal } from '@/components/kynthai/animations';
 import { isSignInDisabled } from '@/lib/signin-pause';
+import { FoundingWaitlistForm } from './founding-waitlist-form';
 
 export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) {
   const router = useRouter();
@@ -37,18 +38,14 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-pretty text-sm text-emerald-50 sm:mt-4 sm:text-base">
               {signInPaused
-                ? 'Kynthai is coming soon for US families. Sign-in is temporarily paused while we prepare for launch — please check back shortly.'
+                ? 'Join the founding families for priority launch access. First 100 US families get 3 months of Family Pro free at launch and personal setup help.'
                 : 'Open Kynthai in your browser. Start free today — no credit card required. Cancel paid plans anytime when billing is active.'}
             </p>
             <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:mt-6 sm:flex-row sm:gap-3">
               {signInPaused ? (
-                <Button
-                  size="cta"
-                  disabled
-                  className="w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
-                >
-                  Coming soon — sign-in opens soon
-                </Button>
+                <div className="w-full max-w-xl rounded-2xl bg-white p-4 text-left shadow-lg">
+                  <FoundingWaitlistForm compact />
+                </div>
               ) : (
                 <Button
                   size="cta"

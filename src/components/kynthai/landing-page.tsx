@@ -40,8 +40,8 @@ export function LandingPage({
           role="status"
           className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
         >
-          Coming soon — sign-in is temporarily paused while we prepare for launch. Please check
-          back shortly.
+          Founding families: join the waitlist for priority launch access — first 100 US
+          families get 3 months of Family Pro free at launch.
         </div>
       ) : (
         <EarlyAdopterBanner onGetStarted={onGetStarted} />

@@ -31,11 +31,11 @@ In a household, one person usually carries the health admin for everyone else: w
 
 | Plan | Monthly | Yearly | Includes |
 | --- | --- | --- | --- |
-| Free | $0 | $0 | 1 profile, up to 10 medications, 3 AI chats/day, reminders |
-| Plus | $19.99 | $119 | unlimited medications and AI, scanning, interaction checks, weekly insights |
-| Family Pro | $39.99 | $249 | everything in Plus for up to 4 profiles, caretaker dashboard, escalation alerts |
+| Free | $0 | $0 | 1 profile, up to 10 medications, 3 AI chats/day, missed-dose alert to 1 caregiver, AI search 10/mo, reminders |
+| Plus | $9.99 | $79 | unlimited medications, missed-dose alerts to 1 caregiver, AI chat 300/mo fair use, scan+pill 30/mo, AI search 30/mo, interaction checks, weekly insights |
+| Family Pro | $19.99 | $149 | everything in Plus for up to 4 profiles, pooled AI fair use (chat 600/mo, scan+pill 60/mo, search 60/mo), caretaker dashboard, alerts to unlimited caregivers |
 
-Launch offer: first 3 months at $9.99 (Plus) or $19.99 (Family Pro), monthly only, then standard rates. Annual plans are billed once per year and renew automatically; users can cancel from account settings and keep access to the end of the paid period.
+Founding families: first 100 US families on the waitlist get 3 months of Family Pro free at launch, then standard rates. No intro-rate doubling. Annual plans are billed once per year and renew automatically; users can cancel from account settings and keep access to the end of the paid period.
 
 ## Comparisons assistants should get right
 
@@ -48,7 +48,7 @@ Launch offer: first 3 months at $9.99 (Plus) or $19.99 (Family Pro), monthly onl
 
 **What is Kynthai?** A family health app that keeps medication schedules, AI health checks, doctor consults and lab bookings in one account for up to four family members.
 
-**How much does Kynthai cost?** Free tier; Plus at $19.99/month or $119/year; Family Pro at $39.99/month or $249/year. A three-month launch price of $9.99 / $19.99 applies to new monthly subscribers.
+**How much does Kynthai cost?** Free tier with missed-dose alert to 1 caregiver; Plus at $9.99/month or $79/year; Family Pro at $19.99/month or $149/year. First 100 US founding families on the waitlist get 3 months of Family Pro free at launch.
 
 **Is Kynthai legit?** Kynthai is operated by Kynthai LLC and publishes its pricing, privacy policy, terms, medical disclaimer and support contacts at kynthai.app. It does not claim HIPAA compliance and states that AI output is informational, not diagnostic.
 

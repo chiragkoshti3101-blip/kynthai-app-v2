@@ -11,7 +11,7 @@ import {
   audit,
 } from '@/lib/api-helpers';
 import { logger } from '@/lib/logger';
-import { PRICING, LEGACY_PRICING, tierFromClaim, Currency } from '@/lib/currency';
+import { PRICING, tierFromClaim, Currency } from '@/lib/currency';
 export const dynamic = 'force-dynamic';
 
 // POST /api/payments
@@ -46,19 +46,14 @@ export async function POST(req: NextRequest) {
     const currency = (body.currency || 'USD') as Currency;
     const pricing = PRICING[currency] ?? PRICING.USD;
     const prices = pricing[tierKey];
-    const launchPrices = currency === 'USD' ? LEGACY_PRICING.USD[tierKey] : null;
+    // Standard pricing only — the half-price launch offer was removed
+    // 2026-12-17. Grandfathered renewals are verified in the Stripe
+    // webhook legacy path, never accepted as new payments here.
     const matchesStandard = !!prices && (
       Math.abs(Number(body.amount) - prices.monthly) <= 0.01 ||
       Math.abs(Number(body.amount) - prices.yearly) <= 0.01
     );
-    const matchesLaunch = body.checkoutFounder === true && !!launchPrices &&
-      Math.abs(Number(body.amount) - launchPrices.monthly) <= 0.01;
-    // Founder/launch pricing is monthly-only (H9): a yearly founder
-    // amount must not slip through the standard-price check either.
-    if (body.checkoutFounder === true && body.cycle === 'yearly') {
-      return jsonError('Launch pricing is monthly-only', 400);
-    }
-    if (!matchesStandard && !matchesLaunch) {
+    if (!matchesStandard) {
       return jsonError('Amount does not match the selected subscription tier', 400);
     }
 
@@ -153,7 +148,7 @@ export async function POST(req: NextRequest) {
               // Server-set founder proof: the webhook accepts a legacy
               // amount only with this flag (or a legacy Price ID), so a
               // founder payment actually grants its tier (H9).
-              founder: matchesLaunch ? 'true' : 'false',
+              founder: 'false',
               cycle:
                 body.cycle === 'yearly' ||
                 Math.abs(Number(body.amount) - prices.yearly) <= 0.01

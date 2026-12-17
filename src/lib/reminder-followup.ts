@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import { DEFAULT_TZ, resolveLocalInstant, resolvePatientTimezone } from '@/lib/reminder-clock'
-import { hasEntitlement } from '@/lib/entitlements'
+import { entitlementsFor, hasEntitlement } from '@/lib/entitlements'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
 import { SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { sendNotification } from '@/lib/notifications'
@@ -99,6 +99,25 @@ export async function recordAcceptedFollowUp(dose: Dose) {
   return result.count === 1
 }
 
+/** Free/Plus: missed-dose alerts to 1 caregiver; Family Pro unlimited. */
+export function capAlertRecipients(
+  targets: Map<string, boolean>,
+  tier: string | null | undefined,
+): Map<string, boolean> {
+  const cap = entitlementsFor(tier).maxAlertCaregivers
+  if (cap === null) return targets
+  const out = new Map<string, boolean>()
+  let caregivers = 0
+  for (const [userId, caregiver] of targets) {
+    if (caregiver) {
+      if (caregivers >= cap) continue
+      caregivers++
+    }
+    out.set(userId, caregiver)
+  }
+  return out
+}
+
 async function account(id: string): Promise<Account | null> {
   return db.user.findUnique({ where: { id }, select: ACCOUNT_FIELDS })
 }
@@ -156,14 +175,13 @@ async function recipients(med: Medicine, owner: Account, dueAt: number) {
 async function processDose(dose: Dose, med: Medicine, background: boolean, now: Date): Promise<Outcome> {
   const owner = await account(med.ownerId)
   if (!owner || !settings(owner)) return 'skipped'
-  // H6/H10: missed-dose alerts are a Family Pro entitlement. Consent may be
-  // captured on any plan, but no alert is sent while the owner's plan does
-  // not include it (the dashboard surfaces this as "alerts not armed").
+  // Missed-dose alerts are on every plan (Free/Plus: 1 caregiver,
+  // Family Pro: unlimited). Consent is still required on both sides.
   if (!hasEntitlement(owner.subscriptionTier, 'missed_dose_escalation')) return 'skipped'
   const timing = dueTime(dose, med.patientTimezone || owner.timezone || DEFAULT_TZ, now)
   if (timing === null || (background && !allowsFollowUp(owner, timing.scheduledAt, false))) return 'skipped'
   const due = timing.scheduledAt
-  const targets = await recipients(med, owner, due)
+  const targets = capAlertRecipients(await recipients(med, owner, due), owner.subscriptionTier)
   if (!targets.size) return 'skipped'
   let accepted = 0
   for (const [userId, caregiver] of targets) {

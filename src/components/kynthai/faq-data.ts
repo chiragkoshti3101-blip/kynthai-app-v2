@@ -3,7 +3,7 @@ export interface FaqEntry {
   a: string
 }
 
-import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 /**
  * FAQ content shown on the landing page. Keep this data as the single source
  * for the visible answers, the server-rendered SEO fallback, and FAQ schema.
@@ -43,7 +43,7 @@ export const HOME_FAQS: readonly FaqEntry[] = [
   },
   {
     q: 'What do paid plans cost?',
-    a: 'Consumer plans are charged in USD and exclude taxes: Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. New monthly subscribers may get a launch rate of ' + LEGACY_PLUS_MONTHLY_LABEL + '/month (Plus) or ' + LEGACY_FAMILY_MONTHLY_LABEL + '/month (Family Pro) for the first 3 months, then standard monthly pricing — the renewal price is shown before checkout. Doctor, lab and employer offerings are separate and are listed on the pricing page. Cancel from your account when billing is active.',
+    a: 'Consumer plans are charged in USD and exclude taxes: Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. There is no intro-rate doubling. Founding families on the waitlist get 3 months of Family Pro free at launch, then standard pricing. Doctor, lab and employer offerings are separate and are listed on the pricing page. Cancel from your account when billing is active.',
   },
   {
     q: 'Can I cancel anytime?',

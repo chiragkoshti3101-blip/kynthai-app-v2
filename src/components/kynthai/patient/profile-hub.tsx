@@ -96,7 +96,7 @@ const TIER_INFO: Record<string, TierInfo> = {
     name: 'Plus',
     icon: Sparkles,
     tint: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-    features: ['Unlimited meds', 'Unlimited AI', 'Drug checks', 'Insights'],
+    features: ['Unlimited meds', 'AI fair use', 'Drug checks', 'Insights'],
   },
   family_pro: {
     name: 'Family Pro',

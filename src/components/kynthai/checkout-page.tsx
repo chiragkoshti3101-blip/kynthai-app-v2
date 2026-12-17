@@ -15,7 +15,7 @@ import { KynthaiBrand } from './logo';
 import { FadeIn } from './animations';
 import { installGlobalCsrf } from '@/lib/client-fetch';
 installGlobalCsrf();
-import { PRICING, LEGACY_PRICING, formatPrice } from '@/lib/currency';
+import { PRICING, formatPrice } from '@/lib/currency';
 
 interface TierInfo {
   id: 'plus' | 'family_pro';
@@ -28,10 +28,10 @@ const TIER_INFO: Record<'plus' | 'family_pro', TierInfo> = {
   plus: {
     id: 'plus',
     name: 'Plus',
-    tagline: 'Unlimited AI · 1 member',
+    tagline: 'AI fair use · 1 member',
     features: [
       'Unlimited medications',
-      'Unlimited AI Health Chat',
+      'AI Health Chat (300/month fair use)',
       'Drug & food interaction checks',
       'AI symptom analyzer',
       'Weekly AI insights report',
@@ -68,12 +68,9 @@ export function CheckoutPage({ tier }: { tier: 'plus' | 'family_pro' }) {
   const { toast } = useToast();
   const info = TIER_INFO[tier];
 
-  // Founder checkout is explicitly monthly-only.
-  const cycle = checkoutFounder ? 'monthly' : checkoutCycle;
+  const cycle = checkoutCycle;
   const safeCurrency = PRICING[currency] ? currency : 'USD';
-  const total = checkoutFounder
-    ? LEGACY_PRICING[safeCurrency][tier].monthly
-    : PRICING[safeCurrency][tier][cycle];
+  const total = PRICING[safeCurrency][tier][cycle];
   const renewalTotal = PRICING[safeCurrency][tier][cycle];
 
   const [processing, setProcessing] = React.useState(false);
@@ -121,7 +118,7 @@ export function CheckoutPage({ tier }: { tier: 'plus' | 'family_pro' }) {
     <div className="min-h-screen bg-background">
       {checkoutFounder && (
         <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-2 text-center text-[0.6875rem] font-medium text-emerald-700 dark:text-emerald-300">
-          Launch pricing applied — monthly-only introductory rate; standard pricing begins after the launch period
+          Standard pricing — no intro-rate doubling
         </div>
       )}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -136,7 +133,7 @@ export function CheckoutPage({ tier }: { tier: 'plus' | 'family_pro' }) {
           <KynthaiBrand />
           <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
             <Lock className="h-3 w-3" />
-            {checkoutFounder ? 'Launch Member' : 'Secure checkout'}
+            'Secure checkout'
           </Badge>
         </div>
       </header>

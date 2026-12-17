@@ -7,6 +7,8 @@ import { logger } from '@/lib/logger'
 import { searchDrugs, type Drug } from '@/lib/drug-database'
 import { getMedicineFromDb } from '@/lib/medicine-db-cache'
 import { EXTENDED_MEDICINE_DB } from '@/lib/medicine-db-extended'
+import { reserveMonthlyCap } from '@/lib/usage-caps'
+import { getCached, setCached } from '@/lib/ai-cache'
 export const dynamic = 'force-dynamic'
 
 // SECURITY: cap query length to prevent prompt-inflation / abuse.
@@ -145,7 +147,8 @@ function getOpenAiClient(): OpenAI | null {
 }
 
 /**
- * Tier 2 — live web search via OpenAI Responses API (`web_search_preview`).
+ * Tier 2 — live web search via OpenAI Responses API (`web_search`,
+ * non-preview: ~$0.0112/call vs $0.0256 preview). Fair-use capped + cached.
  * Activates automatically once OPENAI_API_KEY is set (no code change needed).
  * Returns null on any failure so the route gracefully falls back to Tier 1.
  */
@@ -154,9 +157,9 @@ async function openaiWebSearch(client: OpenAI, q: string, num: number): Promise<
     const response = (await client.responses.create({
       model: 'gpt-4o-mini',
       // web_search_preview is a built-in OpenAI server-side web search tool
-      tools: [{ type: 'web_search_preview' }] as any,
+      tools: [{ type: 'web_search' }] as any,
       input: q,
-      max_output_tokens: 1024,
+      max_output_tokens: 512,
     })) as any
 
     const text = typeof response?.output_text === 'string' ? response.output_text : ''
@@ -228,13 +231,24 @@ export async function GET(req: NextRequest) {
     // Tier 1 — curated local drug DB (always available, $0)
     const local = searchLocalDb(q, num)
 
-    // Tier 2 — live web search when OPENAI_API_KEY is configured
+    // Tier 2 — live web search only when local DB is thin, cached, and
+    // within the monthly fair-use cap. Cap hit => local results only.
     const client = getOpenAiClient()
     let results: SearchResult[] = []
     let source = 'database'
-    if (client && !checkAiConsent(u)) {
+    let fairUseLimitReached = false
+    const cachedWeb = getCached<SearchResult[]>('medicine-search', q)
+    if (cachedWeb && cachedWeb.length > 0) {
+      results = cachedWeb.slice(0, num)
+      source = 'web-cache'
+    } else if (client && local.length < 3 && !checkAiConsent(u)) {
+      const capErr = await reserveMonthlyCap(u, 'aiSearch')
+      if (capErr) {
+        fairUseLimitReached = true
+      } else {
       const web = await openaiWebSearch(client, q, num)
       if (web && web.length > 0) {
+        setCached('medicine-search', q, web)
         results = web
         source = 'web'
         // Append curated local matches (dedup by name) — best of both worlds.
@@ -245,6 +259,7 @@ export async function GET(req: NextRequest) {
           }
         }
       }
+      }
     }
     if (results.length === 0) results = local
 
@@ -252,6 +267,9 @@ export async function GET(req: NextRequest) {
       results,
       query: q,
       source,
+      ...(fairUseLimitReached
+        ? { warning: 'Monthly AI search fair-use limit reached — showing curated drug database results. Allowance resets next month.' }
+        : {}),
       ...(source === 'database' && !process.env.OPENAI_API_KEY
         ? { warning: 'Live web search requires OPENAI_API_KEY — showing curated drug database results instead.' }
         : {}),

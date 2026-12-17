@@ -5,7 +5,7 @@ import { Gift, Clock, Users, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import { isSignInDisabled } from '@/lib/signin-pause';
-import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
+import { FAMILY_MONTHLY_LABEL, PLUS_MONTHLY_LABEL } from '@/lib/currency';
 interface EarlyAdopterBannerProps {
   onGetStarted: (portal?: string) => void;
 }
@@ -25,7 +25,7 @@ export function EarlyAdopterBanner({ onGetStarted }: EarlyAdopterBannerProps) {
               <p className="text-sm font-bold leading-snug sm:text-base">
                 {signInPaused
                   ? 'Coming soon — sign-in opens soon'
-                  : <>Launch offer — Plus {LEGACY_PLUS_MONTHLY_LABEL}/mo · Family Pro {LEGACY_FAMILY_MONTHLY_LABEL}/mo for 3 months</>}
+                  : <>Plus {PLUS_MONTHLY_LABEL}/mo · Family Pro {FAMILY_MONTHLY_LABEL}/mo — founding families get 3 months free at launch</>}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-emerald-100 sm:text-sm">
                 Then {PLUS_MONTHLY_LABEL}/mo Plus · {FAMILY_MONTHLY_LABEL}/mo Family Pro · monthly billing only · renewal price shown before checkout

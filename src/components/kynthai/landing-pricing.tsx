@@ -40,7 +40,7 @@ export function LandingPricing({ onGetStarted }: { onGetStarted: () => void }) {
       name: 'Plus',
       price: formatPrice(PRICING[currency].plus.monthly, currency),
       cadence: '/ month',
-      features: ['1 member profile', 'Unlimited medications', 'Unlimited AI chat', 'Priority doctor consults'],
+      features: ['1 member profile', 'Unlimited medications', 'Missed-dose alerts to 1 caregiver', 'AI chat 300/mo fair use'],
       cta: 'Upgrade',
       onClick: () => router.push('/pricing'),
       highlight: true,

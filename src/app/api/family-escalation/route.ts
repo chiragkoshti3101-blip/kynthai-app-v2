@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
       return jsonError('Not authorized for this family', 403)
     }
 
-    // H10: missed-dose escalation is a Family Pro entitlement (owner plan).
+    // Missed-dose escalation is on every plan (Free/Plus 1 caregiver).
     // Emergency alerts go through SOS, which is never paywalled.
     if (type !== 'emergency') {
       const owner = await db.user.findUnique({

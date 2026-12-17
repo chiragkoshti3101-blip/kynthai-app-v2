@@ -743,16 +743,22 @@ export function checkConsent(
   return null;
 }
 
-/** Reserve one free AI operation atomically across all AI endpoints, in UTC. */
+/** Reserve one AI operation: Free 3/local-day, paid monthly fair-use cap. */
 export async function checkAiTier(user: User, featureName: string): Promise<NextResponse | null> {
   const consentError = checkAiConsent(user)
   if (consentError) return consentError
   const { FREE_TIER_AI_LIMIT, TIERS_UNLOCKED } = await import('./free-tier-guard');
-  if (TIERS_UNLOCKED.has(user.subscriptionTier)) return null;
+  const { reserveMonthlyCap, resolveUsageAccount } = await import('./usage-caps');
+  const usageAccount = await resolveUsageAccount(user);
+  if (TIERS_UNLOCKED.has(user.subscriptionTier) || usageAccount.tier === 'family_pro') {
+    // Paid AI is fair-use capped monthly (300 Plus / 600 Family pooled),
+    // never unlimited — see usage-caps.ts.
+    return reserveMonthlyCap(user, 'aiChat');
+  }
   const { reserveAiUsage } = await import('./supabase-db');
   if (await reserveAiUsage(user.id, FREE_TIER_AI_LIMIT)) return null;
   return applyStandardHeaders(NextResponse.json({
-    error: `Free tier allows ${FREE_TIER_AI_LIMIT} AI chats per day. Upgrade to Plus for unlimited AI chat.`,
+    error: `Free tier allows ${FREE_TIER_AI_LIMIT} AI chats per day. Upgrade to Plus for a higher monthly AI allowance.`,
     limitReached: true, dailyLimit: FREE_TIER_AI_LIMIT, usedToday: FREE_TIER_AI_LIMIT,
   }, { status: 403 }));
 }

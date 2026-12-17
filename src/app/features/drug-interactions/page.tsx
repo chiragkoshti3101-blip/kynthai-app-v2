@@ -92,7 +92,7 @@ export default function DrugInteractionsPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> Drug interaction checks included (limited AI chats: 3/day).</li>
-          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Unlimited interaction checks with unlimited AI chat.</li>
+          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Interaction checks with AI chat fair use (300/month on Plus).</li>
           <li><strong>Family Pro ({FAMILY_MONTHLY_LABEL}/mo or {FAMILY_YEARLY_LABEL}/yr):</strong> Everything in Plus for all 4 members.</li>
         </ul>
 

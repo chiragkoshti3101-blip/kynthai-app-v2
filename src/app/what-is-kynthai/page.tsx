@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { StructuredData } from "@/components/structured-data"
 
-import { FAMILY_MONTHLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: "What is Kynthai? The family health app, explained (2026)",
   description:
@@ -43,7 +43,7 @@ const FACTS = [
   ["Free tier", "One profile, up to 10 medications, 3 AI chats a day"],
   ["Plus", PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year'],
   ["Family Pro", FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year, up to 4 people'],
-  ["Launch offer", LEGACY_PLUS_MONTHLY_LABEL + ' (Plus) and ' + LEGACY_FAMILY_MONTHLY_LABEL + ' (Family Pro) per month for the first 3 months, monthly billing only'],
+  ["Founding offer", "First 100 US families on the waitlist get 3 months of Family Pro free at launch, then standard pricing"],
 ]
 
 export default function Page() {

@@ -30,16 +30,16 @@ export const PRICING: Record<
   }
 > = {
   USD: {
-    plus: { monthly: 19.99, yearly: 119.00 },
-    family_pro: { monthly: 39.99, yearly: 249.00 },
+    plus: { monthly: 9.99, yearly: 79.00 },
+    family_pro: { monthly: 19.99, yearly: 149.00 },
   },
   EUR: {
-    plus: { monthly: 19.99, yearly: 119.00 },
-    family_pro: { monthly: 39.99, yearly: 249.00 },
+    plus: { monthly: 9.99, yearly: 79.00 },
+    family_pro: { monthly: 19.99, yearly: 149.00 },
   },
   GBP: {
-    plus: { monthly: 19.99, yearly: 119.00 },
-    family_pro: { monthly: 39.99, yearly: 249.00 },
+    plus: { monthly: 9.99, yearly: 79.00 },
+    family_pro: { monthly: 19.99, yearly: 149.00 },
   }
 }
 
@@ -72,21 +72,19 @@ export const LEGACY_PRICING: Record<
   },
 }
 
-/** Early Adopter prices   per month, before local taxes */
+/** @deprecated Founding-family prices now equal standard PRICING; no intro-rate doubling. Kept for legacy imports. */
 export const EARLY_ADOPTER_PRICING = {
   USD: {
-    individual: { monthly: 9.99, yearly: 99.99 },
-    family: { monthly: 19.99, yearly: 199.99 },
+    individual: { monthly: 9.99, yearly: 79.00 },
+    family: { monthly: 19.99, yearly: 149.00 },
   },
 }
 
-/** Months the promotional intro rate applies before standard pricing begins. */
-export const EARLY_ADOPTER_INTRO_MONTHS = 3
+/** @deprecated No promotional intro period; founding families get 3 months free via waitlist offer, then standard price. */
+export const EARLY_ADOPTER_INTRO_MONTHS = 0
 
 /**
- * Renewal price shown alongside any promotional rate. Disclosing this before
- * checkout is required: the customer must see what they pay after the intro
- * period ends.
+ * Renewal price (standard price; no intro-rate doubling).
  */
 export function renewalPrice(
   tier: TierKey,

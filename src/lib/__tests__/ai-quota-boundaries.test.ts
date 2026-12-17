@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@prisma/client';
-const m = vi.hoisted(() => ({ reserve: vi.fn() }));
-vi.mock('@/lib/supabase-db', () => ({ reserveAiUsage: m.reserve }));
+const m = vi.hoisted(() => ({ reserve: vi.fn(), reserveMonthly: vi.fn() }));
+vi.mock('@/lib/supabase-db', () => ({ reserveAiUsage: m.reserve, reserveMonthlyUsage: m.reserveMonthly }));
 vi.mock('@/lib/db', () => ({ db: {}, isDatabaseConfigured: () => true }));
 import { checkAiTier } from '@/lib/api-helpers';
 const user = (subscriptionTier = 'free') => ({ id: 'quota-owner', subscriptionTier, aiTrainingConsent: true }) as User;
@@ -24,9 +24,20 @@ describe('shared AI quota boundaries', () => {
     expect(response?.status).toBe(403);
     expect(await response?.json()).toMatchObject({ limitReached: true, dailyLimit: 3, usedToday: 3 });
   });
-  it.each(['plus', 'pro', 'family_pro'])('does not consume free quota for %s', async tier => {
-    expect(await checkAiTier(user(tier), 'chat')).toBeNull();
-    expect(m.reserve).not.toHaveBeenCalled();
+  it.each([['plus', 300], ['pro', 300], ['family_pro', 600]])(
+    'paid tier %s uses monthly fair-use cap %s, not free daily quota',
+    async (tier, cap) => {
+      m.reserveMonthly.mockResolvedValue(true);
+      expect(await checkAiTier(user(tier as string), 'chat')).toBeNull();
+      expect(m.reserve).not.toHaveBeenCalled();
+      expect(m.reserveMonthly).toHaveBeenCalledWith('quota-owner', 'monthly_ai_chat', cap, 1);
+    },
+  );
+  it('paid tier at monthly cap gets fair-use limit response', async () => {
+    m.reserveMonthly.mockResolvedValue(false);
+    const response = await checkAiTier(user('plus'), 'chat');
+    expect(response?.status).toBe(429);
+    expect(await response?.json()).toMatchObject({ code: 'FAIR_USE_LIMIT_REACHED', monthlyLimit: 300 });
   });
   it('treats unknown tiers as limited rather than granting paid access', async () => {
     m.reserve.mockResolvedValue(false);
