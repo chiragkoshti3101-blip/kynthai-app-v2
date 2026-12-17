@@ -71,7 +71,7 @@ as a replacement.
 Either way, thought you'd want to know about the broken link!
 
 Best,
-Chirag Koshti
+Chirag Kosti
 Founder, Kynthai
 press@kynthai.app
 ```

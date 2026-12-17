@@ -7,7 +7,7 @@ import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEA
 export const metadata: Metadata = {
   title: 'About Kynthai — family medication web app and company (2026)',
   description:
-    'Kynthai is a family medication and caregiver coordination web app by Kynthai LLC, a Missouri company founded by Chirag Koshti. Built for US adult children caring for aging parents.',
+    'Kynthai is a family medication and caregiver coordination web app by Kynthai LLC, a Missouri company founded by Chirag Kosti. Built for US adult children caring for aging parents.',
   alternates: { canonical: 'https://kynthai.app/about' },
   openGraph: {
     title: 'About Kynthai — Family Medication, Coordinated (2026)',
@@ -33,7 +33,7 @@ const FACTS = [
   ['Product', 'Kynthai — family medication reminders and caregiver coordination web app'],
   ['Legal name', 'Kynthai LLC, a Missouri limited liability company'],
   ['Registered address', '117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States'],
-  ['Founder', 'Chirag Koshti, Founder & CEO'],
+  ['Founder', 'Chirag Kosti, Founder & CEO'],
   ['Primary customer', 'Adult children in the United States managing medications for aging parents'],
   ['Launch market', 'United States'],
   ['Product status', 'Web app only. No native iOS app and no Google Play listing yet.'],
@@ -69,7 +69,7 @@ export default function AboutPage() {
       <h2 className="mt-10 text-xl font-semibold text-slate-900">Kynthai the company, and kynthai the word</h2>
       <p className="mt-3 leading-relaxed text-slate-600">
         Two different things share this spelling. <strong>Kynthai LLC</strong> is the Missouri company
-        behind the app at kynthai.app, founded by Chirag Koshti. Separately, <em>kynthai</em> is a word
+        behind the app at kynthai.app, founded by Chirag Kosti. Separately, <em>kynthai</em> is a word
         in the Pnar and Khasi languages of Meghalaya, India, and appears in the names of local
         organisations and in descriptions of the monoliths at Nartiang. The company has no connection to
         those uses, and search results for the word are not about the app.

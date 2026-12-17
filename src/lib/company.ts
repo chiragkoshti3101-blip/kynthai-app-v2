@@ -6,7 +6,7 @@ export const COMPANY = {
   legalName: 'Kynthai LLC',
   entityType: 'Missouri limited liability company',
   address: '117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States',
-  founder: 'Chirag Koshti',
+  founder: 'Chirag Kosti',
   founderTitle: 'Founder & CEO',
   market: 'United States',
   segment: 'Adult children managing medications for aging parents',

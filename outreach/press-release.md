@@ -10,7 +10,7 @@
 
 Medication non-adherence — when patients don't take medications as prescribed — affects up to 50% of patients and costs the U.S. healthcare system approximately $290 billion annually, according to the World Health Organization and the New England Healthcare Institute. For families managing care across generations, the challenge is compounded: elderly parents with complex regimens, children with chronic conditions, and caregivers juggling multiple schedules.
 
-"Medication management isn't a solo activity — it's a family responsibility," said Chirag Koshti, Founder and CEO of Kynthai LLC. "When your parent misses a dose, you should know. When your child's prescription interacts with something else, you should be warned. Kynthai makes that possible."
+"Medication management isn't a solo activity — it's a family responsibility," said Chirag Kosti, Founder and CEO of Kynthai LLC. "When your parent misses a dose, you should know. When your child's prescription interacts with something else, you should be warned. Kynthai makes that possible."
 
 ### Key Features
 
@@ -39,13 +39,13 @@ Launch pricing is available for new customers: $9.99/month for Plus and $19.99/m
 
 ### About Kynthai LLC
 
-Kynthai LLC is a family health software company based in Harrisonville, Missouri. Founded in 2025 by Chirag Koshti, the company builds privacy-first tools for families managing health across generations. Kynthai is available on iOS, Android, and web.
+Kynthai LLC is a family health software company based in Harrisonville, Missouri. Founded in 2025 by Chirag Kosti, the company builds privacy-first tools for families managing health across generations. Kynthai is available on iOS, Android, and web.
 
 For more information, visit [https://kynthai.app](https://kynthai.app).
 
 ### Media Contact
 
-Chirag Koshti, Founder & CEO
+Chirag Kosti, Founder & CEO
 Kynthai LLC
 Email: press@kynthai.app
 Website: https://kynthai.app

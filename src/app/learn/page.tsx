@@ -54,6 +54,11 @@ const guides = [
   { href: '/learn/caregiver-medication-management', title: 'Caregiver Medication Management', desc: 'Tools, tips, and strategies for caregivers managing medications remotely for aging parents and family members.' },
   { href: '/learn/pill-organizer-vs-medication-app', title: 'Pill Organizer vs Medication App', desc: 'Compare pill organizers and medication reminder apps. Pros, cons, and why combining both works best.' },
   { href: '/learn/family-health-tracking', title: 'Family Health Tracking', desc: 'How to track and manage family health records, medications, and appointments across all family members.' },
+  { href: '/learn/remote-parent-medication-management', title: 'Managing a Parent’s Medications Remotely', desc: 'One shared medication list, a clear missed-dose alert rule, and a weekly adherence review for long-distance caregivers.' },
+  { href: '/learn/missed-dose-alerts-for-family-caregivers', title: 'Missed-dose Alerts for Family Caregivers', desc: 'How caregiver alerts differ from reminders, how to set a humane window, and how to close the loop.' },
+  { href: '/learn/sibling-medication-coordination', title: 'Sibling Medication Coordination', desc: 'Divide roles without creating conflicting versions of a parent’s medication list.' },
+  { href: '/learn/prescription-scan-medication-setup', title: 'Prescription-scan Medication Setup', desc: 'Faster medication entry from a label photo, with human review of every field.' },
+  { href: '/compare', title: 'Compare Medication Apps', desc: 'Honest, dated comparisons with Medisafe, EveryDose, Caring Village, Apple Health Medications and more.' },
   { href: '/what-is-kynthai', title: 'What is Kynthai?', desc: 'The family health app explained — features, pricing, and what it is not.' },
   { href: '/glossary', title: 'Glossary of Health Terms', desc: 'Plain-language definitions of common medication, adherence, and family-health terms.' },
   { href: '/vs/medisafe', title: 'Kynthai vs Medisafe', desc: 'How Kynthai compares to Medisafe for medication management and family care.' },
@@ -74,7 +79,7 @@ export default function LearnPage() {
         </h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          <span>By <strong className="text-slate-700">Chirag Koshti</strong>, Founder of Kynthai</span>
+          <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
           <span>Last updated: December 2, 2026</span>
           <span>·</span>

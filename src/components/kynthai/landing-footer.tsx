@@ -119,6 +119,8 @@ export function LandingFooter() {
               { label: 'Family Health Management', href: '/learn/family-health-management' },
               { label: 'Free Medication Reminder App', href: '/learn/free-medication-reminder-app' },
               { label: 'Sharing Care with Siblings', href: '/learn/sharing-medication-care-with-siblings' },
+              { label: 'Managing Medicines Remotely', href: '/learn/remote-parent-medication-management' },
+              { label: 'Missed-dose Alerts', href: '/learn/missed-dose-alerts-for-family-caregivers' },
               { label: 'All articles', href: '/learn' },
             ]}
           />
@@ -130,6 +132,10 @@ export function LandingFooter() {
               { label: 'Kynthai vs Medisafe', href: '/vs/medisafe' },
               { label: 'Kynthai vs MyTherapy', href: '/vs/mytherapy' },
               { label: 'Kynthai vs Pill Reminder', href: '/vs/pill-reminder' },
+              { label: 'Kynthai vs EveryDose', href: '/vs/everydose' },
+              { label: 'Kynthai vs Caring Village', href: '/vs/caring-village' },
+              { label: 'Kynthai vs Apple Health', href: '/vs/apple-health-medications' },
+              { label: 'All comparisons', href: '/compare' },
             ]}
           />
 

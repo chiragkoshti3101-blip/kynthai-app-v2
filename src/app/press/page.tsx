@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 const FAQS = [
   { q: 'What is Kynthai?', a: 'Kynthai is a web app for family medication reminders and caregiver coordination, built for adult children in the United States managing medications for aging parents. It is operated by Kynthai LLC, a Missouri limited liability company.' },
-  { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Koshti, based in Harrisonville, Missouri.' },
+  { q: 'Who founded Kynthai?', a: 'Kynthai was founded by Chirag Kosti, based in Harrisonville, Missouri.' },
   { q: 'Is Kynthai a web app or a phone app?', a: 'Kynthai is a web app. An optional Android APK may be available on the download page. There is no iOS app and no App Store or Google Play listing yet.' },
   { q: 'Is Kynthai free?', a: 'Yes. Kynthai offers a free consumer plan with medication reminders, interaction screening and up to 10 medications. Paid consumer plans start at ' + PLUS_MONTHLY_LABEL + '/month. Doctor, lab and employer offerings are separate.' },
 ]
@@ -40,7 +40,7 @@ export default function PressPage() {
         </h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-          <span>Last updated: December 2, 2026</span>
+          <span>Last updated: December 17, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -52,11 +52,13 @@ export default function PressPage() {
         <div className="mt-4 space-y-3 text-slate-600">
           <p><strong>Company:</strong> Kynthai LLC, a Missouri limited liability company</p>
           <p><strong>Headquarters:</strong> 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States</p>
-          <p><strong>Founder &amp; CEO:</strong> Chirag Koshti</p>
+          <p><strong>Founder &amp; CEO:</strong> Chirag Kosti</p>
           <p><strong>Website:</strong> <a href="https://kynthai.app" className="text-emerald-700 underline" target="_blank" rel="noopener noreferrer">kynthai.app</a></p>
           <p><strong>Category:</strong> Family Medication Management / Caregiver Coordination</p>
           <p><strong>Platforms:</strong> Web app only (browser-based). No native iOS or Android app is available yet.</p>
           <p><strong>Primary customer:</strong> Adult children in the United States managing medications for aging parents</p>
+          <p><strong>Launch status:</strong> Coming soon. New sign-in is temporarily paused while we prepare for launch; existing sessions remain valid.</p>
+          <p><strong>Positioning:</strong> The shared medication plan for US families — adult children and siblings see the same parent medication list, dose history and missed-dose alerts.</p>
         </div>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Product Description</h2>
@@ -89,7 +91,7 @@ export default function PressPage() {
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Founder Bio</h2>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          <strong>Chirag Koshti</strong> is the founder and CEO of Kynthai LLC, based in Harrisonville,
+          <strong>Chirag Kosti</strong> is the founder and CEO of Kynthai LLC, based in Harrisonville,
           Missouri. He built Kynthai to help adult children coordinate medication for aging parents.
           Kynthai does not claim a clinical advisory board, FDA approval or HIPAA compliance. Its
           clinical-safety position is simple: no diagnosis claims, AI output is labelled as preview and
@@ -100,6 +102,7 @@ export default function PressPage() {
         <div className="mt-4 space-y-3 text-slate-600">
           <p><strong>Logo:</strong> <a href="/logo.png" className="text-emerald-700 underline" target="_blank">PNG (512x512)</a> · <a href="/logo.svg" className="text-emerald-700 underline" target="_blank">SVG</a></p>
           <p><strong>App Icon:</strong> <a href="/icon-512.png" className="text-emerald-700 underline" target="_blank">PNG (512x512)</a> · <a href="/icon-192.png" className="text-emerald-700 underline" target="_blank">PNG (192x192)</a></p>
+          <p><strong>Product screenshot:</strong> <a href="/product-mobile.png" className="text-emerald-700 underline" target="_blank">PNG</a></p>
           <p><strong>OG Image:</strong> <a href="/og-image.png" className="text-emerald-700 underline" target="_blank">PNG (1200x630)</a></p>
           <p><strong>Brand Colors:</strong> Emerald Green (#059669), Slate (#1e293b), White (#ffffff)</p>
           <p><strong>Tagline:</strong> &quot;Your family&apos;s health, connected.&quot;</p>
@@ -120,7 +123,7 @@ export default function PressPage() {
           responsibility. When your parent misses a dose, you should know. When your child&apos;s
           prescription interacts with something else, you should be warned. Kynthai makes that
           possible.&quot;
-          <footer className="mt-2 text-sm not-italic text-slate-500">— Chirag Koshti, Founder &amp; CEO, Kynthai</footer>
+          <footer className="mt-2 text-sm not-italic text-slate-500">— Chirag Kosti, Founder &amp; CEO, Kynthai</footer>
         </blockquote>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Media Contact</h2>
@@ -136,6 +139,7 @@ export default function PressPage() {
           <li><Link href="/pricing" className="text-emerald-700 underline">Pricing</Link></li>
           <li><Link href="/features" className="text-emerald-700 underline">Features</Link></li>
           <li><Link href="/learn" className="text-emerald-700 underline">Learn Hub (14+ guides)</Link></li>
+          <li><Link href="/compare" className="text-emerald-700 underline">Compare Kynthai with other medication apps</Link></li>
           <li><Link href="/vs/medisafe" className="text-emerald-700 underline">Kynthai vs Medisafe</Link></li>
           <li><Link href="/what-is-kynthai" className="text-emerald-700 underline">What is Kynthai?</Link></li>
           <li><Link href="/glossary" className="text-emerald-700 underline">Glossary of Health Terms</Link></li>

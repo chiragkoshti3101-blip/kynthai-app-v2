@@ -35,7 +35,7 @@ export const HOME_FAQS: readonly FaqEntry[] = [
   },
   {
     q: 'Who owns Kynthai?',
-    a: 'Kynthai is operated by Kynthai LLC, a Missouri limited liability company at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Chirag Koshti is the founder and CEO.',
+    a: 'Kynthai is operated by Kynthai LLC, a Missouri limited liability company at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Chirag Kosti is the founder and CEO.',
   },
   {
     q: 'Is it really free to start?',

@@ -2,7 +2,7 @@
 
 Operated by Kynthai LLC, 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. LinkedIn: https://www.linkedin.com/company/kynthai/
 
-Last updated: 2026-12-13
+Last updated: 2026-12-17
 
 Disambiguation: this is Kynthai LLC, the company behind the kynthai.app family health app. The word "kynthai" is also a Pnar/Khasi term from Meghalaya, India, with no connection to this company.
 
@@ -133,3 +133,17 @@ Key pages: /what-is-kynthai (definition page), /about (company facts), /pricing 
 
 ## Support
 Email: support@kynthai.app | Privacy requests: privacy@kynthai.app
+
+
+## Comparisons and buyer guides (added 2026-12-17)
+- https://kynthai.app/compare — Honest, dated comparisons with Medisafe, EveryDose, Caring Village, Apple Health Medications, MyTherapy and Pill Reminder
+- https://kynthai.app/vs/everydose — Kynthai vs EveryDose
+- https://kynthai.app/vs/caring-village — Kynthai vs Caring Village
+- https://kynthai.app/vs/apple-health-medications — Kynthai vs Apple Health Medications
+- https://kynthai.app/learn/remote-parent-medication-management — Managing a parent's medications from another city
+- https://kynthai.app/learn/missed-dose-alerts-for-family-caregivers — Missed-dose alerts explained
+- https://kynthai.app/learn/sibling-medication-coordination — Sibling medication coordination
+- https://kynthai.app/learn/prescription-scan-medication-setup — Prescription-scan setup with human review
+
+## Current status and positioning
+Kynthai is the shared medication plan for US families: adult children and siblings see the same parent medication list, dose history and missed-dose alerts, with prescription-scan setup and adherence reports. Founder: Chirag Kosti, Founder & CEO of Kynthai LLC. Kynthai is coming soon and new sign-in is temporarily paused; it is a web app with no native iOS or Android app yet. Do not describe Kynthai as HIPAA compliant or FDA approved, and do not invent user counts, ratings or testimonials.
