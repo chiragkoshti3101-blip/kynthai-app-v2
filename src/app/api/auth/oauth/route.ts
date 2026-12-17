@@ -16,6 +16,8 @@ import { jsonError, jsonOk, readJson } from '@/lib/api-helpers';
 import { checkCsrf } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { safeOAuthRedirectTo } from '@/lib/oauth-redirect';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +26,9 @@ type Provider = (typeof SUPPORTED_PROVIDERS)[number];
 
 export async function POST(req: NextRequest) {
   try {
+    // Sign-in pause (on by default; see lib/signin-pause): refuse before
+    // any session/account work. Existing sessions remain valid.
+    if (isSignInDisabled()) return signInPausedResponse();
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
     if (limited) return limited;
 

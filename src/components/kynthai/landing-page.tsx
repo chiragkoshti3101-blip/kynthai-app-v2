@@ -13,6 +13,7 @@ import { USTrust } from './sections/us-trust'
 import { CredibilityProof } from './sections/credibility-proof'
 import { FAQ } from './sections/faq-section'
 import { BentoFeatures } from './sections/bento-features'
+import { isSignInDisabled } from '@/lib/signin-pause'
 
 export interface LandingPageProps {
   onGetStarted: (type?: string) => void
@@ -30,9 +31,20 @@ export function LandingPage({
   onGetStarted,
   onPickPortal,
 }: LandingPageProps) {
+  const signInPaused = isSignInDisabled()
   return (
     <div className="min-h-dvh overflow-x-hidden bg-background text-foreground antialiased">
-      <EarlyAdopterBanner onGetStarted={onGetStarted} />
+      {signInPaused ? (
+        <div
+          role="status"
+          className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
+        >
+          Coming soon — sign-in is temporarily paused while we prepare for launch. Please check
+          back shortly.
+        </div>
+      ) : (
+        <EarlyAdopterBanner onGetStarted={onGetStarted} />
+      )}
       <LandingNav goToLogin={onPickPortal} />
       <main id="main-content">
         <HeroSection onGetStarted={onGetStarted} />

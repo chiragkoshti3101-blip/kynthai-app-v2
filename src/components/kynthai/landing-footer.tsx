@@ -6,11 +6,13 @@ import { ContactEmail, ContactEmailText } from '@/components/kynthai/contact-ema
 import Link from 'next/link';
 import { KynthaiBrand } from './logo';
 import { Mail, ShieldCheck, HeartPulse, Twitter, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 /* ------------------------------------------------------------------ */
 /* LandingFooter — site footer with navigation links (client island)  */
 /* ------------------------------------------------------------------ */
 export function LandingFooter() {
+  const signInPaused = isSignInDisabled();
   const socials: Array<{ label: string; icon: typeof Twitter; href: string }> = [
   // Add official profiles here when accounts are live
 ];
@@ -95,13 +97,13 @@ export function LandingFooter() {
           <FooterColumn
             title="Product"
             links={[
-              { label: 'Open web app', href: '/download' },
+              ...(signInPaused ? [] : [{ label: 'Open web app', href: '/download' }]),
               { label: 'Pricing', href: '/pricing' },
               { label: 'Features', href: '/features' },
               { label: 'Medication Reminders', href: '/features/medication-reminders' },
               { label: 'How It Works', href: '/#how-it-works' },
               { label: 'FAQ', href: '/faq' },
-              { label: 'Family Portal', href: '/login' },
+              ...(signInPaused ? [] : [{ label: 'Family Portal', href: '/login' }]),
               { label: 'Medical disclaimer', href: '/medical-disclaimer' },
             ]}
           />
@@ -138,8 +140,12 @@ export function LandingFooter() {
               { label: 'Partner and employer plans', href: '/pricing' },
               { label: 'Doctor consultations', href: '/features/doctor-consultations' },
               { label: 'Lab test booking', href: '/features/lab-booking' },
-              { label: 'Doctor portal', href: '/login' },
-              { label: 'Lab portal', href: '/login' },
+              ...(signInPaused
+                ? []
+                : [
+                    { label: 'Doctor portal', href: '/login' },
+                    { label: 'Lab portal', href: '/login' },
+                  ]),
               { label: 'Press kit', href: '/press' },
               { label: 'About Kynthai', href: '/about' },
             ]}

@@ -15,6 +15,8 @@ import { isUserBlocked } from '@/lib/fraud-guard';
 import { isDemoSessionUser, isProductionEnvironment } from '@/lib/demo-policy';
 import { checkAccountLockout, recordFailedAttempt, resetLockout } from '@/lib/login-lockout';
 import { logger } from '@/lib/logger';
+import { isSignInDisabled } from '@/lib/signin-pause';
+import { signInPausedResponse } from '@/lib/signin-pause-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +32,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: NextRequest) {
   try {
+    // Sign-in pause (on by default; see lib/signin-pause): refuse before
+    // any session/account work. Existing sessions remain valid.
+    if (isSignInDisabled()) return signInPausedResponse();
     const limited = rateLimit(req, 10, 60000, { globalKey: true });
     if (limited) return limited;
     const distributed = await rateLimitProduction(req, 10, 60000);

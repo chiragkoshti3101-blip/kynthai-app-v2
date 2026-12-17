@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { isDemoLoginEnabled } from '@/lib/demo-mode'
+import { isSignInDisabled } from '@/lib/signin-pause'
 
 /* ------------------------------------------------------------------ */
 /* LandingNav — scroll-aware navigation bar (client island)           */
@@ -19,6 +20,7 @@ type NavLink =
   | { label: string; href?: never; onClick: () => void }
 
 export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => void }) {
+  const signInPaused = isSignInDisabled()
   const setScreen = useAppStore((s) => s.setScreen)
   const router = useRouter()
   const [scrolled, setScrolled] = React.useState(false)
@@ -33,10 +35,12 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    try {
-      router.prefetch('/login')
-      router.prefetch('/register')
-    } catch { /* ignore */ }
+    if (!isSignInDisabled()) {
+      try {
+        router.prefetch('/login')
+        router.prefetch('/register')
+      } catch { /* ignore */ }
+    }
     return () => window.removeEventListener('scroll', onScroll)
   }, [router])
 
@@ -50,7 +54,7 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
     { label: 'Pricing', href: '/pricing' },
     { label: 'Learn', href: '/learn' },
     { label: 'About', href: '/about' },
-    ...(isDemoLoginEnabled()
+    ...(!signInPaused && isDemoLoginEnabled()
       ? [{ label: 'Try the demo', href: '/login?demo=1' }]
       : []),
   ]
@@ -99,32 +103,40 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <Button
-            variant="outline"
-            size="ctaSecondary"
-            onClick={() => router.push('/download')}
-            className="rounded-full px-4 border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
-          >
-            Open web app
-          </Button>
-          <Button
-            variant="ghost"
-            size="ctaSecondary"
-            onClick={() => router.push('/login')}
-            className="rounded-full px-4"
-          >
-            <LogIn className="mr-1.5 h-4 w-4" />
-            Sign in
-          </Button>
-          <Button
-            variant="brand"
-            size="ctaSecondary"
-            onClick={() => goToLogin('patient')}
-            className="gap-1.5 px-5 shadow-md"
-          >
-            Start Free
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+          {signInPaused ? (
+            <span className="inline-flex min-h-11 items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              Coming soon
+            </span>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="ctaSecondary"
+                onClick={() => router.push('/download')}
+                className="rounded-full px-4 border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
+              >
+                Open web app
+              </Button>
+              <Button
+                variant="ghost"
+                size="ctaSecondary"
+                onClick={() => router.push('/login')}
+                className="rounded-full px-4"
+              >
+                <LogIn className="mr-1.5 h-4 w-4" />
+                Sign in
+              </Button>
+              <Button
+                variant="brand"
+                size="ctaSecondary"
+                onClick={() => goToLogin('patient')}
+                className="gap-1.5 px-5 shadow-md"
+              >
+                Start Free
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -181,24 +193,24 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
                 </button>
               )
             )}
-            <Link href="/download" onClick={() => setOpen(false)}>
-              <Button
-                variant="outline"
-                size="cta"
-                className="mt-2 w-full border-emerald-500/40"
-              >
-                Open web app
-              </Button>
-            </Link>
-            <Link href="/login" onClick={() => setOpen(false)}>
-              <Button
-                variant="brand"
-                size="cta"
-                className="mt-2 w-full"
-              >
-                Start Free
-              </Button>
-            </Link>
+            {signInPaused ? (
+              <p className="mt-2 flex min-h-11 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                Coming soon
+              </p>
+            ) : (
+              <>
+                <Link href="/download" onClick={() => setOpen(false)}>
+                  <Button variant="outline" size="cta" className="mt-2 w-full border-emerald-500/40">
+                    Open web app
+                  </Button>
+                </Link>
+                <Link href="/login" onClick={() => setOpen(false)}>
+                  <Button variant="brand" size="cta" className="mt-2 w-full">
+                    Start Free
+                  </Button>
+                </Link>
+              </>
+            )}
             </div>
           </motion.div>
         )}

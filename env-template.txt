@@ -76,6 +76,10 @@ NEXT_PUBLIC_ENABLE_HIPAA_MODE=true
 NEXT_PUBLIC_ENABLE_CCPA_MODE=true
 NEXT_PUBLIC_ENABLE_STRIPE_US=true
 NEXT_PUBLIC_ENABLE_DEMO=false
+# Sign-in pause (coming soon): sign-in/registration are PAUSED by default.
+# To re-enable, set BOTH of these to "false" (server + client) and redeploy:
+SIGNIN_DISABLED=true
+NEXT_PUBLIC_SIGNIN_DISABLED=true
 DEMO_ACCOUNT_PASSWORD=
 
 # ─── AI / ML ────────────────────────────────────────────────────────────────
