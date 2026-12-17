@@ -95,8 +95,10 @@ describe('escalation armed state (H6)', () => {
       recipientCount: 1,
     })
     expect(status.armed).toBe(false)
+    // Alerts are on every plan now — only consent blockers remain.
+    expect(status.planEntitled).toBe(true)
     expect(status.blockers.map((b) => b.code)).toEqual([
-      'plan_required', 'followup_consent_missing', 'sharing_consent_missing',
+      'followup_consent_missing', 'sharing_consent_missing',
     ])
   })
 
