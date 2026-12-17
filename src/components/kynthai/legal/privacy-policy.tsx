@@ -803,14 +803,6 @@ export function TermsOfService() {
 
       <SectionTitle icon={FileText}>10. Intellectual property</SectionTitle>
       <p>
-        <strong>Trademarks.</strong> &quot;Kynthai&quot; and the Kynthai logo are
-        trademarks of Kynthai LLC (trademark registration pending).
-        All other trademarks, service marks, trade names, product names, and
-        logos appearing in the service are the property of their respective
-        owners. Use of these marks does not imply endorsement, sponsorship, or
-        affiliation.
-      </p>
-      <p>
         <strong>Software &amp; content.</strong> Kynthai and all its software,
         design, branding, and original content are the intellectual property of
         Kynthai LLC. The software is built on open-source
