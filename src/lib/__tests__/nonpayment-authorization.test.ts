@@ -59,7 +59,7 @@ describe('prescription confidentiality and integrity', () => {
   it('consumes a legitimate invite without changing patient ownership', async () => {
     m.prescription.mockResolvedValue({ id: 'rx', patientId: user.id }); m.update.mockResolvedValue({})
     expect((await acceptInvite(req({ token: 'valid' }))).status).toBe(200)
-    expect(m.update.mock.calls[0][0].data).toEqual({ inviteStatus: 'accepted', inviteToken: null })
+    expect(m.update.mock.calls[0][0].data).toEqual({ inviteStatus: 'accepted', inviteToken: null, inviteToken_hash: null })
   })
   it('cannot bypass the verified clinical issuing workflow', async () => {
     expect((await createPrescription(req({ doctorId: 'impersonated', medications: [] }))).status).toBe(403)

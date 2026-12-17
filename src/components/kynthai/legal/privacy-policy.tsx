@@ -145,7 +145,7 @@ export function PrivacyPolicy() {
       <ul>
         <li>Sensitive health data is used and disclosed only for the purposes described in this policy, or with your explicit consent for anything beyond those purposes.</li>
         <li>You may request access to, amendment of, or restrictions on the use and disclosure of your health data (sensitive health data) at any time.</li>
-        <li>Health data is encrypted in transit with TLS 1.3; uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM.</li>
+        <li>Health data is encrypted in transit with TLS; uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM.</li>
         <li>Access to health data is restricted to authorised personnel on a need-to-know basis.</li>
         <li>Audit logs record all access to health data for security and compliance review.</li>
         <li>In the event of a breach involving unsecured sensitive health data, we will notify affected individuals and, where required, the FTC and applicable state regulators, without unreasonable delay — in no case later than 60 calendar days from discovery (consistent with the FTC Health Breach Notification Rule).</li>
@@ -183,11 +183,11 @@ export function PrivacyPolicy() {
         to the sensitivity of the data we process.
       </p>
       <ul>
-        <li><strong>Encryption in transit:</strong> All API and web traffic is protected with TLS 1.3.</li>
-        <li><strong>Encryption at rest for high-sensitivity data:</strong> Government-issued identity fields are encrypted with AES-256-GCM (256-bit key, 128-bit IV, 128-bit authentication tag) before being written. Data is decrypted only when required for a specific authorised operation.</li>
+        <li><strong>Encryption in transit:</strong> All API and web traffic is protected with TLS.</li>
+        <li><strong>Encryption at rest for high-sensitivity data:</strong> Government-issued identity fields are encrypted with AES-256-GCM (256-bit key, 96-bit IV, 128-bit authentication tag) before being written. Data is decrypted only when required for a specific authorised operation.</li>
         <li><strong>Encryption at rest — general health data:</strong> General health fields, including medications, lab results, AI chat logs, and prescription metadata, are protected by the application encryption layer using AES-256-GCM before persistence. Production deployments require a 256-bit ENCRYPTION_KEY and strict encrypted-column reads after migration verification.</li>
         <li><strong>Password storage:</strong> Passwords are hashed with bcrypt (cost factor 12).</li>
-        <li><strong>Session tokens:</strong> Authentication sessions use HTTP-only, Secure, SameSite cookies. Session tokens are HMAC-SHA256 hashed before storage. Session TTL is 30 days from last activity; if fewer than 7 days remain it is automatically extended. Password reset tokens expire after 30 minutes. You can end all sessions by logging out or changing your password.</li>
+        <li><strong>Session tokens:</strong> Authentication sessions use HTTP-only, Secure, SameSite cookies. Session tokens are HMAC-SHA256 hashed before storage. Sessions expire after 7 days. Password reset tokens expire after 30 minutes. You can end all sessions by logging out or changing your password.</li>
         <li><strong>Access control:</strong> Role-based access control restricts data access to authorised personnel on a need-to-know basis.</li>
         <li><strong>Audit logging:</strong> All access to health data is logged for security and compliance review.</li>
         <li><strong>Rate limiting:</strong> API rate limits are enforced to prevent abuse and credential-stuffing attacks.</li>
@@ -272,7 +272,7 @@ export function PrivacyPolicy() {
       <ul>
         <li>Sensitive health data is used and disclosed only for the purposes described in this policy, or with your explicit consent for anything beyond those purposes.</li>
         <li>You may request access to, amendment of, or restrictions on the use and disclosure of your health data (sensitive health data) at any time.</li>
-        <li>Health data is encrypted in transit with TLS 1.3; uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM.</li>
+        <li>Health data is encrypted in transit with TLS; uploaded documents and prescription images are additionally encrypted at rest with AES-256-GCM.</li>
         <li>Access to health data is restricted to authorised personnel on a need-to-know basis.</li>
         <li>Audit logs record all access to health data for security and compliance review.</li>
         <li>In the event of a breach involving unsecured sensitive health data, we will notify affected individuals and, where required, the FTC and applicable state regulators, without unreasonable delay — in no case later than 60 calendar days from discovery (consistent with the FTC Health Breach Notification Rule).</li>
@@ -309,7 +309,7 @@ export function PrivacyPolicy() {
               <td className="py-2">US</td>
             </tr>
             <tr className="border-b border-border/60">
-              <td className="py-2 pr-4"><strong>NVIDIA Corporation</strong> / NVIDIA NIM and <strong>OpenAI, Inc.</strong> (where configured)</td>
+              <td className="py-2 pr-4"><strong>NVIDIA Corporation</strong> / NVIDIA NIM, <strong>OpenAI, Inc.</strong>, and <strong>Cline</strong> (whichever provider is configured; requests are sent to one configured provider at a time)</td>
               <td className="py-2 pr-4">AI inference (chat, symptom analysis, drug-interaction checking, medicine identification, prescription scanning) and medicine web search</td>
               <td className="py-2 pr-4">Depending on the feature and your optional AI consent, submitted text, prescription images, medication and allergy details, and symptom descriptions may be sent to the configured provider with the AI request; output is returned to Kynthai. These inputs may contain identifying or sensitive health information, and Kynthai does not currently apply reliable de-identification to all inputs (including images) before inference. Provider retention and model-training controls depend on the applicable provider terms and configuration; do not assume data is de-identified or excluded from training unless verified for the active provider.</td>
               <td className="py-2">US</td>
@@ -339,8 +339,10 @@ export function PrivacyPolicy() {
         <strong>Cloud infrastructure providers</strong> (primary hosting, databases,
         object storage) operate under data-processing agreements with encryption-in-transit
         and access-control requirements. Government-issued identity fields (Tax ID/SSN)
-        are end-to-end encrypted before they reach storage, so cloud infrastructure providers cannot read
-        these values under strict data protection agreement requirements.
+        are application-layer encrypted before they reach storage, so the stored
+        values are ciphertext to the infrastructure provider. This is not
+        end-to-end encryption: Kynthai servers hold the key and decrypt when
+        an authorised operation requires the value.
       </p>
       <p>
         Doctors and labs you choose to consult or order from receive only the data

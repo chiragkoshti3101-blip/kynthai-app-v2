@@ -2,7 +2,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { PrismaClient } from '@prisma/client'
 import { encryptValue, hashValue } from './encryption'
 import {
+  decryptSensitiveFields,
   installEncryptionMiddleware,
+  isEncryptionTransitional,
   rewriteWhereForEncryption,
 } from './prisma-encryption-middleware'
 
@@ -138,5 +140,38 @@ describe('Prisma field-encryption extension', () => {
     const licenseArgs: Record<string, unknown> = { where: { licenseNumber: 'LIC-123' } }
     rewriteWhereForEncryption(licenseArgs, 'DoctorProfile')
     expect((licenseArgs.where as any).licenseNumber_hash).toBe(hashValue('LIC-123'))
+  })
+
+  it('fails closed by default: plaintext is not exposed without opt-in (H4)', () => {
+    const prev = process.env.ENCRYPTION_TRANSITIONAL
+    try {
+      delete process.env.ENCRYPTION_TRANSITIONAL
+      expect(isEncryptionTransitional()).toBe(false)
+      // REST adapter path: plaintext-only row reads back null.
+      expect(decryptSensitiveFields(
+        { name: 'Legacy Name', name_enc: null }, 'User',
+      ).name).toBeNull()
+      process.env.ENCRYPTION_TRANSITIONAL = 'false'
+      expect(isEncryptionTransitional()).toBe(false)
+      expect(decryptSensitiveFields(
+        { name: 'Legacy Name', name_enc: null }, 'User',
+      ).name).toBeNull()
+      // Explicit opt-in only.
+      process.env.ENCRYPTION_TRANSITIONAL = 'true'
+      expect(isEncryptionTransitional()).toBe(true)
+      expect(decryptSensitiveFields(
+        { name: 'Legacy Name', name_enc: null }, 'User',
+      ).name).toBe('Legacy Name')
+      // Encrypted value wins in every mode; shadow column never leaks.
+      delete process.env.ENCRYPTION_TRANSITIONAL
+      const out = decryptSensitiveFields(
+        { name: 'Legacy Name', name_enc: encryptValue('Real Name') }, 'User',
+      )
+      expect(out.name).toBe('Real Name')
+      expect(out.name_enc).toBeUndefined()
+    } finally {
+      if (prev === undefined) delete process.env.ENCRYPTION_TRANSITIONAL
+      else process.env.ENCRYPTION_TRANSITIONAL = prev
+    }
   })
 })

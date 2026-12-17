@@ -9,6 +9,7 @@ import { sendReminder } from '@/lib/notifications'
 import { clockParts, DEFAULT_TZ, isDueNow, resolveLocalInstant, resolvePatientTimezone } from '@/lib/reminder-clock'
 import { ensureTodayRemindersForAllActive, SCHEDULE_SELECT } from '@/lib/ensure-reminders'
 import { isMedicationDueOnDate, type MedicationScheduleFields } from '@/lib/medication-schedule'
+import { catchupDecision, lateMinutes } from '@/lib/reminder-staleness'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -170,6 +171,7 @@ async function run(req: NextRequest) {
     let scanned = 0
     let sent = 0
     let skipped = 0
+    let skippedStale = 0
     let failed = 0
     const channels: Record<string, number> = {}
 
@@ -223,20 +225,33 @@ async function run(req: NextRequest) {
 
         // M4 DST: resolveLocalInstant maps a nonexistent spring-forward
         // time to the first valid instant after the gap, so a 02:30 dose
-        // fires at 03:00 local instead of never.
+        // fires at 03:00 local instead of never. H11 staleness: catch-up
+        // never fires an hours-old dose as if it were due now, and late
+        // sends are labelled late (see reminder-staleness.ts). Escalation
+        // covers the older window. An expired snooze (M2) always re-alerts.
         const dueInstant = resolveLocalInstant(rowDate, reminder.time, patientTimezone)
-        const due = snoozeExpired || (mode === 'tick'
-          ? isDueNow(reminder.time, patientClock, 8) ||
-            (Number.isFinite(dueInstant) &&
-              dueInstant <= now.getTime() &&
-              now.getTime() - dueInstant <= 8 * 60_000)
-          : Number.isFinite(dueInstant)
-            ? dueInstant <= now.getTime()
-            : reminder.time <= patientClock.timeStr)
-        if (!due) {
+        const lateByInstant = Number.isFinite(dueInstant)
+          ? Math.floor((now.getTime() - dueInstant) / 60_000)
+          : null
+        const decision = snoozeExpired
+          ? 'send'
+          : mode === 'tick'
+            ? (isDueNow(reminder.time, patientClock, 8) ||
+                (lateByInstant !== null && lateByInstant >= 0 && lateByInstant <= 8)
+                ? 'send' : 'not-due')
+            : lateByInstant !== null
+              ? (lateByInstant < 0 ? 'not-due'
+                  : lateByInstant > 120 ? 'skip-stale'
+                  : lateByInstant > 15 ? 'send-late' : 'send')
+              : catchupDecision(reminder.time, patientClock.timeStr)
+        if (decision === 'not-due' || decision === 'skip-stale') {
+          if (decision === 'skip-stale') skippedStale++
           skipped++
           continue
         }
+        const lateBy = decision === 'send-late'
+          ? (lateByInstant !== null && lateByInstant > 0 ? lateByInstant : (lateMinutes(reminder.time, patientClock.timeStr) ?? 0))
+          : 0
 
         const recipients = recipientsFor(medication)
         if (recipients.length === 0) {
@@ -283,7 +298,7 @@ async function run(req: NextRequest) {
               reminder.time,
               {},
               dedupeKey,
-              { reminderId: reminder.id, medicationId: medication.id },
+              { reminderId: reminder.id, medicationId: medication.id, lateMinutes: lateBy },
             )
             const channel = route.channel || 'none'
             channels[channel] = (channels[channel] || 0) + 1
@@ -327,6 +342,7 @@ async function run(req: NextRequest) {
       due: scanned,
       sent,
       skipped,
+      skippedStale,
       failed,
       ensured,
       channels,

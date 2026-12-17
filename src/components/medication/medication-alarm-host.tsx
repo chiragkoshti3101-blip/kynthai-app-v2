@@ -28,6 +28,9 @@ import {
 } from '@/lib/alarm'
 import {
   scheduleNativeAlarm,
+  cancelNativeAlarm,
+  nativeAlarmId,
+  NATIVE_ALARM_HORIZON_DAYS,
   ensureNativeNotificationPermission,
   bindNativeNotificationOpen,
   isNativeShell,
@@ -57,12 +60,6 @@ function formatTime12(t: string) {
   const suffix = h >= 12 ? 'PM' : 'AM'
   h = h % 12 || 12
   return `${h}:${m[2]} ${suffix}`
-}
-
-function hashId(s: string): number {
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
-  return h
 }
 
 async function getCsrf(): Promise<string | null> {
@@ -135,6 +132,11 @@ export function MedicationAlarmHost({
   const alarmTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const scheduleRef = React.useRef<() => void>(() => {})
   const recorded = React.useRef<Set<string>>(new Set())
+  // H12: native alarms scheduled for today's rows, so taken/skip/delete can
+  // cancel exactly those OS alarms instead of leaving them to ring.
+  const scheduledNative = React.useRef<Set<string>>(new Set())
+  const horizonNative = React.useRef<Set<string>>(new Set())
+  const horizonFetchedAt = React.useRef(0)
   const escalated = React.useRef<Set<string>>(new Set())
   // Mirror of `reminders` for event listeners that would otherwise close over
   // stale state — lets push/deep-link/native alarms hydrate real med ids.
@@ -374,7 +376,8 @@ export function MedicationAlarmHost({
       try {
         const at = new Date(Date.now() + Math.max(0, ms))
         const medName = r.medication?.name ?? 'Medication'
-        const nid = Math.abs(hashId(r.id)) % 2000000000
+        const nid = nativeAlarmId(r.id)
+        scheduledNative.current.add(r.id)
         void scheduleNativeAlarm({
           id: nid,
           // FIX #23: keep the lock screen generic; the med name rides in the
@@ -456,8 +459,107 @@ export function MedicationAlarmHost({
     }
   }, [alarmTarget])
 
+  // H12: cancel OS alarms for rows that left pending (taken/skipped in
+  // another view, medication deleted/deactivated, schedule edited).
+  React.useEffect(() => {
+    if (isDemo) return
+    const pendingIds = new Set(
+      reminders.filter((r) => r.status === 'pending').map((r) => r.id),
+    )
+    for (const id of [...scheduledNative.current]) {
+      if (!pendingIds.has(id)) {
+        scheduledNative.current.delete(id)
+        void cancelNativeAlarm(nativeAlarmId(id))
+      }
+    }
+  }, [reminders, isDemo])
+
+  // H12 rolling horizon: schedule native alarms for the next
+  // NATIVE_ALARM_HORIZON_DAYS-1 days too, so not opening the app tomorrow
+  // does not mean no on-device alarms. The reminders API auto-creates
+  // schedule-correct rows for a future date. Reconciles cancellations for
+  // horizon rows that disappear (med deleted / schedule changed).
+  React.useEffect(() => {
+    if (isDemo || !isNativeShell() || !remindersEnabled) return
+    if (Date.now() - horizonFetchedAt.current < 60_000) return
+    horizonFetchedAt.current = Date.now()
+    let cancelled = false
+    void (async () => {
+      const scopes: (string | null)[] = familyMemberIds?.length
+        ? familyMemberIds
+        : familyMemberId
+          ? [familyMemberId]
+          : userId
+            ? [null]
+            : []
+      if (!scopes.length) return
+      const seen = new Set<string>()
+      for (let offset = 1; offset < NATIVE_ALARM_HORIZON_DAYS; offset++) {
+        const day = new Date()
+        day.setDate(day.getDate() + offset)
+        const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+        for (const scope of scopes) {
+          try {
+            const qs = new URLSearchParams({ date })
+            if (scope) qs.set('familyMemberId', scope)
+            else if (userId) qs.set('userId', userId)
+            const res = await fetch(`/api/reminders?${qs.toString()}`, {
+              credentials: 'include',
+            })
+            if (!res.ok || cancelled) continue
+            const raw = await res.json()
+            const rows: HostReminder[] = Array.isArray(raw)
+              ? raw
+              : Array.isArray(raw?.data)
+                ? raw.data
+                : Array.isArray(raw?.reminders)
+                  ? raw.reminders
+                  : []
+            for (const r of rows) {
+              if (r.status !== 'pending') continue
+              if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) continue
+              const [hh, mm] = r.time.split(':').map(Number)
+              const at = new Date(day)
+              at.setHours(hh, mm, 0, 0)
+              if (at.getTime() <= Date.now()) continue
+              seen.add(r.id)
+              horizonNative.current.add(r.id)
+              void scheduleNativeAlarm({
+                id: nativeAlarmId(r.id),
+                title: 'Medication reminder',
+                body: `Dose due · ${formatTime12(r.time)}`,
+                at,
+                medName: r.medication?.name ?? 'Medication',
+                extra: {
+                  medicationId: r.medication?.id || '',
+                  reminderId: r.id,
+                  time: r.time,
+                },
+              })
+            }
+          } catch {
+            /* best-effort horizon */
+          }
+        }
+      }
+      if (cancelled) return
+      for (const id of [...horizonNative.current]) {
+        if (!seen.has(id)) {
+          horizonNative.current.delete(id)
+          void cancelNativeAlarm(nativeAlarmId(id))
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [reminders, isDemo, remindersEnabled, userId, familyMemberId, familyMemberIds])
+
   const handleAction = async (reminder: HostReminder, status: 'taken' | 'skipped') => {
     stopAllRingtones()
+    // H12: a taken/skipped dose must not ring again from the OS alarm.
+    scheduledNative.current.delete(reminder.id)
+    void cancelNativeAlarm(nativeAlarmId(reminder.id))
     if (alarmTimer.current) clearTimeout(alarmTimer.current)
     escalated.current.add(reminder.id) // don't escalate after explicit action
     setAlarmTarget(null)

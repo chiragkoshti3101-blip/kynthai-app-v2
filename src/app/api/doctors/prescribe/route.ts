@@ -10,6 +10,7 @@ import { hasConsentedAppointmentLink } from '@/lib/treatment-relationship'
 import { US_STATES } from '@/lib/patient-verify'
 import { sendInvite, sendFollowUp, sendNotification } from '@/lib/notifications'
 import { logger } from '@/lib/logger'
+import { hashBearerToken } from '@/lib/bearer-token'
 export const dynamic = 'force-dynamic'
 
 // GET /api/doctors/prescribe — list prescription history for this doctor.
@@ -220,7 +221,9 @@ export async function POST(req: NextRequest) {
   const prescriptionData = {
     doctorId: profile.id, patientId: patient.id, notes: sanitizeText(body.notes, 2000),
     medications: JSON.stringify(cleanedMeds.map((medication, index) => ({ id: medicationData[index].id, ...medication }))),
-    inviteToken, inviteStatus: 'sent', inviteExpiresAt, followUpDate: followUpAt,
+    // H4: digest at rest only; plaintext lives in the issued invite link.
+    inviteToken: null, inviteToken_hash: hashBearerToken(inviteToken),
+    inviteStatus: 'sent', inviteExpiresAt, followUpDate: followUpAt,
   }
   const records = [
     ...medicationData.map(data => ({ model: 'medication', data })),

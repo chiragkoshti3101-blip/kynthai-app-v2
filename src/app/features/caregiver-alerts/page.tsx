@@ -91,7 +91,7 @@ export default function CaregiverAlertsPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Privacy & security</h2>
         <p className="mt-4 leading-relaxed text-slate-600">
           Caregiver access is role-based. Caretakers see only the data necessary for care coordination
-          (adherence, missed doses, upcoming medications). Health data is encrypted in transit (TLS 1.3)
+          (adherence, missed doses, upcoming medications). Health data is encrypted in transit (TLS)
           and at rest (AES-256-GCM). You can revoke caretaker access at any time from your account settings.
         </p>
 

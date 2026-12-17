@@ -50,7 +50,7 @@ const FEATURES = [
   },
   {
     title: 'Use Kynthai in your browser',
-    body: 'Kynthai is currently a web app. Open kynthai.app in a browser; there is no native iOS or Android app yet.',
+    body: 'Kynthai is a web app — open kynthai.app in a browser. An optional Android APK may be available on the download page for on-device dose alarms. There is no iOS app and no App Store or Google Play listing yet.',
     href: '/download',
   }
 ]

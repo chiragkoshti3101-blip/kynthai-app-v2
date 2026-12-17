@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { logAudit } from '@/lib/auth'
 import { rateLimit } from '@/lib/security'
 import { requireAuth, jsonError, jsonOk } from '@/lib/api-helpers'
-import crypto from 'crypto'
+import { bearerTokenWhere } from '@/lib/bearer-token'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,8 +33,8 @@ export async function GET(
   const { token } = await params
   if (!token) return jsonError('Share token required', 400)
 
-  const booking = await db.labBooking.findUnique({
-    where: { shareToken: token },
+  const booking = await db.labBooking.findFirst({
+    where: bearerTokenWhere('shareToken_hash', 'shareToken', token) as any,
     include: {
       lab: true,
       patient: { select: { id: true, name: true, email: true } },

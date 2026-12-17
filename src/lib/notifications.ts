@@ -594,16 +594,20 @@ export async function sendReminder(
   scheduledTime: string,
   overrides: Partial<NotificationTarget> = {},
   dedupeKey?: string,
-  extraData?: { reminderId?: string; medicationId?: string },
+  extraData?: { reminderId?: string; medicationId?: string; lateMinutes?: number },
 ): Promise<RouteResult> {
   const target = { ...(await loadUserTarget(userId)), ...overrides }
   const safeData = privacySafeReminderPushData(
     { scheduledTime },
   { reminderId: extraData?.reminderId, medicationId: extraData?.medicationId },
   )
+  const late = extraData?.lateMinutes ?? 0
   return sendNotification(target, {
     title: 'Medication reminder',
-    body: `A dose is due now · ${scheduledTime}. Tap to open.`,
+    // H11: a catch-up reminder must say it is late, never imply "due now".
+    body: late > 15
+      ? `Late reminder: a dose was due at ${scheduledTime}. Check whether it was already taken before taking it.`
+      : `A dose is due now · ${scheduledTime}. Tap to open.`,
     type: 'reminder',
     data: safeData,
     dedupeKey,

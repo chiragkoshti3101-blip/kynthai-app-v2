@@ -1,4 +1,5 @@
 import { db } from './db'
+import { matchesBearerToken } from './bearer-token'
 
 export type FamilyMemberRole = 'owner' | 'caretaker' | 'viewer' | 'patient'
 
@@ -158,5 +159,6 @@ export async function verifyRelationshipToken(
   })
   if (!member) return false
   const m = member as unknown as Record<string, string | null>
-  return m.inviteToken === token || m.relationVerificationToken === token
+  return m.inviteToken === token ||
+    matchesBearerToken(token, m.relationVerificationToken_hash, m.relationVerificationToken)
 }
