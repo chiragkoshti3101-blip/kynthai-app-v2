@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { FoundingWaitlistForm } from './founding-waitlist-form';
 
 /**
- * Founding-family offer (replaces the old half-price launch offer).
+ * Founding-family offer (replaces the old half-price intro pricing).
  * First 100 US families on the waitlist: priority launch access,
  * 3 months of Family Pro free at launch, personal setup help.
  * Standard pricing after that — no intro-rate doubling.

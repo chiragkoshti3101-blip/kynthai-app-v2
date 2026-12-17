@@ -176,7 +176,7 @@ async function resolveMedications(
 }
 
 async function runScreening(
-  user: { id: string; aiTrainingConsent?: boolean; isDemo?: boolean },
+  user: { id: string; aiTrainingConsent?: boolean; isDemo?: boolean; subscriptionTier?: string; consentAccepted?: boolean; dataProcessingConsent?: boolean },
   medications: string[],
   allergies: string | null,
 ) {
@@ -216,7 +216,7 @@ async function runScreening(
     isAiAvailable() &&
     (user.aiTrainingConsent === true ||
       (user.isDemo === true && process.env.NODE_ENV !== 'production'));
-  if (mayExplain && result.interactions.length > 0 && !(await checkAiTier(user, 'interaction explanation'))) {
+  if (mayExplain && result.interactions.length > 0 && !(await checkAiTier(user as never, 'interaction explanation'))) {
     try {
       const explanation = await explainFindings(result);
       if (explanation) {

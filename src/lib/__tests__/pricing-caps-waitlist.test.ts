@@ -11,7 +11,8 @@ describe('Raj-approved pricing 2026-12-17', () => {
   it('Plus and Family Pro standard prices, no intro doubling', () => {
     expect(PRICING.USD.plus).toEqual({ monthly: 9.99, yearly: 79 })
     expect(PRICING.USD.family_pro).toEqual({ monthly: 19.99, yearly: 149 })
-    expect(EARLY_ADOPTER_PRICING.USD).toEqual(PRICING.USD)
+    expect(EARLY_ADOPTER_PRICING.USD.individual).toEqual(PRICING.USD.plus)
+    expect(EARLY_ADOPTER_PRICING.USD.family).toEqual(PRICING.USD.family_pro)
     expect(EARLY_ADOPTER_INTRO_MONTHS).toBe(0)
   })
   it('fair-use caps per unit-economics report', () => {
