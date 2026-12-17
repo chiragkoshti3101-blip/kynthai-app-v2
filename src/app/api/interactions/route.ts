@@ -6,6 +6,7 @@ import {
   requireAuthWithCsrf,
   jsonError,
   readJson,
+  checkAiTier,
 } from '@/lib/api-helpers';
 import { logAudit } from '@/lib/auth';
 import { sanitizeText, rateLimit } from '@/lib/security';
@@ -208,14 +209,14 @@ async function runScreening(
     }
   }
 
-  // LLM explanation only — never findings, never metered, and only with
-  // AI-processing consent. Any failure leaves the deterministic result
-  // untouched.
+  // LLM explanation only — never findings. Deterministic screening is
+  // unmetered; the optional explanation counts against the AI allowance.
+  // Any failure leaves the deterministic result untouched.
   const mayExplain =
     isAiAvailable() &&
     (user.aiTrainingConsent === true ||
       (user.isDemo === true && process.env.NODE_ENV !== 'production'));
-  if (mayExplain && result.interactions.length > 0) {
+  if (mayExplain && result.interactions.length > 0 && !(await checkAiTier(user, 'interaction explanation'))) {
     try {
       const explanation = await explainFindings(result);
       if (explanation) {
@@ -235,6 +236,7 @@ async function explainFindings(result: ScreeningResult): Promise<string | null> 
     .join('\n');
   const completion = await withAiTimeout(
     createChatCompletion({
+      max_tokens: 250,
       messages: [
         {
           role: 'system',

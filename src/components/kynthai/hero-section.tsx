@@ -6,6 +6,7 @@ import { HeroCarePreview } from './hero-care-preview';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { isSignInDisabled } from '@/lib/signin-pause';
+import { FoundingWaitlistForm } from './founding-waitlist-form';
 
 function HeroReveal({
   children,
@@ -112,6 +113,13 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             </p>
           </HeroReveal>
 
+          {signInPaused ? (
+            <HeroReveal>
+              <div className="mt-6 sm:mt-8" id="founding-waitlist">
+                <FoundingWaitlistForm />
+              </div>
+            </HeroReveal>
+          ) : (
           <HeroReveal>
             <div className="mt-6 flex w-full max-w-md flex-col gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:items-center">
               <GetStartedButton onGetStarted={onGetStarted} />
@@ -128,6 +136,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               </Button>
             </div>
           </HeroReveal>
+          )}
 
           <HeroReveal>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-medium text-muted-foreground sm:mt-6 sm:gap-x-5 sm:text-sm">
@@ -141,9 +150,9 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
               {signInPaused ? (
                 <>
-                  <span className="font-semibold text-foreground">Coming soon</span>
+                  <span className="font-semibold text-foreground">Founding families open</span>
                   <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
-                  <span>Sign-in opens soon</span>
+                  <span>Sign-in opens after founding access</span>
                 </>
               ) : (
                 <>

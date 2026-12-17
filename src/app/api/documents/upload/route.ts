@@ -19,6 +19,8 @@ import {
   UPLOAD_DAILY_MAX_BYTES,
 } from '@/lib/upload-validation';
 import { logAudit } from '@/lib/auth';
+import { entitlementsFor } from '@/lib/entitlements';
+import { resolveUsageAccount } from '@/lib/usage-caps';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // absolute ceiling; per-type caps in upload-validation
 const ALLOWED_TYPES = [
@@ -160,6 +162,22 @@ export async function POST(req: NextRequest) {
     if (todays.length >= UPLOAD_DAILY_MAX_FILES || todaysBytes + file.size > UPLOAD_DAILY_MAX_BYTES) {
       return NextResponse.json(
         { error: 'Daily upload limit reached. Try again tomorrow.', code: 'UPLOAD_QUOTA_EXCEEDED' },
+        { status: 429 }
+      );
+    }
+
+    // Fair-use storage quota per plan (250MB Free / 2GB Plus / 10GB Family,
+    // pooled on the family owner for Family Pro members).
+    const tierRow = await db.user.findUnique({ where: { id: user.id }, select: { subscriptionTier: true } });
+    const usageAccount = await resolveUsageAccount({ id: user.id, subscriptionTier: tierRow?.subscriptionTier });
+    const storageCap = entitlementsFor(usageAccount.tier).monthlyCaps.storageBytes;
+    const stored = await db.medicalDocument.aggregate({
+      where: { uploadedById: usageAccount.accountId },
+      _sum: { fileSize: true },
+    });
+    if ((stored._sum.fileSize ?? 0) + file.size > storageCap) {
+      return NextResponse.json(
+        { error: 'Storage limit for your plan reached. Delete old documents or upgrade for more storage.', code: 'STORAGE_QUOTA_EXCEEDED', limitReached: true },
         { status: 429 }
       );
     }

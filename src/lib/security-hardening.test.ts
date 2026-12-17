@@ -111,9 +111,12 @@ describe('Stripe amount-to-tier verification', () => {
       legacyAmountMatchesTier(LEGACY_PRICING.USD.family_pro.monthly, 'usd', 'family_pro')
     ).toBe(true);
 
-    // Legacy amounts must NOT satisfy the standard check, otherwise the new
-    // Individual price ($19.99 == legacy Family price) would grant Family.
-    expect(amountMatchesTier(LEGACY_PRICING.USD.plus.monthly, 'usd', 'plus')).toBe(false);
+    // Legacy yearly amounts must NOT satisfy the standard check.
+    expect(amountMatchesTier(LEGACY_PRICING.USD.plus.yearly, 'usd', 'plus')).toBe(false);
+    expect(amountMatchesTier(LEGACY_PRICING.USD.family_pro.yearly, 'usd', 'family_pro')).toBe(false);
+    // Legacy monthly now equals standard monthly (2026-12-17 repricing),
+    // so it verifies as standard — same tier, no underpay.
+    expect(amountMatchesTier(LEGACY_PRICING.USD.plus.monthly, 'usd', 'plus')).toBe(true);
 
     // Cross-tier underpay stays rejected on the legacy path too.
     expect(

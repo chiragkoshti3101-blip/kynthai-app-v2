@@ -11,8 +11,9 @@ import { REQUIRED_DOCUMENTS, screenProviderWithAi, serializeScreen } from '@/lib
 
 export const dynamic = 'force-dynamic';
 
+// consultationFee is stored in cents everywhere; display in dollars.
 function displayFee(cents: number): number {
-  return cents >= 1000 ? Math.round((cents / 100) * 100) / 100 : cents;
+  return Math.round(cents) / 100;
 }
 
 // GET /api/doctors

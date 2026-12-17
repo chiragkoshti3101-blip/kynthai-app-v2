@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createChatCompletion, isAiAvailable, choicesOf } from '@/lib/nvidia'
 import { requireAuth, requireAuthWithCsrf, jsonError, readJson, checkAiConsent } from '@/lib/api-helpers'
 import { canAccessFeature } from '@/lib/entitlements'
+import { reserveMonthlyCap } from '@/lib/usage-caps'
 import { scanReviewIssues } from '@/lib/scan-review'
 import { logAudit } from '@/lib/auth'
 import { getIp, rateLimit } from '@/lib/security'
@@ -113,10 +114,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAiAvailable()) return NextResponse.json({ scan: null, message: 'AI prescription scanning requires NVIDIA_API_KEY in .env' })
+    const capErr = await reserveMonthlyCap(user, 'vision')
+    if (capErr) return capErr
     
     const aiResponse = await withAiTimeout(
       createChatCompletion({
-
+        max_tokens: 600,
         messages: [
           {
             role: 'user',

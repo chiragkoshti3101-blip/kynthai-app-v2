@@ -25,9 +25,10 @@ export const dynamic = 'force-dynamic';
  * silent fallback to a one-time charge or the wrong price. Tier is
  * granted only by the webhook after payment.
  *
- * Body: { tier: 'plus'|'family_pro'|'family', cycle: 'monthly'|'yearly',
- *         checkoutFounder?: boolean }
- * Founder checkout is monthly-only and requires the founder Price ID.
+ * Body: { tier: 'plus'|'family_pro'|'family', cycle: 'monthly'|'yearly' }
+ * Standard pricing only (amounts canonical in currency.ts).
+ * checkoutFounder is ignored for new checkouts; founder Price IDs remain
+ * only so grandfathered renewals verify in the webhook.
  */
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req);
@@ -52,10 +53,8 @@ export async function POST(req: NextRequest) {
     const tier = tierFromClaim(body.tier ?? body.type);
     if (!tier) return jsonError('tier must be plus or family_pro', 400);
 
-    const founder = body.checkoutFounder === true;
-    // Founder/launch pricing is monthly-only; never silently bill yearly
-    // at a founder monthly price or vice versa.
-    const cycle = founder ? 'monthly' : parseBillingCycle(body.cycle ?? body.billingCycle);
+    const founder = false;
+    const cycle = parseBillingCycle(body.cycle ?? body.billingCycle);
     if (!cycle) return jsonError('cycle must be monthly or yearly', 400);
 
     if (!subscriptionsEnabled()) {

@@ -6,7 +6,7 @@ import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEA
 export const metadata: Metadata = {
   title: 'Caregiver Alerts — Keep Family in the Loop on Missed Doses',
   description:
-    'Kynthai caregiver alerts: escalate missed doses, share adherence data, and coordinate care across family members. Family Pro plan.',
+    'Kynthai caregiver alerts: escalate missed doses, share adherence data, and coordinate care across family members. Included on every plan.',
   alternates: { canonical: 'https://kynthai.app/features/caregiver-alerts' },
   openGraph: {
     title: 'Kynthai Caregiver Alerts',
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 }
 
 const STATUS = [
-  { feature: 'Missed-dose escalation alerts', status: 'Live', note: 'Family Pro plan' },
+  { feature: 'Missed-dose escalation alerts', status: 'Live', note: 'Every plan: 1 caregiver on Free/Plus, unlimited on Family Pro' },
   { feature: 'Caretaker dashboard', status: 'Live', note: 'Family Pro plan' },
   { feature: 'Family adherence leaderboard', status: 'Live', note: 'Family Pro plan' },
   { feature: 'SOS emergency alerts', status: 'Live', note: 'Family Pro plan' },
@@ -54,7 +54,7 @@ export default function CaregiverAlertsPage() {
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-slate-700">
           <li>Create up to 4 family member profiles under one account.</li>
           <li>Assign a caretaker role to family members who should receive alerts.</li>
-          <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
+          <li>A dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Caretakers can view adherence history, upcoming doses, and missed-dose trends on the dashboard.</li>
           <li>SOS emergency alerts can be triggered manually to notify all linked caretakers and doctors.</li>
         </ol>

@@ -19,7 +19,7 @@ import {
  * hard-coding, or re-run the generator for llms files.
  */
 const PRICE_LITERAL =
-  /\b(?:19\.99|39\.99|9\.99|99\.99|199\.99|399\.99|29\.99|299\.99|119\.00|249\.00)\b|\$(?:119|249)\b/
+  /\b(?:19\.99|39\.99|9\.99|99\.99|199\.99|399\.99|29\.99|299\.99|119\.00|249\.00|79\.00|149\.00)\b|\$(?:119|249|79|149)\b/
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -31,7 +31,6 @@ function usdBlock(name) {
 }
 
 const pricing = usdBlock('PRICING')
-const legacy = usdBlock('LEGACY_PRICING')
 const label = n => `$$${n}` // $$ escapes to a literal $ in replace()
 
 const replacements = [
@@ -40,19 +39,13 @@ const replacements = [
     `$1${label(pricing.plus.monthly)}/month or ${label(pricing.plus.yearly)}/year`],
   [/^(- Family Pro:.*— )\$[0-9.]+\/month or \$[0-9.]+\/year$/m,
     `$1${label(pricing.family_pro.monthly)}/month or ${label(pricing.family_pro.yearly)}/year`],
-  [/^(- Launch offer \(new customers\): )\$[0-9.]+\/month Plus and \$[0-9.]+\/month Family Pro/m,
-    `$1${label(legacy.plus.monthly)}/month Plus and ${label(legacy.family_pro.monthly)}/month Family Pro`],
-  [/^(- Existing Founding Members: keep the )\$[0-9.]+\/mo Individual and \$[0-9.]+\/mo Family/m,
-    `$1${label(legacy.plus.monthly)}/mo Individual and ${label(legacy.family_pro.monthly)}/mo Family`],
   // llms-full.txt table + prose
   [/^(\| Plus \| )\$[0-9.]+( \| )\$[0-9.]+( \|)/m,
     `$1${label(pricing.plus.monthly)}$2${label(pricing.plus.yearly)}$3`],
   [/^(\| Family Pro \| )\$[0-9.]+( \| )\$[0-9.]+( \|)/m,
     `$1${label(pricing.family_pro.monthly)}$2${label(pricing.family_pro.yearly)}$3`],
-  [/^(Launch offer: first 3 months at )\$[0-9.]+( \(Plus\) or )\$[0-9.]+( \(Family Pro\))/m,
-    `$1${label(legacy.plus.monthly)}$2${label(legacy.family_pro.monthly)}$3`],
-  [/(\*\*How much does Kynthai cost\?\*\* Free tier; Plus at )\$[0-9.]+\/month or \$[0-9.]+\/year; Family Pro at \$[0-9.]+\/month or \$[0-9.]+\/year\. A three-month launch price of \$[0-9.]+ \/ \$[0-9.]+/,
-    `$1${label(pricing.plus.monthly)}/month or ${label(pricing.plus.yearly)}/year; Family Pro at ${label(pricing.family_pro.monthly)}/month or ${label(pricing.family_pro.yearly)}/year. A three-month launch price of ${label(legacy.plus.monthly)} / ${label(legacy.family_pro.monthly)}`],
+  [/(\*\*How much does Kynthai cost\?\*\* Free tier with missed-dose alert to 1 caregiver; Plus at )\$[0-9.]+\/month or \$[0-9.]+\/year; Family Pro at \$[0-9.]+\/month or \$[0-9.]+\/year/,
+    `$1${label(pricing.plus.monthly)}/month or ${label(pricing.plus.yearly)}/year; Family Pro at ${label(pricing.family_pro.monthly)}/month or ${label(pricing.family_pro.yearly)}/year`],
 ]
 
 for (const rel of ['public/llms.txt', 'public/llms-full.txt']) {

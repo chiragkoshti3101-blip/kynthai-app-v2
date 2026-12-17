@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
-import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, LEGACY_FAMILY_MONTHLY_LABEL, LEGACY_PLUS_MONTHLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
+import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export const metadata: Metadata = {
   title: 'Press Kit — Kynthai Media Resources',
   description:
@@ -81,7 +81,7 @@ export default function PressPage() {
           <li>Free tier: 1 member, up to 10 medications, 3 AI chats/day, all reminders</li>
           <li>Plus plan: {PLUS_MONTHLY_LABEL}/month or {PLUS_YEARLY_LABEL}/year (unlimited medications, AI chat, interaction checks)</li>
           <li>Family Pro: {FAMILY_MONTHLY_LABEL}/month or {FAMILY_YEARLY_LABEL}/year (up to 4 members, caretaker dashboard, missed-dose escalation)</li>
-          <li>Launch pricing: {LEGACY_PLUS_MONTHLY_LABEL}/month Plus, {LEGACY_FAMILY_MONTHLY_LABEL}/month Family Pro for first 3 months</li>
+          <li>Founding families: first 100 US families on the waitlist get 3 months of Family Pro free at launch</li>
           <li>Primary customer: adult children in the United States managing medications for aging parents</li>
           <li>Kynthai does not publish user counts, ratings or customer testimonials until they can be verified</li>
           <li>Medication adherence improves by up to 50% with reminder apps (WHO)</li>

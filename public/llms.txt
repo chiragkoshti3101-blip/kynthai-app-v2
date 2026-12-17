@@ -39,11 +39,11 @@ Kynthai is a health-management platform operated by Kynthai LLC. It brings toget
 - Diagnostic labs offering home-sample booking, where available
 
 ## Plans & Pricing (USD)
-- Free: 1 member, up to 10 medications, 3 AI chats/day, all reminders — $0/month
-- Plus: Unlimited medications, unlimited AI Health Chat, unlimited medicine identification and prescription scanning, interaction checks, weekly insights, priority support — $19.99/month or $119/year
-- Family Pro: Everything in Plus for up to 4 member profiles, caretaker dashboard and live alerts, escalation for unconfirmed doses, shared lab reports — $39.99/month or $249/year
-- Launch offer (new customers): $9.99/month Plus and $19.99/month Family Pro for the first 3 months, then standard monthly pricing. Launch pricing is monthly-only.
-- Existing Founding Members: keep the $9.99/mo Individual and $19.99/mo Family rate they subscribed at — honoured for as long as their subscription stays active
+- Free: 1 member, up to 10 medications, 3 AI chats/day, all reminders, missed-dose alert to 1 caregiver, AI medicine search 10/month — $0/month
+- Plus: Unlimited medications, missed-dose alerts to 1 caregiver, AI Health Chat 300/month fair use, prescription scanning + pill identification 30/month, AI medicine search 30/month, interaction checks, weekly insights, priority support — $9.99/month or $79/year
+- Family Pro: Everything in Plus for up to 4 member profiles with pooled fair use (AI chat 600/month, scan+pill 60/month, AI search 60/month), caretaker dashboard, missed-dose alerts to unlimited caregivers, escalation for unconfirmed doses, shared lab reports — $19.99/month or $149/year
+- Founding families: first 100 US families on the waitlist get priority launch access, 3 months of Family Pro free at launch, and personal setup help. No intro-rate doubling.
+- Existing grandfathered members keep the rate they subscribed at while their subscription stays active
 - Prices exclude taxes, which are shown at checkout where applicable
 
 ## Competitive Differentiation

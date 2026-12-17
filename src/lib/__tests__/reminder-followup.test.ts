@@ -199,11 +199,11 @@ it('yields after a complete account page and resumes without leaking account ide
   expect(m.send).not.toHaveBeenCalled()
 })
 
-it('does not escalate when the owner plan excludes missed-dose alerts (H6/H10)', async () => {
+it('escalates on Plus too — missed-dose alerts are on every plan (1 caregiver)', async () => {
   m.user.findMany.mockResolvedValue([user('one', { subscriptionTier: 'plus' })])
   m.user.findUnique.mockImplementation(async ({ where }) => user(where.id, { subscriptionTier: 'plus' }))
-  expect((await run()).escalated).toBe(0)
-  expect(m.send).not.toHaveBeenCalled()
+  expect((await run()).escalated).toBe(1)
+  expect(m.send).toHaveBeenCalled()
 })
 
 it('escalates a spring-forward nonexistent dose after the gap (M4)', async () => {

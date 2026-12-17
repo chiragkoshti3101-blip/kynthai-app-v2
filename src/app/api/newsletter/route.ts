@@ -9,7 +9,15 @@ export const dynamic = 'force-dynamic';
 
 const newsletterSchema = z.object({
   email: z.string().email('Valid email is required').max(200),
-  source: z.enum(['landing', 'pricing', 'footer', 'prelaunch', 'other']).optional(),
+  source: z.enum(['landing', 'pricing', 'footer', 'prelaunch', 'founding_waitlist', 'doctor_invite', 'other']).optional(),
+  careContext: z.enum(['mother', 'father', 'spouse', 'myself', 'other']).optional(),
+  mainProblem: z.enum(['missed_doses', 'siblings', 'too_many_medicines', 'refills', 'other']).optional(),
+  usState: z.string().trim().max(30).optional(),
+  consent: z.boolean().optional(),
+  utmSource: z.string().trim().max(100).optional(),
+  utmMedium: z.string().trim().max(100).optional(),
+  utmCampaign: z.string().trim().max(100).optional(),
+  referralCode: z.string().trim().max(80).optional(),
 });
 
 /**
@@ -36,6 +44,14 @@ async function ensureNewsletterTable(): Promise<boolean> {
       ON "newsletter_subscribers"("email")`,
     `CREATE INDEX IF NOT EXISTS "newsletter_subscribers_created_at_idx"
       ON "newsletter_subscribers"("created_at")`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "careContext" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "mainProblem" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "usState" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "consentAt" TIMESTAMP(3)`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "utmSource" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "utmMedium" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "utmCampaign" TEXT`,
+    `ALTER TABLE "newsletter_subscribers" ADD COLUMN IF NOT EXISTS "referralCode" TEXT`,
   ];
   try {
     for (const statement of statements) {
@@ -80,12 +96,28 @@ export async function POST(req: NextRequest) {
     }
 
     const email = result.data.email.toLowerCase().trim();
+    const isWaitlist = result.data.source === 'founding_waitlist' || result.data.source === 'doctor_invite';
+    if (isWaitlist && result.data.consent !== true) {
+      return jsonError('Please confirm we may email you about launch access.', 422, 'CONSENT_REQUIRED');
+    }
+    const waitlistData = {
+      source: result.data.source ?? 'landing',
+      careContext: result.data.careContext ?? null,
+      mainProblem: result.data.mainProblem ?? null,
+      usState: result.data.usState ?? null,
+      consentAt: result.data.consent ? new Date() : null,
+      utmSource: result.data.utmSource ?? null,
+      utmMedium: result.data.utmMedium ?? null,
+      utmCampaign: result.data.utmCampaign ?? null,
+      referralCode: result.data.referralCode ?? null,
+    };
 
     const upsert = () =>
       db.newsletterSubscriber.upsert({
         where: { email },
-        update: {},
-        create: { email, source: result.data.source ?? 'landing' },
+        // Dedupe by email; refresh context/consent, never duplicate rows.
+        update: isWaitlist ? waitlistData : {},
+        create: { email, ...waitlistData },
       });
 
     try {
@@ -102,7 +134,10 @@ export async function POST(req: NextRequest) {
       await upsert();
     }
 
-    return jsonOk({ message: 'Subscribed successfully' });
+    return jsonOk({
+      message: isWaitlist ? 'You are on the founding-family waitlist.' : 'Subscribed successfully',
+      waitlist: isWaitlist,
+    });
   } catch (error) {
     logger.phiSafeError(error, 'newsletter.POST');
     return jsonError('Internal server error', 500, 'INTERNAL_ERROR');
@@ -118,9 +153,12 @@ export async function GET() {
     const prelaunch = await db.newsletterSubscriber.count({
       where: { source: 'prelaunch' },
     });
-    return jsonOk({ total, prelaunch });
+    const foundingWaitlist = await db.newsletterSubscriber.count({
+      where: { source: { in: ['founding_waitlist', 'doctor_invite'] } },
+    });
+    return jsonOk({ total, prelaunch, foundingWaitlist });
   } catch {
     // Table may not exist yet on a fresh DB - return zeros, not an error.
-    return jsonOk({ total: 0, prelaunch: 0 });
+    return jsonOk({ total: 0, prelaunch: 0, foundingWaitlist: 0 });
   }
 }

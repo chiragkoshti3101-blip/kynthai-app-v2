@@ -163,7 +163,7 @@ describe('Stripe webhook handler (H9)', () => {
           {
             price: {
               id: 'price_fam_founder_m',
-              unit_amount: Math.round(LEGACY_PRICING.USD.family_pro.monthly * 100),
+              unit_amount: Math.round(LEGACY_PRICING.USD.family_pro.yearly * 100),
               currency: 'usd',
             },
           },
@@ -182,7 +182,7 @@ describe('Stripe webhook handler (H9)', () => {
       data: {
         object: {
           id: 'pi_1',
-          amount: Math.round(LEGACY_PRICING.USD.family_pro.monthly * 100),
+          amount: Math.round(LEGACY_PRICING.USD.family_pro.yearly * 100),
           currency: 'usd',
           metadata: { userId: 'user-1', tier: 'family_pro', founder },
         },

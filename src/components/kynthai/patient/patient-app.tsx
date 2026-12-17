@@ -737,7 +737,7 @@ function HomeTab({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold">Upgrade to Plus — $9/mo</p>
                   <p className="text-[0.6875rem] text-muted-foreground">
-                    Unlimited AI, lab booking & advanced analytics
+                    Higher AI allowance, lab booking & advanced analytics
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -1,33 +1,30 @@
 /**
- * Single source of truth for consumer plan entitlements (audit H6/H10/M3).
+ * Single source of truth for consumer plan entitlements + fair-use caps.
  *
- * Mirrors the published pricing page (src/components/kynthai/pricing-page.tsx).
- * Prices live in src/lib/currency.ts and are NOT defined here.
+ * Prices live in src/lib/currency.ts (approved 2026-12-17 after
+ * unit-economics calculation).
+ * Caps below are what make those prices non-loss-making: AI web search
+ * (~$0.0256/call) and SMS segments are the expensive units, so every
+ * tier has a monthly ceiling. Normal families never see these limits.
  *
  * Published plans:
- *   Free       1 member profile, up to 10 medications, 3 AI chats/day,
- *              smart reminders (incl. snooze), interaction screening.
- *   Plus       1 member profile, unlimited medications, unlimited AI chat,
- *              unlimited prescription scanning, pill identifier,
- *              weekly adherence summary.
- *   Family Pro up to 4 member profiles, everything in Plus for all members,
- *              caregiver dashboard, missed-dose alerts (escalation),
- *              family adherence reports, SOS emergency alerts.
+ *   Free       1 profile, up to 10 medications, 3 AI chats/day,
+ *              missed-dose alert to 1 caregiver, AI search 10/mo.
+ *   Plus       1 profile, unlimited medications, missed-dose alerts to
+ *              1 caregiver, scan/pill-ID, AI chat 300/mo, vision 30/mo,
+ *              AI search 30/mo, SMS 30 segments/mo, storage 2GB.
+ *   Family Pro up to 4 profiles, unlimited caregivers/siblings,
+ *              dashboard/reports, AI chat 600/mo pooled, vision 60/mo,
+ *              AI search 60/mo, SMS 100 segments/mo, storage 10GB.
  *
- * Explicit gating decisions (2026-12, Batch B):
- *   - Missed-dose escalation is Family Pro only. Consent may be captured on
- *     any plan (so upgrading arms alerts immediately), but alerts are only
- *     sent while the family owner's plan includes them; the dashboard shows
- *     an "alerts not armed" state otherwise.
- *   - SOS is deliberately NOT paywalled: an emergency alert must never be
- *     blocked by billing state. It is listed under Family Pro on the pricing
- *     page, but the helper grants it to every tier as a safety override.
- *     Raj decision needed if he wants the pricing copy aligned to that.
- *   - Prescription scan and pill identifier are Plus and above; the old
- *     free 1-scan/week allowance was not part of the published free tier
- *     and has been removed.
- *   - Legacy tier value 'pro' is treated as Plus (see admin overview mapping).
- *   - Unknown/missing tier values fail closed to Free.
+ * Decisions:
+ *   - Missed-dose escalation is on every tier (the hook must be
+ *     experienced free); Free/Plus cap alert recipients at 1 caregiver,
+ *     Family Pro is unlimited. Consent still required.
+ *   - SOS is deliberately NOT paywalled (safety override).
+ *   - Prescription scan / pill identifier are Plus and above.
+ *   - Legacy tier 'pro' = Plus. Unknown tiers fail closed to Free.
+ *   - Never market "unlimited AI"; market unlimited reminders/medicines.
  */
 
 export type PlanTier = 'free' | 'plus' | 'family_pro'
@@ -47,8 +44,18 @@ export interface PlanEntitlements {
   maxMemberProfiles: number
   /** Active medications for the account; null = unlimited. */
   maxMedications: number | null
-  /** AI chat operations per local day; null = unlimited. */
+  /** AI chat operations per local day; null = governed by monthly cap. */
   aiChatsPerDay: number | null
+  /** Fair-use monthly caps (per account; Family pooled). */
+  monthlyCaps: {
+    aiChat: number
+    vision: number
+    aiSearch: number
+    smsSegments: number
+    storageBytes: number
+  }
+  /** Missed-dose alert caregiver recipients; null = unlimited. */
+  maxAlertCaregivers: number | null
   features: Record<EntitlementFeature, boolean>
 }
 
@@ -58,12 +65,14 @@ export const PLAN_ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
     maxMemberProfiles: 1,
     maxMedications: 10,
     aiChatsPerDay: 3,
+    monthlyCaps: { aiChat: 90, vision: 0, aiSearch: 10, smsSegments: 0, storageBytes: 250 * 1024 * 1024 },
+    maxAlertCaregivers: 1,
     features: {
       prescription_scan: false,
       pill_identifier: false,
       caregiver_dashboard: false,
       family_analytics: false,
-      missed_dose_escalation: false,
+      missed_dose_escalation: true,
       weekly_adherence_summary: false,
       // Safety override: never paywall an emergency alert.
       sos: true,
@@ -74,12 +83,14 @@ export const PLAN_ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
     maxMemberProfiles: 1,
     maxMedications: null,
     aiChatsPerDay: null,
+    monthlyCaps: { aiChat: 300, vision: 30, aiSearch: 30, smsSegments: 30, storageBytes: 2 * 1024 * 1024 * 1024 },
+    maxAlertCaregivers: 1,
     features: {
       prescription_scan: true,
       pill_identifier: true,
       caregiver_dashboard: false,
       family_analytics: false,
-      missed_dose_escalation: false,
+      missed_dose_escalation: true,
       weekly_adherence_summary: true,
       sos: true,
     },
@@ -89,6 +100,8 @@ export const PLAN_ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
     maxMemberProfiles: 4,
     maxMedications: null,
     aiChatsPerDay: null,
+    monthlyCaps: { aiChat: 600, vision: 60, aiSearch: 60, smsSegments: 100, storageBytes: 10 * 1024 * 1024 * 1024 },
+    maxAlertCaregivers: null,
     features: {
       prescription_scan: true,
       pill_identifier: true,

@@ -56,7 +56,7 @@ export default function MedicationRemindersPage() {
           <li>Kynthai creates reminder events for each scheduled dose.</li>
           <li>When a dose is due, you receive a notification in the open browser with a Taken/Skip prompt.</li>
           <li>Mark the dose as Taken or Skipped. Adherence is tracked automatically.</li>
-          <li>On Family Pro, a dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
+          <li>A dose still unconfirmed after the escalation window can trigger a caretaker alert. Check with the person before assuming they missed a dose. Delivery depends on device settings and connectivity.</li>
           <li>Weekly adherence summaries are generated and can be shared with clinicians.</li>
         </ol>
 
@@ -85,7 +85,7 @@ export default function MedicationRemindersPage() {
         <h2 className="mt-10 text-xl font-semibold text-slate-900">Plans & limits</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
           <li><strong>Free:</strong> Up to 10 medications, 1 member profile, smart reminders, adherence tracking.</li>
-          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Unlimited medications, 1 member profile, unlimited AI chat, drug interaction checks, weekly AI insights.</li>
+          <li><strong>Plus ({PLUS_MONTHLY_LABEL}/mo or {PLUS_YEARLY_LABEL}/yr):</strong> Unlimited medications, 1 member profile, AI chat fair use (300/month), missed-dose alerts to 1 caregiver, drug interaction checks, weekly AI insights.</li>
           <li><strong>Family Pro ({FAMILY_MONTHLY_LABEL}/mo or {FAMILY_YEARLY_LABEL}/yr):</strong> Everything in Plus for up to 4 members, caretaker dashboard, missed-dose escalation, family adherence leaderboard.</li>
         </ul>
 

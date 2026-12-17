@@ -18,7 +18,7 @@ import { resolveSosLocation, summarizeSosDelivery } from '../sos'
 import { localDayStart, FREE_TIER_AI_LIMIT, FREE_TIER_MEDICINE_LIMIT } from '../free-tier-guard'
 
 describe('entitlements mirror published plans (H10/M3)', () => {
-  it('free: 1 profile, 10 meds, 3 AI/day, no scan/pill/escalation', () => {
+  it('free: 1 profile, 10 meds, 3 AI/day, escalation to 1 caregiver, no scan/pill', () => {
     const free = entitlementsFor('free')
     expect(free.maxMemberProfiles).toBe(1)
     expect(free.maxMedications).toBe(10)
@@ -27,25 +27,31 @@ describe('entitlements mirror published plans (H10/M3)', () => {
     expect(FREE_TIER_AI_LIMIT).toBe(3)
     for (const feature of [
       'prescription_scan', 'pill_identifier', 'caregiver_dashboard',
-      'family_analytics', 'missed_dose_escalation', 'weekly_adherence_summary',
+      'family_analytics', 'weekly_adherence_summary',
     ] as const) {
       expect(canAccessFeature('free', feature).allowed).toBe(false)
     }
+    expect(canAccessFeature('free', 'missed_dose_escalation').allowed).toBe(true)
+    expect(free.maxAlertCaregivers).toBe(1)
+    expect(free.monthlyCaps.aiSearch).toBe(10)
   })
 
-  it('plus: 1 profile, unlimited meds/AI, scan + pill ID, no family features', () => {
+  it('plus: 1 profile, unlimited meds, capped AI, scan + pill ID, escalation to 1', () => {
     const plus = entitlementsFor('plus')
     expect(plus.maxMemberProfiles).toBe(1)
     expect(plus.maxMedications).toBeNull()
     expect(plus.aiChatsPerDay).toBeNull()
     expect(canAccessFeature('plus', 'prescription_scan').allowed).toBe(true)
     expect(canAccessFeature('plus', 'pill_identifier').allowed).toBe(true)
-    expect(canAccessFeature('plus', 'missed_dose_escalation').allowed).toBe(false)
-    expect(canAccessFeature('plus', 'missed_dose_escalation').requiredTier).toBe('family_pro')
+    expect(canAccessFeature('plus', 'missed_dose_escalation').allowed).toBe(true)
+    expect(plus.maxAlertCaregivers).toBe(1)
+    expect(plus.monthlyCaps).toMatchObject({ aiChat: 300, vision: 30, aiSearch: 30, smsSegments: 30 })
   })
 
   it('family pro: 4 profiles and every family feature', () => {
     expect(entitlementsFor('family_pro').maxMemberProfiles).toBe(4)
+    expect(entitlementsFor('family_pro').maxAlertCaregivers).toBeNull()
+    expect(entitlementsFor('family_pro').monthlyCaps).toMatchObject({ aiChat: 600, vision: 60, aiSearch: 60, smsSegments: 100 })
     for (const feature of [
       'prescription_scan', 'pill_identifier', 'caregiver_dashboard',
       'family_analytics', 'missed_dose_escalation', 'sos',
