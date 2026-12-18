@@ -106,8 +106,7 @@ export function useFailSafeReveal(
     // Only hide blocks clearly below the fold; anything near/inside the
     // viewport stays visible (hero CSS motion covers the first screen).
     if (rect.top > window.innerHeight * 0.92) setArmed(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ref])
 
   React.useEffect(() => {
     if (!armed || inView || resumed) return
