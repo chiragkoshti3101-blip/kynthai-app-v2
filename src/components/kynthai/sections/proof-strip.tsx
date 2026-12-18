@@ -48,7 +48,7 @@ export function ProofStrip() {
 
   return (
     <section className="border-y border-border/60 bg-gradient-to-b from-background via-emerald-50/40 to-background dark:via-emerald-900/10">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <StaggerGroup className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(item => (
             <StaggerItem key={item.label}>

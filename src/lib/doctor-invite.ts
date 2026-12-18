@@ -30,3 +30,26 @@ export const DOCTOR_INVITE_SMS_TEMPLATE =
   'Your doctor recommended Kynthai for medication reminders. Join free: {url} Reply STOP to opt out'
 export const DOCTOR_INVITE_WHATSAPP_TEMPLATE =
   'Your doctor recommended Kynthai for medication reminders and family missed-dose alerts. Join free: {url}'
+
+export interface DoctorInviteProfile {
+  verified: boolean
+  specialization: string | null
+  user?: { name: string | null } | null
+}
+
+/**
+ * A doctor invite may only claim "Your doctor recommended Kynthai" when the
+ * slug is well-formed AND belongs to a verified doctor profile. Anything
+ * else resolves to null so the page can 404 instead of attributing a
+ * recommendation (and waitlist signup) to a doctor who does not exist.
+ */
+export function resolveDoctorInvite(
+  slug: string,
+  profile: DoctorInviteProfile | null | undefined,
+): { doctorName: string | null; specialization: string | null } | null {
+  if (!isDoctorInviteSlug(slug) || !profile?.verified) return null
+  return {
+    doctorName: profile.user?.name || null,
+    specialization: profile.specialization,
+  }
+}
