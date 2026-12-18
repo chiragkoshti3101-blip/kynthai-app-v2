@@ -6,8 +6,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 import { ScrollReveal, StaggerGroup, StaggerItem } from '@/components/kynthai/animations';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 export function HowItWorks() {
+  const signInPaused = isSignInDisabled();
   const steps: Array<{
     icon: React.ComponentType<{ className?: string }>;
     title: string;
@@ -16,7 +18,9 @@ export function HowItWorks() {
     {
       icon: UserPlus,
       title: 'Add your parent',
-      body: 'Create one account and add a profile for your parent. Family Pro holds up to 4 members in one place.',
+      body: signInPaused
+        ? 'Join the founding waitlist now; at launch, create one account and add a profile for your parent. Family Pro holds up to 4 members in one place.'
+        : 'Create one account and add a profile for your parent. Family Pro holds up to 4 members in one place.',
     },
     {
       icon: Pill,
@@ -49,7 +53,9 @@ export function HowItWorks() {
             From pill bottles to <span className="text-emerald-600">one shared plan</span>.
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Sign up in a browser in under two minutes. No download, no technical setup.
+            {signInPaused
+              ? 'Join the founding waitlist in your browser. Sign-in opens after founding access — no download, no technical setup.'
+              : 'Sign up in a browser in under two minutes. No download, no technical setup.'}
           </p>
         </div>
       </ScrollReveal>

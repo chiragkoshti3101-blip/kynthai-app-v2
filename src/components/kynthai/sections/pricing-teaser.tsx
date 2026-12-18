@@ -56,7 +56,7 @@ function PricingTeaser({
       price: formatPrice(PRICING[currency].plus.monthly, currency),
       amount: PRICING[currency].plus.monthly,
       cadence: '/ month',
-      yearlyNote: `${PRICING[currency].plus.yearly}/yr (billed annually)`,
+      yearlyNote: `${formatPrice(PRICING[currency].plus.yearly, currency)}/yr (billed annually)`,
       features: [
         '1 member profile',
         'Unlimited medications',
@@ -77,7 +77,7 @@ function PricingTeaser({
       price: formatPrice(PRICING[currency].family_pro.monthly, currency),
       amount: PRICING[currency].family_pro.monthly,
       cadence: '/ month',
-      yearlyNote: `${PRICING[currency].family_pro.yearly}/yr (billed annually)`,
+      yearlyNote: `${formatPrice(PRICING[currency].family_pro.yearly, currency)}/yr (billed annually)`,
       features: [
         'Up to 4 member profiles',
         'Everything in Plus for all members',
@@ -121,7 +121,7 @@ function PricingTeaser({
           </h2>
           <p className="mt-3 text-muted-foreground">
             {signInPaused
-              ? 'Prices for families, in USD. Join the founding waitlist above. No lock-in. Cancel anytime.'
+              ? 'Launch prices for families, in USD — monthly and annual shown on each plan. Join the founding waitlist; nothing is charged today.'
               : 'Prices for families, in USD. No credit card to start. No lock-in. Cancel anytime.'}
           </p>
         </div>
@@ -203,15 +203,25 @@ function PricingTeaser({
                   ))}
                 </ul>
 
-                <Button
-                  disabled={signInPaused}
-                  onClick={t.onClick}
-                  size={t.highlight ? 'cta' : 'ctaSecondary'}
-                  variant={t.highlight ? 'brand' : 'outline'}
-                  className="k-cta mt-6 w-full"
-                >
-                  {signInPaused ? 'Join founding waitlist above' : t.cta}
-                </Button>
+                {signInPaused ? (
+                  <Button
+                    asChild
+                    size={t.highlight ? 'cta' : 'ctaSecondary'}
+                    variant={t.highlight ? 'brand' : 'outline'}
+                    className="k-cta mt-6 w-full"
+                  >
+                    <a href="#founding-waitlist">Join founding waitlist</a>
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={t.onClick}
+                    size={t.highlight ? 'cta' : 'ctaSecondary'}
+                    variant={t.highlight ? 'brand' : 'outline'}
+                    className="k-cta mt-6 w-full"
+                  >
+                    {t.cta}
+                  </Button>
+                )}
               </Card>
             </StaggerItem>
           </div>

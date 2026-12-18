@@ -4,6 +4,9 @@ export interface FaqEntry {
 }
 
 import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
+import { isSignInDisabled } from '@/lib/signin-pause';
+
+const signInPaused = isSignInDisabled();
 /**
  * FAQ content shown on the landing page. Keep this data as the single source
  * for the visible answers, the server-rendered SEO fallback, and FAQ schema.
@@ -38,12 +41,14 @@ export const HOME_FAQS: readonly FaqEntry[] = [
     a: 'Kynthai is operated by Kynthai LLC, a Missouri limited liability company at 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States. Chirag Kosti is the founder and CEO.',
   },
   {
-    q: 'Is it really free to start?',
-    a: 'Yes. The Free plan includes one member profile, up to 10 medications, smart reminders, and up to 3 AI chats a day (preview). No credit card is required to sign up. Paid consumer plans unlock more capacity when you need them.',
+    q: signInPaused ? 'Is there a free plan?' : 'Is it really free to start?',
+    a: signInPaused
+      ? 'Yes — the Free plan will be available at launch and includes one member profile, up to 10 medications, smart reminders, and up to 3 AI chats a day (preview). Sign-in is paused for now, so join the founding waitlist for priority launch access; no credit card is required. Paid consumer plans unlock more capacity when you need them.'
+      : 'Yes. The Free plan includes one member profile, up to 10 medications, smart reminders, and up to 3 AI chats a day (preview). No credit card is required to sign up. Paid consumer plans unlock more capacity when you need them.',
   },
   {
     q: 'What do paid plans cost?',
-    a: 'Consumer plans are charged in USD and exclude taxes: Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. There is no intro-rate doubling. Founding families on the waitlist get 3 months of Family Pro free at launch, then standard pricing. Doctor, lab and employer offerings are separate and are listed on the pricing page. Cancel from your account when billing is active.',
+    a: (signInPaused ? 'Nothing is charged while sign-in is paused. At launch, consumer plans are charged in USD and exclude taxes: ' : 'Consumer plans are charged in USD and exclude taxes: ') + 'Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. There is no intro-rate doubling. Founding families on the waitlist get 3 months of Family Pro free at launch, then standard pricing. Doctor, lab and employer offerings are separate and are listed on the pricing page. Cancel from your account when billing is active.',
   },
   {
     q: 'Can I cancel anytime?',
