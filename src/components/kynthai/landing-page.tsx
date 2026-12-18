@@ -15,6 +15,8 @@ import { FAQ } from './sections/faq-section'
 import { BentoFeatures } from './sections/bento-features'
 import { isSignInDisabled } from '@/lib/signin-pause'
 import Link from 'next/link'
+import { ScrollReveal } from './animations'
+import './landing-motion.css'
 
 export interface LandingPageProps {
   onGetStarted: (type?: string) => void
@@ -38,7 +40,7 @@ export function LandingPage({
       {signInPaused ? (
         <div
           role="status"
-          className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
+          className="k-banner bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white sm:text-base"
         >
           Founding families: join the waitlist for priority launch access — first 100 US
           families get 3 months of Family Pro free at launch.
@@ -49,7 +51,7 @@ export function LandingPage({
       <LandingNav goToLogin={onPickPortal} />
       <main id="main-content">
         <HeroSection onGetStarted={onGetStarted} />
-        <section aria-labelledby="what-is-kynthai-heading" className="mx-auto max-w-3xl px-4 py-10 text-center">
+        <section aria-labelledby="what-is-kynthai-heading" className="mx-auto max-w-3xl px-4 py-10 text-center"><ScrollReveal y={18}>
           <h2 id="what-is-kynthai-heading" className="text-2xl font-semibold tracking-tight">
             What is Kynthai?
           </h2>
@@ -75,6 +77,7 @@ export function LandingPage({
               Managing a parent&apos;s medicines remotely
             </Link>
           </p>
+          </ScrollReveal>
         </section>
         <ProofStrip />
         <HowItWorks />

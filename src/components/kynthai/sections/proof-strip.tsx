@@ -54,12 +54,12 @@ export function ProofStrip() {
             <StaggerItem key={item.label}>
               <div
                 className={cn(
-                  'group flex items-start gap-3 rounded-2xl border p-4 transition-all duration-200',
+                  'k-card-lift group flex items-start gap-3 rounded-2xl border p-4',
                   'hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/5',
                   item.accent
                 )}
               >
-                <item.icon className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
+                <item.icon className="h-5 w-5 shrink-0 text-emerald-600 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" aria-hidden />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-snug text-foreground">{item.label}</p>
                   <p className="mt-0.5 text-[13px] text-muted-foreground leading-relaxed">{item.sub}</p>

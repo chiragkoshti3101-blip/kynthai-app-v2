@@ -66,14 +66,14 @@ export function HowItWorks() {
       <StaggerGroup className="mt-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
         {steps.map((s, i) => (
           <StaggerItem key={s.title} className="group flex h-full">
-            <Card className="relative flex w-full flex-col overflow-hidden border-border/60 bg-card transition-all duration-200 hover:-translate-y-1.5 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-emerald-900/5">
+            <Card className="k-card-lift relative flex w-full flex-col overflow-hidden border-border/60 bg-card hover:border-emerald-500/30">
               <div
                 className="pointer-events-none absolute -bottom-2 -right-2 select-none text-[6.5rem] font-black leading-none text-emerald-500/[0.04]"
                 aria-hidden="true"
               >
                 {i + 1}
               </div>
-              <div className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+              <div className="k-step-badge absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-sm font-bold text-emerald-700 dark:text-emerald-300">
                 {i + 1}
               </div>
               <CardContent className="flex-1 p-6">

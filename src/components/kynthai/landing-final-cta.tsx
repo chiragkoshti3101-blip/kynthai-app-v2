@@ -16,13 +16,13 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-16">
       <ScrollReveal y={28}>
         <div
-          className="relative overflow-hidden rounded-2xl px-5 py-8 text-center sm:rounded-3xl sm:px-10 sm:py-14"
+          className="k-final-cta relative overflow-hidden rounded-2xl px-5 py-8 text-center sm:rounded-3xl sm:px-10 sm:py-14"
           style={{
             background: 'linear-gradient(135deg, #10b981 0%, #0d9488 50%, #0f766e 100%)',
           }}
         >
           <div
-            className="pointer-events-none absolute inset-0 opacity-30"
+            className="k-aurora pointer-events-none absolute inset-0 opacity-30"
             style={{
               backgroundImage:
                 'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4), transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.3), transparent 40%)',
@@ -43,14 +43,14 @@ export function LandingFinalCTA({ onGetStarted }: { onGetStarted: () => void }) 
             </p>
             <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:mt-6 sm:flex-row sm:gap-3">
               {signInPaused ? (
-                <div className="w-full max-w-xl rounded-2xl bg-white p-4 text-left shadow-lg">
+                <div className="k-waitlist-card w-full max-w-xl rounded-2xl bg-white p-4 text-left shadow-lg">
                   <FoundingWaitlistForm compact />
                 </div>
               ) : (
                 <Button
                   size="cta"
                   onClick={onGetStarted}
-                  className="w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
+                  className="k-cta w-full rounded-full bg-white text-emerald-700 shadow-lg hover:bg-emerald-50 sm:w-auto"
                 >
                   Start Free
                   <ArrowRight className="h-4 w-4" />

@@ -11,16 +11,22 @@ import { FoundingWaitlistForm } from './founding-waitlist-form';
 function HeroReveal({
   children,
   className,
+  delay = 0,
 }: {
   children: React.ReactNode;
   delay?: number;
   y?: number;
   className?: string;
 }) {
-  // Render content at full opacity on the first paint. Entrance fades caused a
-  // visible flash/blink on iOS Safari.
+  // CSS-only staggered rise: content is never hidden (no opacity-0 first
+  // paint, which flashed on iOS Safari); it eases up from a soft offset.
+  // prefers-reduced-motion disables it in landing-motion.css.
   return (
-    <div className={className} suppressHydrationWarning>
+    <div
+      className={`k-hero-item ${className ?? ''}`}
+      style={{ '--k-delay': `${delay}ms` } as React.CSSProperties}
+      suppressHydrationWarning
+    >
       {children}
     </div>
   );
@@ -44,31 +50,35 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
     <section className="relative isolate pl-safe pr-safe">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div
-          className="absolute -top-48 left-1/2 h-[44rem] w-[44rem] -translate-x-1/2 rounded-full opacity-60"
+          className="k-aurora-center absolute -top-48 left-1/2 h-[44rem] w-[44rem] -translate-x-1/2 rounded-full opacity-60"
           style={{
             background:
               'radial-gradient(closest-side, rgba(16,185,129,0.32) 0%, rgba(16,185,129,0.30) 15%, rgba(16,185,129,0.26) 30%, rgba(16,185,129,0.20) 45%, rgba(16,185,129,0.13) 60%, rgba(16,185,129,0.08) 75%, rgba(16,185,129,0.03) 88%, rgba(16,185,129,0) 100%)',
           }}
         />
         <div
-          className="absolute -top-20 -left-48 h-[26rem] w-[26rem] rounded-full opacity-40"
+          className="k-aurora absolute -top-20 -left-48 h-[26rem] w-[26rem] rounded-full opacity-40"
           style={{
             background:
               'radial-gradient(closest-side, rgba(13,148,136,0.32) 0%, rgba(13,148,136,0.30) 15%, rgba(13,148,136,0.26) 30%, rgba(13,148,136,0.20) 45%, rgba(13,148,136,0.13) 60%, rgba(13,148,136,0.08) 75%, rgba(13,148,136,0.03) 88%, rgba(13,148,136,0) 100%)',
           }}
         />
         <div
-          className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full opacity-35"
+          className="k-aurora k-aurora-late absolute bottom-0 left-1/3 h-64 w-64 rounded-full opacity-35"
           style={{
             background:
               'radial-gradient(closest-side, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.21) 15%, rgba(16,185,129,0.18) 30%, rgba(16,185,129,0.14) 45%, rgba(16,185,129,0.09) 60%, rgba(16,185,129,0.05) 75%, rgba(16,185,129,0.02) 88%, rgba(16,185,129,0) 100%)',
           }}
         />
+        <span className="k-pill k-pill-a" aria-hidden="true" />
+        <span className="k-pill k-pill-b" aria-hidden="true" />
+        <span className="k-orbit-dot k-orbit-dot-a" aria-hidden="true" />
+        <span className="k-orbit-dot k-orbit-dot-b" aria-hidden="true" />
       </div>
 
       <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:gap-6 lg:px-8 lg:py-16">
         <div>
-          <HeroReveal>
+          <HeroReveal delay={0}>
             <Badge
               variant="secondary"
               className="mb-3 sm:mb-4 gap-1.5 border-emerald-500/35 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-medium text-[0.6875rem] sm:text-sm"
@@ -78,16 +88,16 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             </Badge>
           </HeroReveal>
 
-          <HeroReveal>
+          <HeroReveal delay={90}>
             <h1 className="text-balance text-[2rem] leading-[1.12] font-bold tracking-tight sm:text-5xl lg:text-[3.7rem]">
               Family medication,{' '}
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 bg-clip-text text-transparent whitespace-nowrap">
+              <span className="k-gradient-text bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 bg-clip-text text-transparent whitespace-nowrap">
                 coordinated.
               </span>
             </h1>
           </HeroReveal>
 
-          <HeroReveal>
+          <HeroReveal delay={180}>
             <p className="mt-3 text-base font-semibold sm:mt-4 sm:text-xl lg:text-2xl">
               <span className="bg-gradient-to-r from-emerald-600 to-teal-700 bg-clip-text text-transparent">
                 Medication reminders and caregiver alerts
@@ -96,7 +106,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
             </p>
           </HeroReveal>
 
-          <HeroReveal>
+          <HeroReveal delay={270}>
             <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-foreground/75 sm:mt-3 sm:text-base lg:text-lg">
               Built for adult children in the United States who manage a parent&apos;s medicines.
               Add each medicine, get dose reminders, and see missed doses from one shared account.
@@ -114,13 +124,13 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           </HeroReveal>
 
           {signInPaused ? (
-            <HeroReveal>
+            <HeroReveal delay={380}>
               <div className="mt-6 sm:mt-8" id="founding-waitlist">
                 <FoundingWaitlistForm />
               </div>
             </HeroReveal>
           ) : (
-          <HeroReveal>
+          <HeroReveal delay={480}>
             <div className="mt-6 flex w-full max-w-md flex-col gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:items-center">
               <GetStartedButton onGetStarted={onGetStarted} />
               <Button
@@ -143,21 +153,21 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Web app in your browser
               </span>
-              <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+              <span className="k-dot-pulse h-1 w-1 rounded-full bg-emerald-500/60" aria-hidden />
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Privacy-first
               </span>
-              <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+              <span className="k-dot-pulse h-1 w-1 rounded-full bg-emerald-500/60" aria-hidden />
               {signInPaused ? (
                 <>
                   <span className="font-semibold text-foreground">Founding families open</span>
-                  <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+                  <span className="k-dot-pulse h-1 w-1 rounded-full bg-emerald-500/60" aria-hidden />
                   <span>Sign-in opens after founding access</span>
                 </>
               ) : (
                 <>
                   <span className="font-semibold text-foreground">Free to start</span>
-                  <span className="h-1 w-1 rounded-full bg-border" aria-hidden />
+                  <span className="k-dot-pulse h-1 w-1 rounded-full bg-emerald-500/60" aria-hidden />
                   <span>No credit card required</span>
                 </>
               )}
@@ -166,7 +176,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
         </div>
 
         <div className="mt-4 flex w-full min-w-0 items-center justify-center lg:mt-0">
-          <HeroReveal className="w-full min-w-0" y={28}>
+          <HeroReveal className="w-full min-w-0" delay={220} y={28}>
             <FloatingCard className="flex w-full min-w-0 items-center justify-center">
               <HeroCarePreview />
             </FloatingCard>
@@ -196,7 +206,7 @@ function GetStartedButton({ onGetStarted }: { onGetStarted: (type?: string) => v
         onGetStarted('patient');
         window.setTimeout(() => setPending(false), 4000);
       }}
-      className="w-full shadow-emerald-600/25 sm:w-auto"
+      className="k-cta w-full shadow-emerald-600/25 sm:w-auto"
     >
       {pending ? 'Opening…' : 'Start Free'}
       <ArrowRight className={pending ? 'h-4 w-4 animate-pulse' : 'h-4 w-4'} />

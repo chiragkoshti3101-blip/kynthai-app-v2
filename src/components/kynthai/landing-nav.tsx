@@ -62,9 +62,9 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 pt-safe',
+        'k-nav sticky top-0 z-50 pt-safe',
         scrolled
-          ? 'border-b border-border/60 bg-background'
+          ? 'k-nav-scrolled border-b border-border/60'
           : 'bg-transparent'
       )}
     >
@@ -72,7 +72,7 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className="flex items-center py-2 -my-2"
+          className="k-logo flex items-center py-2 -my-2"
           aria-label="Kynthai home"
         >
           <KynthaiBrand />
@@ -130,7 +130,7 @@ export function LandingNav({ goToLogin }: { goToLogin: (portal: LoginPortal) => 
                 variant="brand"
                 size="ctaSecondary"
                 onClick={() => goToLogin('patient')}
-                className="gap-1.5 px-5 shadow-md"
+                className="k-cta gap-1.5 px-5 shadow-md"
               >
                 Start Free
                 <ArrowRight className="h-4 w-4" />
