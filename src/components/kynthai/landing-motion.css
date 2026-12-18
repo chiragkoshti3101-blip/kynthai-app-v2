@@ -1,0 +1,256 @@
+/* Kynthai landing motion system.
+   Brand: emerald #07805f / #24c187 on deep green #09140f, pale-mint dot,
+   yellow-pill warmth. Transform/opacity only — no layout shift, no new
+   libraries. Content is never hidden on first paint (iOS flash lesson);
+   everything collapses under prefers-reduced-motion. */
+
+:root {
+  --k-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --k-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Hero entrance: staggered rise, never opacity-0 ───────────────────── */
+@keyframes k-rise {
+  from { opacity: 0.55; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.k-hero-item {
+  animation: k-rise 0.9s var(--k-ease) both;
+  animation-delay: var(--k-delay, 0ms);
+  will-change: transform, opacity;
+}
+
+/* ── Aurora drift (background glows breathe, very slow) ───────────────── */
+@keyframes k-aurora {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(3.5rem, 1.75rem, 0) scale(1.08); }
+}
+@keyframes k-aurora-center {
+  from { transform: translate3d(-50%, 0, 0) scale(1); }
+  to { transform: translate3d(calc(-50% + 2.5rem), 1.5rem, 0) scale(1.06); }
+}
+.k-aurora { animation: k-aurora 16s ease-in-out infinite alternate; will-change: transform; }
+.k-aurora-late { animation-duration: 20s; animation-delay: -8s; }
+.k-aurora-center { animation: k-aurora-center 18s ease-in-out infinite alternate; will-change: transform; }
+
+/* ── Pill + dot motif (logo dot / yellow pill, decorative only) ───────── */
+.k-pill {
+  position: absolute;
+  width: 3.25rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #facc15 0 50%, #ecfdf5 50% 100%);
+  box-shadow: 0 12px 28px -12px rgba(9, 20, 15, 0.35), inset 0 0 0 1px rgba(9, 20, 15, 0.06);
+  opacity: 0.85;
+  will-change: transform;
+}
+.k-pill-a { top: 16%; right: 6%; animation: k-pill-float-a 7s ease-in-out infinite alternate; }
+.k-pill-b { bottom: 12%; left: 3%; width: 2.4rem; height: 1.05rem; opacity: 0.55; animation: k-pill-float-b 9s ease-in-out infinite alternate; }
+@keyframes k-pill-float-a {
+  from { transform: translate3d(0, 0, 0) rotate(-24deg); }
+  to { transform: translate3d(-0.75rem, -1rem, 0) rotate(-14deg); }
+}
+@keyframes k-pill-float-b {
+  from { transform: translate3d(0, 0, 0) rotate(28deg); }
+  to { transform: translate3d(0.75rem, -0.8rem, 0) rotate(18deg); }
+}
+.k-orbit-dot {
+  position: absolute;
+  border-radius: 999px;
+  background: #24c187;
+  box-shadow: 0 0 0 6px rgba(36, 193, 135, 0.14);
+  will-change: transform, opacity;
+}
+.k-orbit-dot-a { top: 26%; left: 7%; width: 0.55rem; height: 0.55rem; animation: k-dot-drift 6s ease-in-out infinite alternate; }
+.k-orbit-dot-b { right: 14%; bottom: 24%; width: 0.4rem; height: 0.4rem; animation: k-dot-drift 7.5s ease-in-out -3s infinite alternate; }
+@keyframes k-dot-drift {
+  from { transform: translate3d(0, 0, 0); opacity: 0.65; }
+  to { transform: translate3d(0.6rem, -0.9rem, 0); opacity: 1; }
+}
+@media (max-width: 767px) {
+  .k-pill-a { top: 7%; right: 4%; width: 2.4rem; height: 1.05rem; opacity: 0.65; }
+  .k-pill-b, .k-orbit-dot-b { display: none; }
+}
+
+/* ── Gradient headline + banner sheen ─────────────────────────────────── */
+@keyframes k-gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.k-gradient-text { background-size: 200% 100%; animation: k-gradient-shift 7s ease-in-out infinite; }
+.k-banner { background-size: 200% 100%; animation: k-gradient-shift 9s ease-in-out infinite; }
+
+/* ── Care preview: gentle float, progress fill, Taken pop, alert pulse ── */
+@keyframes k-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -8px, 0) rotate(-0.35deg); }
+}
+.k-preview {
+  animation: k-float 7s ease-in-out infinite;
+  transition: box-shadow 0.45s var(--k-ease-soft);
+  will-change: transform;
+}
+.k-preview:hover { animation-play-state: paused; box-shadow: 0 32px 64px -24px rgba(7, 128, 95, 0.35); }
+
+@keyframes k-progress-fill {
+  from { transform: scaleX(0.12); }
+  to { transform: scaleX(1); }
+}
+.k-progress {
+  transform-origin: left center;
+  animation: k-progress-fill 1.5s var(--k-ease) 0.45s both;
+  will-change: transform;
+}
+.k-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-110%);
+  animation: k-shine 2.6s ease-in-out 1.2s infinite;
+}
+@keyframes k-shine {
+  0%, 55% { transform: translateX(-110%); }
+  85%, 100% { transform: translateX(110%); }
+}
+
+@keyframes k-check-pop {
+  0% { transform: scale(0.4); opacity: 0.4; }
+  60% { transform: scale(1.22); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.k-check-pop { animation: k-check-pop 0.7s var(--k-ease) 1.05s both; }
+
+.k-status-pill { animation: k-status-breathe 3.2s ease-in-out infinite; }
+@keyframes k-status-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(36, 193, 135, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(36, 193, 135, 0); }
+}
+
+.k-mini-card {
+  position: relative;
+  transition: transform 0.35s var(--k-ease-soft), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.k-mini-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(7, 128, 95, 0.35);
+  box-shadow: 0 14px 28px -18px rgba(9, 20, 15, 0.35);
+}
+/* Missed-dose alert story: a soft amber ping on the next-dose card. */
+.k-alert-dot {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+.k-alert-dot::after {
+  content: '';
+  position: absolute;
+  inset: -0.35rem;
+  border-radius: 999px;
+  border: 2px solid rgba(245, 158, 11, 0.55);
+  animation: k-alert-ping 2.2s ease-out infinite;
+}
+@keyframes k-alert-ping {
+  0% { transform: scale(0.45); opacity: 0.9; }
+  70%, 100% { transform: scale(1.25); opacity: 0; }
+}
+.k-dot-pulse { animation: k-dot-pulse 2.8s ease-in-out infinite; }
+@keyframes k-dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.7); opacity: 1; }
+}
+
+/* ── Nav: blur + shadow on scroll (no height change = no CLS) ─────────── */
+.k-nav { transition: background-color 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease; }
+.k-nav-scrolled {
+  background: color-mix(in oklab, var(--background) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 12px 32px -20px rgba(9, 20, 15, 0.35);
+}
+.k-logo { transition: transform 0.35s var(--k-ease-soft); }
+.k-logo:hover { transform: translate3d(0, -1px, 0) scale(1.02); }
+.k-logo:active { transform: scale(0.98); }
+
+/* ── Cards: premium lift ──────────────────────────────────────────────── */
+.k-card-lift {
+  transition: transform 0.4s var(--k-ease-soft), box-shadow 0.4s ease, border-color 0.4s ease;
+  will-change: transform;
+}
+.k-card-lift:hover, .k-card-lift:focus-within {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 24px 44px -22px rgba(7, 128, 95, 0.35);
+}
+.k-step-badge { transition: transform 0.35s var(--k-ease-soft), background-color 0.35s ease; }
+.group:hover .k-step-badge { transform: scale(1.12) rotate(-6deg); }
+.k-chat-bubble { transition: transform 0.35s var(--k-ease-soft), box-shadow 0.35s ease; }
+.k-chat-bubble:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 16px 30px -20px rgba(9, 20, 15, 0.35); }
+.k-waitlist-card { transition: transform 0.4s var(--k-ease-soft), box-shadow 0.4s ease; }
+.k-waitlist-card:focus-within { transform: translate3d(0, -3px, 0); box-shadow: 0 28px 52px -24px rgba(9, 20, 15, 0.45); }
+
+/* ── CTA: shine sweep + press ─────────────────────────────────────────── */
+.k-cta {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s var(--k-ease-soft), box-shadow 0.3s ease, background-color 0.3s ease;
+}
+.k-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: skewX(-18deg) translateX(-160%);
+  pointer-events: none;
+}
+.k-cta:hover { transform: translate3d(0, -2px, 0); }
+.k-cta:hover::after { animation: k-cta-shine 0.85s ease; }
+.k-cta:active { transform: translate3d(0, 0, 0) scale(0.98); }
+@keyframes k-cta-shine {
+  from { transform: skewX(-18deg) translateX(-160%); }
+  to { transform: skewX(-18deg) translateX(420%); }
+}
+
+/* ── Waitlist inputs: focus lift + emerald ring ───────────────────────── */
+.k-input {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s var(--k-ease-soft);
+}
+.k-input:focus {
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 0 0 4px rgba(36, 193, 135, 0.18), 0 12px 24px -18px rgba(7, 128, 95, 0.55);
+}
+.k-input:focus-visible { outline: 2px solid rgba(7, 128, 95, 0.65); outline-offset: 1px; }
+
+/* ── FAQ: answer eases in on open (native details, content unchanged) ─── */
+@keyframes k-faq-in {
+  from { opacity: 0.35; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.k-faq[open] .k-faq-answer { animation: k-faq-in 0.4s var(--k-ease-soft) both; }
+.k-faq summary { transition: background-color 0.25s ease, color 0.25s ease; }
+.k-faq summary:hover { background: rgba(36, 193, 135, 0.07); }
+
+/* ── Reduced motion: everything still, content fully visible ──────────── */
+@media (prefers-reduced-motion: reduce) {
+  .k-hero-item, .k-aurora, .k-aurora-center, .k-pill, .k-orbit-dot,
+  .k-gradient-text, .k-banner, .k-preview, .k-progress, .k-progress::after,
+  .k-check-pop, .k-status-pill, .k-alert-dot::after, .k-dot-pulse,
+  .k-faq[open] .k-faq-answer {
+    animation: none !important;
+  }
+  .k-card-lift, .k-mini-card, .k-cta, .k-input, .k-logo, .k-nav,
+  .k-chat-bubble, .k-waitlist-card, .k-step-badge {
+    transition: none !important;
+  }
+  .k-card-lift:hover, .k-mini-card:hover, .k-cta:hover, .k-cta:active,
+  .k-input:focus, .k-logo:hover, .k-preview:hover {
+    transform: none !important;
+  }
+  .k-cta::after { display: none; }
+}

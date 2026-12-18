@@ -142,8 +142,7 @@ function PricingTeaser({
             <StaggerItem className="flex h-full">
               <Card
                 className={cn(
-                  'relative flex w-full flex-col p-6 sm:p-7 transition-all duration-200',
-                  'hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-900/5',
+                  'k-card-lift relative flex w-full flex-col p-6 sm:p-7',
                   t.highlight
                     ? 'border-emerald-500/40 shadow-lg shadow-emerald-600/10'
                     : 'border-border/60 hover:border-emerald-500/25'
@@ -151,7 +150,7 @@ function PricingTeaser({
               >
                 {t.highlight && (
                   <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2">
-                    <Badge className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-700/30">
+                    <Badge className="k-status-pill bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-700/30">
                       Most popular
                     </Badge>
                   </div>
@@ -209,7 +208,7 @@ function PricingTeaser({
                   onClick={t.onClick}
                   size={t.highlight ? 'cta' : 'ctaSecondary'}
                   variant={t.highlight ? 'brand' : 'outline'}
-                  className="mt-6 w-full"
+                  className="k-cta mt-6 w-full"
                 >
                   {signInPaused ? 'Join founding waitlist above' : t.cta}
                 </Button>

@@ -39,7 +39,7 @@ function FAQ() {
           <Card className="mt-4 p-2 sm:p-4">
           <div className="w-full">
             {faqs.map((f) => (
-              <details key={f.q} className="group border-b last:border-b-0">
+              <details key={f.q} className="k-faq group border-b last:border-b-0">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-md px-3 py-4 text-left text-base font-medium outline-none transition-all hover:underline focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   <span>{f.q}</span>
                   <ChevronDown
@@ -47,7 +47,7 @@ function FAQ() {
                     className="pointer-events-none mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
                   />
                 </summary>
-                <div className="px-3 pb-4 text-sm leading-relaxed text-muted-foreground sm:text-[13.5px]">
+                <div className="k-faq-answer px-3 pb-4 text-sm leading-relaxed text-muted-foreground sm:text-[13.5px]">
                   {f.a}
                 </div>
               </details>

@@ -37,7 +37,7 @@ export function SmallFeature({
   const DynamicIcon = Icon;
   return (
     <div className={wide ? 'h-full' : undefined}>
-      <Card className="group h-full border-border/60 bg-card/80 transition-all duration-200 hover:-translate-y-1 hover:border-emerald-500/25 hover:shadow-lg hover:shadow-emerald-900/5">
+      <Card className="k-card-lift group h-full border-border/60 bg-card/80 hover:border-emerald-500/25">
         <CardContent className={cn('p-5 sm:p-6', wide && 'flex h-full flex-col justify-between')}>
           <div
             className={cn(
@@ -98,7 +98,7 @@ export function BentoFeatures() {
           {/* AI Health Assistant */}
           <div className="md:col-span-6 lg:col-span-7">
             <div className="h-full">
-              <Card className="relative h-full overflow-hidden border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-card to-teal-500/5">
+              <Card className="k-card-lift relative h-full overflow-hidden border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-card to-teal-500/5">
                 <CardContent className="flex flex-col gap-3 p-4 sm:p-8">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/30 sm:h-11 sm:w-11">
                     <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -116,7 +116,7 @@ export function BentoFeatures() {
                       diagnosis or a treatment plan. Confirm with your doctor or pharmacist.
                     </p>
                   </div>
-                  <div className="mt-2 rounded-2xl border border-border/60 bg-background/70 p-4">
+                  <div className="k-chat-bubble mt-2 rounded-2xl border border-border/60 bg-background/70 p-4">
                     <p className="text-xs text-muted-foreground">You</p>
                     <p className="mt-0.5 text-xs sm:text-sm">Can I take this medicine with food?</p>
                     <div className="mt-2 flex items-start gap-2 sm:mt-3">
@@ -175,7 +175,7 @@ export function BentoFeatures() {
 
           {/* Interaction screening */}
           <div className="md:col-span-6 lg:col-span-7">
-            <Card className="h-full border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-emerald-500/5">
+            <Card className="k-card-lift h-full border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-card to-emerald-500/5">
               <CardContent className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:p-8">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-600/30 sm:h-11 sm:w-11">
                   <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -199,7 +199,7 @@ export function BentoFeatures() {
           </div>
 
           <div className="md:col-span-6 lg:col-span-5">
-            <Card className="h-full border-emerald-500/20">
+            <Card className="k-card-lift h-full border-emerald-500/20">
               <CardContent className="p-4 sm:p-8">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 sm:h-10 sm:w-10">

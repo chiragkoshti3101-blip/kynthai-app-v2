@@ -65,7 +65,7 @@ export function FoundingWaitlistForm({
   if (state === 'done') {
     return (
       <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-left dark:border-emerald-800 dark:bg-emerald-950/40">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+        <CheckCircle2 className="k-check-pop mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
         <div>
           <p className="font-semibold">You&apos;re on the founding-family list.</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -78,7 +78,7 @@ export function FoundingWaitlistForm({
   }
 
   const inputClass =
-    'min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-500'
+    'k-input min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-500'
   return (
     <form onSubmit={submit} className="w-full max-w-xl space-y-3 text-left" aria-label="Join the founding-family waitlist">
       {!compact && (
@@ -125,7 +125,7 @@ export function FoundingWaitlistForm({
         <span>Email me about Kynthai launch access. US families only, no spam, unsubscribe any time. Kynthai supports reminders and family coordination; it does not replace medical advice.</span>
       </label>
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-      <Button type="submit" variant="brand" size="cta" disabled={state === 'sending'} className="w-full sm:w-auto">
+      <Button type="submit" variant="brand" size="cta" disabled={state === 'sending'} className="k-cta w-full sm:w-auto">
         {state === 'sending' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Join the founding families
       </Button>
