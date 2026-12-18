@@ -72,6 +72,64 @@ export function useAppResumeSignal(): boolean {
   return resumed
 }
 
+
+/**
+ * Fail-safe reveal gate (blank-section fix, 2026-12-18).
+ *
+ * Root cause of the huge empty middle on iPhone: Reveal/ScrollReveal/
+ * StaggerGroup rendered opacity-0 initial state in SSR HTML and only
+ * became visible if framer-motion's useInView (IntersectionObserver)
+ * fired. On iOS Safari that callback can be missed/delayed (collapsing
+ * URL bar, suspended compositor, fast scroll), so whole sections stayed
+ * invisible while still occupying their full height — a blank screen
+ * between the hero card and the next visible section.
+ *
+ * Fix: content is VISIBLE by default (initial={false}, no opacity-0 in
+ * SSR). After mount we only "arm" the hidden state for blocks that are
+ * safely below the fold, then reveal on inView, on a scroll/resize
+ * position check, on app resume, or after a hard timeout — whichever
+ * comes first. If JS/IO/animation fails entirely, content simply shows.
+ */
+export function useFailSafeReveal(
+  ref: React.RefObject<HTMLElement | null>,
+  inView: boolean,
+  resumed: boolean,
+): boolean {
+  const [armed, setArmed] = React.useState(false)
+  const [forced, setForced] = React.useState(false)
+
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el || typeof window === 'undefined') return
+    if (typeof IntersectionObserver === 'undefined') return // never hide
+    const rect = el.getBoundingClientRect()
+    // Only hide blocks clearly below the fold; anything near/inside the
+    // viewport stays visible (hero CSS motion covers the first screen).
+    if (rect.top > window.innerHeight * 0.92) setArmed(true)
+  }, [ref])
+
+  React.useEffect(() => {
+    if (!armed || inView || resumed) return
+    const check = () => {
+      const el = ref.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) setForced(true)
+    }
+    const timer = window.setTimeout(() => setForced(true), 4000)
+    window.addEventListener('scroll', check, { passive: true })
+    window.addEventListener('resize', check)
+    check()
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('scroll', check)
+      window.removeEventListener('resize', check)
+    }
+  }, [armed, inView, resumed, ref])
+
+  return !armed || inView || resumed || forced
+}
+
 /* ------------------------------------------------------------------ */
 /* Reveal — fade + slide up when scrolled into view                    */
 /* ------------------------------------------------------------------ */
@@ -104,6 +162,7 @@ export function Reveal({
   // caused the old coarse-pointer short-circuit.
   const effectiveY = reduced || coarse ? 0 : y
   const skip = reduced
+  const show = useFailSafeReveal(ref, inView, resumed)
 
   // Reduced-motion users get content immediately; touch devices use a fade.
   if (skip) {
@@ -113,8 +172,8 @@ export function Reveal({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: effectiveY }}
-      animate={inView || resumed ? { opacity: 1, y: 0 } : { opacity: 0, y: effectiveY }}
+      initial={false}
+      animate={show ? { opacity: 1, y: 0 } : { opacity: 0, y: effectiveY }}
       transition={{ duration: reduced ? 0.2 : 0.75, delay, ease: [0.16, 1, 0.3, 1] }}
       className={className}
       // ponytail: framer-motion writes a mid-flight inline transform on the
@@ -154,6 +213,7 @@ export function StaggerGroup({
   const reduced = useReducedMotion()
   const resumed = useAppResumeSignal()
   const skip = reduced
+  const show = useFailSafeReveal(ref, inView, resumed)
   if (skip) {
     return <div ref={ref as React.RefObject<HTMLDivElement>} className={className}>{children}</div>
   }
@@ -162,8 +222,8 @@ export function StaggerGroup({
     <motion.div
       ref={ref}
       variants={reduced ? {} : groupVariants}
-      initial="hidden"
-      animate={inView || resumed ? 'show' : 'hidden'}
+      initial={false}
+      animate={show ? 'show' : 'hidden'}
       className={className}
       style={reduced ? { opacity: inView ? 1 : 0 } : undefined}
       // ponytail: see Reveal — transient animated styles must not throw #418
@@ -222,14 +282,15 @@ export function ScrollReveal({
   const resumed = useAppResumeSignal()
   const skip = reduced
   const effectiveY = reduced || coarse ? 0 : y
+  const show = useFailSafeReveal(ref, inView, resumed)
   if (skip) {
     return <div ref={ref as React.RefObject<HTMLDivElement>} className={className}>{children}</div>
   }
   return (
     <motion.div
       ref={ref}
-      initial={reduced ? { opacity: 0.001 } : { opacity: 0, y: effectiveY }}
-      animate={inView || resumed ? { opacity: 1, y: 0 } : undefined}
+      initial={false}
+      animate={show ? { opacity: 1, y: 0 } : { opacity: 0, y: effectiveY }}
       transition={{ duration: reduced ? 0.35 : 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
       className={className}
       suppressHydrationWarning
@@ -328,7 +389,7 @@ export function FadeIn({
 
   return (
     <motion.div
-      initial={reduced ? false : { opacity: 0, y: 6 }}
+      initial={false} // visible by default; controls only enhance
       animate={controls}
       exit={reduced ? undefined : { opacity: 0, transition: { duration: 0.1 } }}
       className={className}

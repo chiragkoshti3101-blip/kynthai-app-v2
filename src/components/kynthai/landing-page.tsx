@@ -51,7 +51,7 @@ export function LandingPage({
       <LandingNav goToLogin={onPickPortal} />
       <main id="main-content">
         <HeroSection onGetStarted={onGetStarted} />
-        <section aria-labelledby="what-is-kynthai-heading" className="mx-auto max-w-3xl px-4 py-10 text-center"><ScrollReveal y={18}>
+        <section aria-labelledby="what-is-kynthai-heading" className="mx-auto max-w-3xl px-4 py-8 text-center sm:py-10"><ScrollReveal y={18}>
           <h2 id="what-is-kynthai-heading" className="text-2xl font-semibold tracking-tight">
             What is Kynthai?
           </h2>
