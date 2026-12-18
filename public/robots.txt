@@ -12,9 +12,9 @@ Disallow: /lab/
 Disallow: /caretaker/
 Disallow: /admin/
 
-# AI / generative search crawlers — explicitly allowed (GEO)
+# AI search crawlers allowed for GEO; training-only crawlers disallowed (anti-copy)
 User-agent: GPTBot
-Allow: /
+Disallow: /
 
 User-agent: ChatGPT-User
 Allow: /
@@ -29,7 +29,7 @@ User-agent: Perplexity-User
 Allow: /
 
 User-agent: ClaudeBot
-Allow: /
+Disallow: /
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -38,19 +38,19 @@ User-agent: Claude-User
 Allow: /
 
 User-agent: Google-Extended
-Allow: /
+Disallow: /
 
 User-agent: Applebot-Extended
-Allow: /
+Disallow: /
 
 User-agent: CCBot
-Allow: /
+Disallow: /
 
 User-agent: anthropic-ai
-Allow: /
+Disallow: /
 
 User-agent: cohere-ai
-Allow: /
+Disallow: /
 
 User-agent: Meta-ExternalAgent
 Allow: /
