@@ -175,7 +175,7 @@ export function LandingFooter() {
 
         <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border/60 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-start">
           <div className="space-y-1 flex-1 min-w-0">
-            <p suppressHydrationWarning>© {new Date().getFullYear()} Kynthai LLC.</p>
+            <p suppressHydrationWarning>© {new Date().getFullYear()} Kynthai LLC. All rights reserved.</p>
             <p className="text-[0.75rem] leading-relaxed">
               Kynthai LLC · 117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, United States
             </p>

@@ -143,6 +143,22 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'public, max-age=86400' },
         ],
       },
+      // Anti-copy / privacy defence in depth: API + authenticated portal
+      // responses must never be indexed, even if a crawler ignores robots.txt.
+      ...[
+        '/api/:path*',
+        '/patient/:path*',
+        '/doctor/:path*',
+        '/lab/:path*',
+        '/caretaker/:path*',
+        '/family/:path*',
+        '/admin/:path*',
+        '/dashboard/:path*',
+        '/private/:path*',
+      ].map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+      })),
       // ponytail: DO NOT add a _next/static catch-all here — it overrides
       // the extension-based .js/.css rules above. The extension rules set
       // max-age=0, must-revalidate which forces the browser to always
