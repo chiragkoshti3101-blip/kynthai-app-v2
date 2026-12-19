@@ -6,7 +6,7 @@ import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEA
 export const metadata: Metadata = {
   title: "What is Kynthai? The family health app, explained (2026)",
   description:
-"Kynthai is a web app from Kynthai LLC for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents.",
+"Kynthai is a web app from Kynthai LLC for family medication reminders and caregiver coordination, built for US adult children managing medications for aging parents. Sign-in is paused; the founding waitlist is open to US families.",
   alternates: { canonical: "https://kynthai.app/what-is-kynthai" },
 }
 
@@ -14,7 +14,7 @@ const FAQ = [
   {
     q: "What is Kynthai?",
     a:
-      'Kynthai is a web app operated by Kynthai LLC, a Missouri limited liability company. It is built for adult children in the United States who manage medications for an aging parent. One account holds up to four family profiles with medication reminders, caregiver alerts, a shared medication list, prescription scanning and interaction screening. It is free to start; Plus is ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, Family Pro ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. Doctor, lab and employer offerings are separate.',
+      'Kynthai is a web app operated by Kynthai LLC, a Missouri limited liability company. It is built for adult children in the United States who manage medications for an aging parent. One account holds up to four family profiles with medication reminders, caregiver alerts, a shared medication list, prescription scanning and interaction screening. Sign-in is currently paused and the founding waitlist is open to US families; launch pricing includes a free tier, Plus at ' + PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year, Family Pro ' + FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year. Doctor, lab and employer offerings are separate.',
   },
   {
     q: "Is Kynthai the same as the word kynthai in Khasi or Pnar?",
@@ -29,7 +29,7 @@ const FAQ = [
   {
     q: "Is Kynthai available outside the United States?",
     a:
-      "The web app can be used from any country and is billed in US dollars. Doctor consults and lab bookings depend on partner availability in your area, so those two features may not be offered everywhere.",
+      "No. Kynthai is for the United States only and is not offered outside the US. Sign-in is currently paused; US families can join the founding waitlist for priority launch access. Doctor consults and lab bookings are separate partner services, not built into the consumer app.",
   },
 ]
 
@@ -40,7 +40,8 @@ const FACTS = [
   ["Primary customer", "Adult children in the United States managing medications for aging parents"],
   ["Registered address", "117 S Lexington St, Suite 100, Harrisonville, Missouri 64701, US"],
   ["Website", "kynthai.app"],
-  ["Free tier", "One profile, up to 10 medications, 3 AI chats a day"],
+  ["Availability", "United States only; sign-in paused, founding waitlist open to US families"],
+  ["Free tier (launch)", "One profile, up to 10 medications, 3 AI chats a day"],
   ["Plus", PLUS_MONTHLY_LABEL + '/month or ' + PLUS_YEARLY_LABEL + '/year'],
   ["Family Pro", FAMILY_MONTHLY_LABEL + '/month or ' + FAMILY_YEARLY_LABEL + '/year, up to 4 people'],
   ["Founding offer", "First 100 US families on the waitlist get 3 months of Family Pro free at launch, then standard pricing"],
@@ -60,8 +61,9 @@ export default function Page() {
         Kynthai is a web app from Kynthai LLC, a Missouri limited liability company. It is built
         for adult children in the United States who manage medications for an aging parent. One
         account holds up to four family profiles, with dose reminders, caregiver alerts, a shared
-        medication list, prescription scanning and interaction screening. The free tier covers one
-        person and up to 10 medications; paid consumer plans start at {PLUS_MONTHLY_LABEL} a month.
+        medication list, prescription scanning and interaction screening. Sign-in is currently paused while Kynthai prepares its US launch, and the
+        founding waitlist is open to US families. At launch the free tier will cover one person and
+        up to 10 medications; paid consumer plans start at {PLUS_MONTHLY_LABEL} a month.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold text-slate-900">The short version</h2>
@@ -82,7 +84,7 @@ export default function Page() {
         <li>Prescription label scanning, so medicines are added by camera instead of typing.</li>
         <li>Interaction screening for some known drug, food and timing conflicts (informational only; it can miss risks).</li>
         <li>A pill identifier for tablets whose name is unknown (a possible match only; it can be wrong).</li>
-        <li>Optional doctor consults and lab bookings are separate partner services, where local partners operate.</li>
+        <li>Doctor consults and lab bookings are separate partner services, not built into the consumer app.</li>
         <li>Weekly adherence summaries a clinician can read.</li>
       </ul>
 
@@ -109,7 +111,9 @@ export default function Page() {
       <StructuredData includeSiteIdentity={false} pathname="/what-is-kynthai" faqEntries={FAQ} />
 
       <p className="mt-8 text-sm text-slate-500">
-        Related: <Link className="text-emerald-700 underline" href="/pricing">pricing</Link>
+        Related: <Link className="text-emerald-700 underline" href="/#founding-waitlist">join the founding waitlist</Link>
+        {" · "}
+        <Link className="text-emerald-700 underline" href="/pricing">pricing</Link>
         {" · "}
         <Link className="text-emerald-700 underline" href="/about">about the company</Link>
         {" · "}

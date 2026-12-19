@@ -48,9 +48,7 @@ export default function BestAppForElderlyParentsPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -123,9 +121,9 @@ export default function BestAppForElderlyParentsPage() {
           <li>Caregiver alerts when doses are missed</li>
           <li>Drug interaction checking for multi-medication regimens</li>
           <li>Family sharing so multiple caregivers stay informed</li>
-          <li>Doctor consultations and lab test booking built in</li>
+          <li>Doctor consults and lab bookings are separate partner services, not built into the consumer app</li>
           <li>Privacy-first — no ads, no data selling</li>
-          <li>Free to start with no credit card required</li>
+          <li>Founding waitlist open for US families; sign-in is paused until launch</li>
         </ul>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Tips for Setting Up Medications for Parents</h2>
@@ -141,14 +139,14 @@ export default function BestAppForElderlyParentsPage() {
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">
           <h3 className="text-lg font-semibold text-emerald-900">Support your parents' health</h3>
           <p className="mt-2 text-emerald-700">
-            Set up medication reminders for your parents in minutes. Free to start.
+            Kynthai is preparing its US launch and sign-in is paused. Join the founding waitlist for priority access.
           </p>
           <div className="mt-4 flex gap-3">
             <Link
-              href="/register"
+              href="/#founding-waitlist"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
             >
-              Get started free
+              Join founding waitlist
             </Link>
             <Link
               href="/pricing"

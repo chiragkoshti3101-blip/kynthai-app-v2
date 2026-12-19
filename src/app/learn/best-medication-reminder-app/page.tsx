@@ -34,7 +34,7 @@ const FAQ = [
   {
     q: "How much do medication reminder apps cost?",
     a:
-      'Most are free to start. Kynthai Plus is ' + PLUS_MONTHLY_LABEL + ' per month or ' + PLUS_YEARLY_LABEL + ' per year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + ' per month or ' + FAMILY_YEARLY_LABEL + ' per year for up to four people. Medisafe, MyTherapy and CareClinic each publish their own pricing, and every one of them changes it, so confirm on the vendor page before you buy.',
+      'Most are join the founding waitlist. Kynthai Plus is ' + PLUS_MONTHLY_LABEL + ' per month or ' + PLUS_YEARLY_LABEL + ' per year, and Family Pro is ' + FAMILY_MONTHLY_LABEL + ' per month or ' + FAMILY_YEARLY_LABEL + ' per year for up to four people. Medisafe, MyTherapy and CareClinic each publish their own pricing, and every one of them changes it, so confirm on the vendor page before you buy.',
   },
   {
     q: "Which app is best for elderly parents?",

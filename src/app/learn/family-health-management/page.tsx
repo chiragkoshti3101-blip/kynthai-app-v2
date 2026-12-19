@@ -5,7 +5,7 @@ import { StructuredData } from '@/components/structured-data'
 const FAQS = [
   { q: 'What is family health management?', a: 'Family health management means coordinating medications, appointments, lab tests, and care across multiple family members using digital tools. It helps one person (often an adult child) manage health for the whole household.' },
   { q: 'How do I manage medications for my whole family?', a: 'Create a shared medication list for each family member, use a single app for reminders and tracking, assign a care coordinator, set up caregiver notifications, and review medications monthly.' },
-  { q: 'What tools help with family health coordination?', a: 'Apps like Kynthai provide medication reminders with caregiver alerts, drug interaction checking, doctor consultations, lab test booking, and family sharing — all in one privacy-first platform.' },
+  { q: 'What tools help with family health coordination?', a: 'Apps like Kynthai provide medication reminders with caregiver alerts, drug interaction checking, and family sharing (doctor consults and lab bookings are separate partner services, not built into the consumer app) — all in one privacy-first platform.' },
   { q: 'How do I share health information securely with family?', a: 'Use an app with privacy controls that let each family member decide what data is shared. Kynthai provides encrypted data storage, no ads, and granular sharing permissions.' },
 ]
 
@@ -48,9 +48,7 @@ export default function FamilyHealthManagementPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -132,8 +130,8 @@ export default function FamilyHealthManagementPage() {
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
           <li>Medication reminders with caregiver alerts for every family member</li>
           <li>Drug interaction checking across all medications</li>
-          <li>Doctor consultations from the app</li>
-          <li>Lab test booking and result tracking</li>
+          <li>Doctor consults are a separate partner service, not built into the consumer app</li>
+          <li>Lab bookings are a separate partner service, not built into the consumer app</li>
           <li>Family sharing with privacy controls</li>
           <li>Adherence history and reports</li>
           <li>Privacy-first — no ads, encrypted data, HIPAA-aware</li>
@@ -142,14 +140,14 @@ export default function FamilyHealthManagementPage() {
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">
           <h3 className="text-lg font-semibold text-emerald-900">Coordinate your family's health</h3>
           <p className="mt-2 text-emerald-700">
-            Start managing medications, appointments, and care for your whole family — free.
+            Join the founding waitlist for priority US launch access for your whole family.
           </p>
           <div className="mt-4 flex gap-3">
             <Link
-              href="/register"
+              href="/#founding-waitlist"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
             >
-              Get started free
+              Join founding waitlist
             </Link>
             <Link
               href="/pricing"

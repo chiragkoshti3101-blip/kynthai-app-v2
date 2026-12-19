@@ -18,12 +18,20 @@ export function SignInPausedNotice() {
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           {SIGNIN_PAUSED_MESSAGE}
         </p>
-        <Link
-          href="/"
-          className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full border border-emerald-500/40 px-5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
-        >
-          Back to home
-        </Link>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/#founding-waitlist"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+          >
+            Join the founding waitlist
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-emerald-500/40 px-5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-300"
+          >
+            Back to home
+          </Link>
+        </div>
       </div>
     </main>
   )

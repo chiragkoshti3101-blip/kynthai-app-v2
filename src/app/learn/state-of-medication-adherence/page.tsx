@@ -48,9 +48,7 @@ export default function StateOfMedicationAdherencePage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
