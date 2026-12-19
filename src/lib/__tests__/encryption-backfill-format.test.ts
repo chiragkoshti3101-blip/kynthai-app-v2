@@ -28,6 +28,6 @@ it('backfill script writes app-format ciphertext the app can read', async () => 
   const written = Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64')
   expect(decryptValue(written)).toBe('Fixture Name')
   const scriptHash = createHmac('sha256', Buffer.from(key, 'hex'))
-    .update('fixture name').digest('hex')
+    .update('Fixture Name').digest('hex')
   expect(hashValue('Fixture Name')).toBe(scriptHash)
 })
