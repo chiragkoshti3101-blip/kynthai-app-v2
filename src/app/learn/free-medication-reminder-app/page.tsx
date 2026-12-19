@@ -50,15 +50,13 @@ export default function FreeMedicationReminderAppPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
           Finding a free medication reminder app that actually works — with smart reminders, drug
           interaction checking, and no ads — can be challenging. This guide covers what to look for
-          in a free medication reminder app and why Kynthai offers the best free tier for families.
+          in a free medication reminder app and why Kynthai's launch pricing includes a free tier for families. Sign-in is currently paused; US families can join the founding waitlist for priority launch access.
         </p>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">What Makes a Good Free Medication Reminder App?</h2>
@@ -76,9 +74,9 @@ export default function FreeMedicationReminderAppPage() {
           <li><strong>Multiple medications</strong> — Support for complex medication regimens</li>
         </ul>
 
-        <h2 className="mt-10 text-2xl font-semibold text-slate-900">Kynthai Free Plan Features</h2>
+        <h2 className="mt-10 text-2xl font-semibold text-slate-900">Kynthai Free Plan Features at Launch</h2>
         <p className="mt-4 text-slate-600 leading-relaxed">
-          Kynthai offers a generous free tier that includes all essential medication management features:
+          At launch, Kynthai's free tier will include all essential medication management features:
         </p>
         <ul className="mt-4 list-disc pl-6 space-y-2 text-slate-600">
           <li><strong>1 member profile</strong> — Manage your own medications</li>
@@ -88,7 +86,7 @@ export default function FreeMedicationReminderAppPage() {
           <li><strong>Drug interaction checks</strong> — Automatic safety screening</li>
           <li><strong>Adherence tracking</strong> — Today&apos;s doses and history (weekly summary on Plus)</li>
           <li><strong>No ads</strong> — Clean, distraction-free experience</li>
-          <li><strong>No credit card required</strong> — Start immediately</li>
+          <li><strong>No payment today</strong> — Sign-in is paused; join the founding waitlist for priority launch access</li>
         </ul>
 
         <h2 className="mt-10 text-2xl font-semibold text-slate-900">Pill Reminder App with Family Sharing</h2>
@@ -126,9 +124,9 @@ export default function FreeMedicationReminderAppPage() {
           </table>
         </div>
 
-        <h2 className="mt-10 text-2xl font-semibold text-slate-900">How to Get Started with Kynthai Free</h2>
+        <h2 className="mt-10 text-2xl font-semibold text-slate-900">How founding access will work</h2>
         <ol className="mt-4 list-decimal pl-6 space-y-2 text-slate-600">
-          <li><strong>Download or register</strong> — Create a free account at kynthai.app/register (no credit card needed)</li>
+          <li><strong>Join the founding waitlist</strong> — Sign-in is paused while Kynthai prepares its US launch; join at kynthai.app/#founding-waitlist for priority access</li>
           <li><strong>Add your medications</strong> — Enter medication names, dosages, and schedules manually (prescription scanning is on Plus)</li>
           <li><strong>Set up reminders</strong> — Configure smart reminder times with snooze options</li>
           <li><strong>Family alerts</strong> — Free includes missed-dose alerts to 1 caregiver; Family Pro covers unlimited caregivers and up to 4 profiles</li>
@@ -137,13 +135,13 @@ export default function FreeMedicationReminderAppPage() {
         </ol>
 
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">
-          <h3 className="text-lg font-semibold text-emerald-900">Start using Kynthai for free today</h3>
+          <h3 className="text-lg font-semibold text-emerald-900">Join the founding waitlist</h3>
           <p className="mt-2 text-emerald-700">
-            No credit card required. Set up your first medication reminder in minutes.
+            Sign-in is paused while Kynthai prepares its US launch. Join the founding waitlist for priority access; nothing is charged today.
           </p>
           <div className="mt-4 flex gap-3">
-            <Link href="/register" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-              Get started free
+            <Link href="/#founding-waitlist" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+              Join founding waitlist
             </Link>
             <Link href="/pricing" className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-100">
               View pricing
