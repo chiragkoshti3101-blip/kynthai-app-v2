@@ -48,9 +48,7 @@ export default function DrugInteractionsPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -149,14 +147,14 @@ export default function DrugInteractionsPage() {
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">
           <h3 className="text-lg font-semibold text-emerald-900">Check your medications for interactions</h3>
           <p className="mt-2 text-emerald-700">
-            Add your medications to Kynthai and get automatic interaction alerts. Free to start.
+            Add your medications to Kynthai and get automatic interaction alerts. Sign-in is paused; join the founding waitlist for priority US launch access.
           </p>
           <div className="mt-4 flex gap-3">
             <Link
-              href="/register"
+              href="/#founding-waitlist"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
             >
-              Get started free
+              Join founding waitlist
             </Link>
             <Link
               href="/pricing"
