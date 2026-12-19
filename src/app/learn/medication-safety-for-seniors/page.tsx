@@ -49,9 +49,7 @@ export default function MedicationSafetyForSeniorsPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -140,11 +138,11 @@ export default function MedicationSafetyForSeniorsPage() {
         <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 p-6">
           <h3 className="text-lg font-semibold text-emerald-900">Keep your elderly loved ones safe with medication management</h3>
           <p className="mt-2 text-emerald-700">
-            Create a free Kynthai account and set up medication reminders with caregiver alerts.
+            Kynthai is preparing its US launch and sign-in is paused. Join the founding waitlist for priority access to medication reminders with caregiver alerts.
           </p>
           <div className="mt-4 flex gap-3">
-            <Link href="/register" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
-              Get started free
+            <Link href="/#founding-waitlist" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+              Join founding waitlist
             </Link>
             <Link href="/pricing" className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-medium text-emerald-600 hover:bg-emerald-100">
               View pricing
