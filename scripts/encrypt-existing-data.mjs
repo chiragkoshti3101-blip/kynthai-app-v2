@@ -230,6 +230,11 @@ const MODELS = [
 
 function parseArgs() {
   const flags = new Set(process.argv.slice(2))
+  for (const flag of flags) {
+    if (!['--apply', '--verify', '--help', '-h'].includes(flag)) {
+      throw new Error(`Unknown flag: ${flag}. Usage: [--apply] [--verify]`)
+    }
+  }
   if (flags.has('--help') || flags.has('-h')) {
     console.log('Usage: node scripts/encrypt-existing-data.mjs [--apply] [--verify]')
     console.log('Default: dry-run. --apply writes encrypted shadows and clears plaintext.')
@@ -238,14 +243,39 @@ function parseArgs() {
   return { apply: flags.has('--apply'), verify: flags.has('--verify') }
 }
 
+function keyFromValue(value) {
+  const trimmed = value.trim()
+  // Must match src/lib/encryption.ts getKey() exactly: a 64-char hex key is
+  // hex-decoded to 32 bytes; anything else uses the legacy UTF-8 slice.
+  return /^[0-9a-fA-F]{64}$/.test(trimmed)
+    ? Buffer.from(trimmed, 'hex')
+    : Buffer.from(trimmed.slice(0, 32), 'utf8')
+}
+
 function encryptionKey() {
   const masterKey = (process.env.ENCRYPTION_KEY || process.env.MASTER_ENCRYPTION_KEY || '').trim()
   if (!masterKey || masterKey.length < 32) {
     throw new Error('ENCRYPTION_KEY or MASTER_ENCRYPTION_KEY must be set to at least 32 characters')
   }
-  // Must match src/lib/encryption.ts exactly. Do not parse the hex-looking
-  // value as bytes; existing KynthAI ciphertext uses these UTF-8 key bytes.
-  return Buffer.from(masterKey.slice(0, 32), 'utf8')
+  return keyFromValue(masterKey)
+}
+
+// Read keys, current first: current key, ENCRYPTION_PREVIOUS_KEY entries, and
+// the legacy UTF-8-slice derivation earlier field writers used. Mirrors
+// decryptionKeys() in src/lib/encryption.ts. Writes always use getKey().
+function decryptionKeys() {
+  const keys = [getKey()]
+  const current = (process.env.ENCRYPTION_KEY || process.env.MASTER_ENCRYPTION_KEY || '').trim()
+  const previous = (process.env.ENCRYPTION_PREVIOUS_KEY || '')
+    .split(',').map((value) => value.trim()).filter(Boolean)
+  const addKey = (key) => {
+    if (key.length === 32 && !keys.some((existing) => existing.equals(key))) keys.push(key)
+  }
+  for (const value of previous) addKey(keyFromValue(value))
+  for (const value of [current, ...previous]) {
+    if (value) addKey(Buffer.from(value.slice(0, 32), 'utf8'))
+  }
+  return keys
 }
 
 let KEY
@@ -256,26 +286,49 @@ function getKey() {
 }
 
 function encryptValue(value) {
+  // App wire format (src/lib/encryption.ts encryptValue): a single base64
+  // string of iv || authTag || ciphertext. The previous iv:tag:ciphertext
+  // colon format was unreadable by the app, so backfilled rows would have
+  // been lost once plaintext was cleared.
   const iv = randomBytes(IV_LENGTH)
   const cipher = createCipheriv(ALGORITHM, getKey(), iv)
   const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
   const authTag = cipher.getAuthTag()
-  return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted.toString('base64')}`
+  return Buffer.concat([iv, authTag, encrypted]).toString('base64')
+}
+
+function decryptWithKey(iv, authTag, ciphertext, key) {
+  const decipher = createDecipheriv(ALGORITHM, key, iv)
+  decipher.setAuthTag(authTag)
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8')
 }
 
 function decryptValue(value) {
-  const parts = String(value).split(':')
-  if (parts.length !== 3) throw new Error('invalid ciphertext format')
-  const decipher = createDecipheriv(
-    ALGORITHM,
-    getKey(),
-    Buffer.from(parts[0], 'base64'),
-  )
-  decipher.setAuthTag(Buffer.from(parts[1], 'base64'))
-  return Buffer.concat([
-    decipher.update(Buffer.from(parts[2], 'base64')),
-    decipher.final(),
-  ]).toString('utf8')
+  const text = String(value)
+  const attempts = []
+  const parts = text.split(':')
+  if (parts.length === 3) {
+    // Legacy colon format written by the previous version of this script.
+    attempts.push([
+      Buffer.from(parts[0], 'base64'),
+      Buffer.from(parts[1], 'base64'),
+      Buffer.from(parts[2], 'base64'),
+    ])
+  }
+  const data = Buffer.from(text, 'base64')
+  if (data.length > IV_LENGTH + 16) {
+    attempts.push([data.subarray(0, IV_LENGTH), data.subarray(IV_LENGTH, IV_LENGTH + 16), data.subarray(IV_LENGTH + 16)])
+  }
+  for (const [iv, authTag, ciphertext] of attempts) {
+    for (const key of decryptionKeys()) {
+      try {
+        return decryptWithKey(iv, authTag, ciphertext, key)
+      } catch {
+        // Try the next key/format; GCM authentication rejects wrong keys.
+      }
+    }
+  }
+  throw new Error('invalid ciphertext format or undecryptable value')
 }
 
 function hashValue(value) {
@@ -349,7 +402,15 @@ async function walkModel(client, model, apply) {
 
         if (canonical !== null) {
           if (!hasCiphertext) {
-            data[field.enc] = encryptValue(canonical)
+            const written = encryptValue(canonical)
+            // Never clear plaintext behind ciphertext we cannot read back
+            // in the app's own format/key.
+            if (decryptValue(written) !== canonical) {
+              summary.errors += 1
+              rowError = true
+              break
+            }
+            data[field.enc] = written
             summary.valuesEncrypted += 1
             changed = true
           }
