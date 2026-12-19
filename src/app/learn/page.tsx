@@ -3,14 +3,14 @@ import Link from 'next/link'
 import { StructuredData } from '@/components/structured-data'
 
 const FAQS = [
-  { q: 'What is Kynthai?', a: 'Kynthai is a family-first health app for medication reminders, drug interaction checking, doctor consultations, lab test booking, and family health management. It supports up to 4 family member profiles in one account.' },
-  { q: 'Is Kynthai free?', a: 'Yes. The Free tier includes 1 member profile, up to 10 medications, 3 AI chats per day, all smart reminders, and drug interaction checks. No credit card required.' },
+  { q: 'What is Kynthai?', a: 'Kynthai is a family-first health app for medication reminders, caregiver alerts, drug interaction checking, and family health management for US families. Sign-in is paused and the founding waitlist is open; doctor consults and lab bookings are separate partner services, not built into the consumer app. It supports up to 4 family member profiles in one account.' },
+  { q: 'Is Kynthai free?', a: 'Launch pricing includes a free tier, but sign-in is paused and no plan can be started today; join the founding waitlist. At launch the Free tier will include 1 member profile, up to 10 medications, 3 AI chats per day, all smart reminders, and drug interaction checks. No credit card required.' },
   { q: 'Does Kynthai check drug interactions?', a: 'Yes. Kynthai includes built-in drug interaction checking that flags potential interactions when you add new medications.' },
   { q: 'Can Kynthai help manage medications for elderly parents?', a: 'Yes. Kynthai provides caregiver alerts, family sharing, large-text interfaces, and remote monitoring for aging parents.' },
   { q: 'How can I improve medication adherence?', a: 'Use smart medication reminders, link doses to daily habits, involve family caregivers, track adherence weekly, and use a medication app with caregiver alerts like Kynthai.' },
   { q: 'What is a drug interaction checker?', a: 'A drug interaction checker is a tool that analyzes your medication list and flags potential interactions between drugs, supplements, and food.' },
   { q: 'How do I manage medications for my family?', a: 'Use a family medication management app like Kynthai that supports multiple member profiles, shared medication lists, caregiver alerts, and adherence tracking.' },
-  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Yes. Kynthai offers a free tier with smart medication reminders, caregiver alerts, drug interaction checking, and adherence tracking. No credit card required.' },
+  { q: 'Is there a free medication reminder app with caregiver alerts?', a: 'Kynthai launch pricing includes a free tier, but sign-in is paused today; join the founding waitlist for priority US launch access. At launch it will offer a free tier with smart medication reminders, caregiver alerts, drug interaction checking, and adherence tracking. No credit card required.' },
 ]
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ const guides = [
   { href: '/learn/drug-interaction-checker', title: 'Drug Interaction Checker', desc: 'How to check for drug interactions, common dangerous combinations, food-drug interactions, and prevention tips.' },
   { href: '/learn/family-medication-management', title: 'Family Medication Management', desc: 'Track, organize, and coordinate medications for your entire family with digital tools and caregiver coordination.' },
   { href: '/learn/medication-safety-for-seniors', title: 'Medication Safety for Seniors', desc: 'Essential medication safety tips for elderly patients, drug interactions, polypharmacy, and caregiver tools.' },
-  { href: '/learn/free-medication-reminder-app', title: 'Free Medication Reminder App', desc: 'Best free medication reminder app with caregiver alerts, family sharing, and drug interaction checking. No credit card required.' },
+  { href: '/learn/free-medication-reminder-app', title: 'Free Medication Reminder App', desc: 'Free-tier launch pricing with caregiver alerts and family sharing; sign-in is paused, founding waitlist open.' },
   { href: '/learn/caregiver-medication-management', title: 'Caregiver Medication Management', desc: 'Tools, tips, and strategies for caregivers managing medications remotely for aging parents and family members.' },
   { href: '/learn/pill-organizer-vs-medication-app', title: 'Pill Organizer vs Medication App', desc: 'Compare pill organizers and medication reminder apps. Pros, cons, and why combining both works best.' },
   { href: '/learn/family-health-tracking', title: 'Family Health Tracking', desc: 'How to track and manage family health records, medications, and appointments across all family members.' },
@@ -81,9 +81,7 @@ export default function LearnPage() {
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
           <span>By <strong className="text-slate-700">Chirag Kosti</strong>, Founder of Kynthai</span>
           <span>·</span>
-          <span>Last updated: December 2, 2026</span>
-          <span>·</span>
-          <span>Reviewed for medical accuracy</span>
+          <span>Last updated: December 19, 2026</span>
         </div>
 
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -122,9 +120,9 @@ export default function LearnPage() {
         </div>
 
         <p className="mt-10 text-sm text-slate-500">
-          Ready to get started?{' '}
-          <Link className="text-emerald-700 underline" href="/register">
-            Create a free account
+          Preparing for launch?{' '}
+          <Link className="text-emerald-700 underline" href="/#founding-waitlist">
+            Join the founding waitlist
           </Link>{' '}
           or{' '}
           <Link className="text-emerald-700 underline" href="/pricing">
