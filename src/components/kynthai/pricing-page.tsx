@@ -49,6 +49,7 @@ import {
   PAYOUT_POLICY,
 } from '@/lib/commission';
 import { type Currency, CURRENCIES, PRICING, formatPrice, yearlySavingsPct, DOCTOR_MONTHLY_LABEL, DOCTOR_YEARLY_LABEL } from '@/lib/currency';
+import { isSignInDisabled } from '@/lib/signin-pause';
 
 type BillingCycle = 'monthly' | 'yearly';
 
@@ -128,6 +129,7 @@ export function PricingPage() {
   const { setScreen, setCheckoutTier, setCheckoutCycle, setCheckoutFounder, currency } = useAppStore();
   const router = useRouter();
   const [cycle, setCycle] = React.useState<BillingCycle>('yearly');
+  const signInPaused = isSignInDisabled();
 
   // Global launch — pricing supports the selected currency.
 
@@ -157,6 +159,15 @@ export function PricingPage() {
     return null; // professional / enterprise
   }
 
+  /** Monthly and annual prices together, so both are visible without toggling. */
+  function bothPricesLabel(tierId: string): string {
+    if (tierId === 'plus')
+      return `${formatPrice(plusPrice.monthly, currency)}/mo or ${formatPrice(plusPrice.yearly, currency)}/yr`;
+    if (tierId === 'family_pro')
+      return `${formatPrice(familyProPrice.monthly, currency)}/mo or ${formatPrice(familyProPrice.yearly, currency)}/yr`;
+    return '';
+  }
+
   /** Subtle USD subtitle, e.g. "<price>/mo · cancel anytime". */
   function inrSubtitle(tierId: string, billingCycle: 'monthly' | 'yearly'): string {
     const price = tierPrice(tierId) ?? 0;
@@ -183,10 +194,10 @@ export function PricingPage() {
           <div className="flex items-center gap-2">
             <Button
               size="sm"
-              onClick={() => router.push('/login')}
+              onClick={() => router.push(signInPaused ? '/#founding-waitlist' : '/login')}
               className="min-h-11 bg-gradient-to-r from-emerald-500 to-teal-600 text-white"
             >
-              Sign in
+              {signInPaused ? 'Join founding waitlist' : 'Sign in'}
             </Button>
           </div>
         </div>
@@ -217,8 +228,9 @@ export function PricingPage() {
               Consumer pricing for family medication
             </h1>
             <p className="mt-4 text-pretty text-sm text-muted-foreground sm:text-base">
-              Start free, upgrade when you need more. Cancel anytime. These are consumer plans for
-              families. Doctor, lab and employer offerings are separate and listed further down.
+              {signInPaused
+                ? 'Join the founding waitlist for priority launch access. Launch pricing is below, monthly and annual on each plan — nothing is charged today. These are consumer plans for families. Doctor, lab and employer offerings are separate and listed further down.'
+                : 'Start free, upgrade when you need more. Cancel anytime. These are consumer plans for families. Doctor, lab and employer offerings are separate and listed further down.'}
             </p>
           </Reveal>
 
@@ -257,7 +269,9 @@ export function PricingPage() {
       {/* Tax note */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <p className="text-center text-xs text-muted-foreground">
-          Prices are shown in the selected currency. Taxes or local charges (where applicable) are shown at checkout. Consumer plans do not include
+          {signInPaused
+            ? 'Prices are shown in the selected currency. Taxes or local charges (where applicable) will be shown at checkout after launch. Consumer plans do not include '
+            : 'Prices are shown in the selected currency. Taxes or local charges (where applicable) are shown at checkout. Consumer plans do not include '}
           doctor consultations or lab tests. Those services are billed separately by the doctor or lab.
         </p>
       </div>
@@ -338,10 +352,14 @@ export function PricingPage() {
                       : tier.commissionOnly
                         ? `Platform fee · doctor / lab · no monthly fee`
                         : tier.id === 'free'
-                        ? 'No payment required'
-                        : cycle === 'yearly'
-                          ? `Charged ${formatPrice(tierPrice(tier.id) ?? 0, currency)} today · renews annually · cancel anytime`
-                          : `Billed monthly · cancel anytime`}
+                        ? signInPaused
+                          ? '$0/mo or $0/yr · no payment required · join the founding waitlist'
+                          : 'No payment required'
+                        : signInPaused
+                          ? `${bothPricesLabel(tier.id)} at launch · nothing charged today`
+                          : cycle === 'yearly'
+                            ? `${bothPricesLabel(tier.id)} · charged ${formatPrice(tierPrice(tier.id) ?? 0, currency)} today · renews annually · cancel anytime`
+                            : `${bothPricesLabel(tier.id)} · billed monthly · cancel anytime`}
                   </p>
 
                   <Separator className="my-5" />
@@ -356,30 +374,53 @@ export function PricingPage() {
                   </ul>
 
                   <div className="mt-6">
-                    {tier.id === 'free' && (
-                      <Button
-                        variant="outline"
-                        className="min-h-11 w-full"
-                        onClick={() => router.push('/login')}
-                      >
-                        {tier.cta}
-                      </Button>
-                    )}
-                    {(tier.id === 'plus' || tier.id === 'family_pro') && (
-                      <Magnetic strength={0.2}>
+                    {tier.id === 'free' &&
+                      (signInPaused ? (
+                        <Button variant="outline" className="min-h-11 w-full" asChild>
+                          <a href="/#founding-waitlist">Join founding waitlist</a>
+                        </Button>
+                      ) : (
                         <Button
-                          className={cn(
-                            'min-h-11 w-full gap-2',
-                            tier.featured
-                              ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25'
-                              : ''
-                          )}
-                          variant={tier.featured ? 'default' : 'outline'}
-                          onClick={() => startCheckout(tier.id as 'plus' | 'family_pro')}
+                          variant="outline"
+                          className="min-h-11 w-full"
+                          onClick={() => router.push('/login')}
                         >
                           {tier.cta}
-                          <ArrowRight className="h-4 w-4" />
                         </Button>
+                      ))}
+                    {(tier.id === 'plus' || tier.id === 'family_pro') && (
+                      <Magnetic strength={0.2}>
+                        {signInPaused ? (
+                          <Button
+                            className={cn(
+                              'min-h-11 w-full gap-2',
+                              tier.featured
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25'
+                                : ''
+                            )}
+                            variant={tier.featured ? 'default' : 'outline'}
+                            asChild
+                          >
+                            <a href="/#founding-waitlist">
+                              Join founding waitlist
+                              <ArrowRight className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button
+                            className={cn(
+                              'min-h-11 w-full gap-2',
+                              tier.featured
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25'
+                                : ''
+                            )}
+                            variant={tier.featured ? 'default' : 'outline'}
+                            onClick={() => startCheckout(tier.id as 'plus' | 'family_pro')}
+                          >
+                            {tier.cta}
+                            <ArrowRight className="h-4 w-4" />
+                          </Button>
+                        )}
                       </Magnetic>
                     )}
                     {tier.commissionOnly && !tier.enterprise && (

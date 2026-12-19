@@ -3,10 +3,12 @@
 import React from 'react';
 import { Lock, CreditCard, Users, CheckCircle, Globe, Monitor } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isSignInDisabled } from '@/lib/signin-pause';
 import { StaggerGroup, StaggerItem } from '@/components/kynthai/animations';
 
 import { FAMILY_MONTHLY_LABEL, FAMILY_YEARLY_LABEL, PLUS_MONTHLY_LABEL, PLUS_YEARLY_LABEL } from '@/lib/currency';
 export function ProofStrip() {
+  const signInPaused = isSignInDisabled();
   const items = [
     {
       icon: Monitor,
@@ -28,8 +30,10 @@ export function ProofStrip() {
     },
     {
       icon: CheckCircle,
-      label: 'Free to start',
-      sub: 'No credit card required. Consumer plans only on this homepage.',
+      label: signInPaused ? 'Join founding waitlist' : 'Free to start',
+      sub: signInPaused
+        ? 'Sign-in opens after founding access. Consumer plans only on this homepage.'
+        : 'No credit card required. Consumer plans only on this homepage.',
       accent: 'border-teal-500/30 bg-teal-500/5',
     },
     {
